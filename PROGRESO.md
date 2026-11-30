@@ -115,6 +115,15 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**Sesión 2026-11-27 — Gestor de pagos (copia de pruebas, ✅ lista para entregar al cliente, deploy @27):** trabajo en
+`out/gestor-pruebas` (no versionado; el Gestor real NO se tocó; la copia está abierta a cualquiera por pedido del cliente,
+ese `appsscript.json` no se copia al real). Hecho: suma automática al marcar facturas en el cheque, panel "Últimos pagos",
+grupos de empresas más claros, **lista única de deudas** (vencidas primero, plazo y tipo), **📄 Cuenta** por proveedor
+(FAC/DOC, ajustes arrastrados, estado de cuenta con archivo y comparación), **💸 Preparar pago** (corte hasta el mes
+pasado, créditos que no gastan cupo, total a pagar) y **🧮 asistente de cheques 10/20/30** (máx. cupo/3 por fecha y
+cupo del mes). Hojas nuevas en la BD de pruebas: BD_Ajustes_Proveedor, BD_Estados_Cuenta, BD_Creditos_Aplicados y
+columna P Tipo_Doc en BD_Facturas. Detalle de pedidos y respuestas: `out/cliente/`.
+
 **Sesión 2026-11-25 — Botón grande de la IA de Google (✅ publicado 2026-11-25):** pedido del cliente (captura
 `out/capturas/requisito.jpeg`): en los locales no encontraban el botón chico de los resultados. Ahora es una píldora
 negra grande con destellos y halo de colores que gira (`.ai-glow` en globals.css; quieto con "reducir movimiento") y
@@ -382,6 +391,72 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 - [ ] Tarjeta vigente en WordPress.com: el dominio se renueva el **10-dic-2026** ($13/año). **No cancelar** el plan Personal ($9/mes) hasta el lanzamiento.
 - [ ] Los 18 productos del PDF de importación que en la hoja no figuran como VCH.
 - [ ] Los 8 productos del Excel que no son VCH, y el precio de 9023781 ($13 por mayor contra $5 público).
+
+**Gestor de pagos (copia de pruebas)**
+- [ ] Revisión del cliente de los bloques A, B y C; luego pasar al Gestor real (con su visto bueno, sin el acceso abierto).
+- [ ] Respuestas del cliente: monto mínimo por cheque; quién marca FAC/DOC en una devolución; diferencias de DISPROAC.
+- [ ] Bloque D: devoluciones desde el POS (hace falta una copia de pruebas del POS; nunca tocar el real).
+  2026-11-30: el POS real va en la implementación @377 y su código cambió desde la copia `out/pos-codigo` (26/11): alguien
+  lo trabaja seguido → coordinar con esa persona. Conecta 3 hojas, Firebase y el firmador SRI (Cloud Run): la copia de
+  pruebas debe ir desconectada de los tres. Mensaje a Christian enviado/por enviar (quién lo trabaja, permiso de copia, SRI pruebas).
+- [x] 2026-11-30 `out/cliente/3011_requisito3.jpeg`: en 🧮 asistente, al cambiar el monto de un cheque lo que falta se
+  reparte en partes iguales entre los cheques no tocados (casilla "repartir", marcada por defecto). En `out/gestor-final`, va en la v45.
+- [x] 2026-11-30 13:40: **Gestor publicado v45 desde districauchos7** (clasp `-u districauchos7`; API de Apps Script activada
+  en esa cuenta; `autorizarCorreoYCalendario` corrido por ella). `CORREOS_POR_CARTERO = false` → **el cartero ya no hace falta**.
+  Fotos nuevas van al Drive de districauchos7 ("Evidencias_Districauchos"); roles de pago salen desde districauchos7.
+  Volver atrás: `clasp -u districauchos7 deploy -i AKfycbwWw… -V 44`. Revisado en vivo: carga datos y columna Foto.
+  Falta que el equipo pruebe: subir foto, Guardar plazo con pendientes (P Y B), mover un cheque de prueba con correo.
+- [x] 2026-11-30 **varias fotos por factura** — PUBLICADO v46 (districauchos7) (respaldo de la v45 en
+  el scratchpad): misma celda BD_Facturas!M con URLs separadas por " | " (compatible con las de 1 foto); `agregarEvidenciaFactura`
+  (con lock, en la lista de Firebase); selección múltiple al registrar y en ➕ Foto; fotos se achican a 2000 px JPG; botón
+  "📸 Ver" / "📸 N fotos" abre la ventana con todas las fotos y deja agregar más (historial, deudas y ventana Pagar).
+  También acepta **PDF** (pedido del cliente): máx. 15 MB, se guarda con enlace `/file/d/ID/view` (visor de Drive) y se
+  muestra como "📄 Ver PDF"; mezcla de archivos = "📎 N archivos".
+- [ ] 2026-11-30 BD_Proveedores real: 15 guardados hoy (10:06–10:49), 24 nunca guardados (sin plazo); el cliente dice que
+  llenó todos → se perdió lo no guardado. PUBLICADO v46 (probado en copia de pruebas @38):
+  filas sin guardar en amarillo que no se pierden al buscar, barra "💾 Guardar todos los cambios" (guarda y aplica plazos a
+  pendientes) y aviso al cerrar con ✖ (segundo clic sale sin guardar).
+  Quedó "PROVEEDOR PRUEBA" en la hoja real (copiado 00:05 antes del ajuste): quitar con permiso.
+- [x] 2026-11-30 **✏️ Modificar factura** — PUBLICADO v46: `modificarFactura`
+  cambia total y N°, reparte por los % del local (o por los valores si no hay %), no deja bajar de lo ya pagado (pantalla),
+  pide motivo y registra en hoja nueva `BD_Cambios_Facturas`. Botón en Historial y en el detalle de deudas. Probado en
+  copia de pruebas @39 (ventana y vista previa) y la lógica con hoja simulada; falta probar el guardado real.
+- [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
+  districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
+  como districauchos7 y no hace falta el cartero.
+- [x] 2026-11-28 (deploy @36): pedidos de `out/cliente/requisitos 2026-11-28.txt` — asistente con mapa de cupo por
+  mes/fecha (libre y girado), cuotas mensuales iguales con plazo desde la última factura y días de más, detalle por
+  factura, modo claro con letras grandes para todo el Gestor, correo del proveedor, y mover un cheque para liberar cupo
+  (correo programado o inmediato + evento en calendario con invitado districauchos7@gmail.com + deshacer).
+- [x] 2026-11-28 (deploy @37): modo claro también para colores que el navegador reescribe en rgb() (recuadro negro de "Pagar a"); "Ver" en Historial Cheques ya no abre el panel de cheques movidos. Prueba de envío: SANDRO VARELA $228.55 movido 30 dic → 10 feb con correo al Gmail del equipo (sin calendario): ✅ el correo llegó.
+- [ ] Después de la prueba: ↩ Deshacer el movimiento de SANDRO VARELA y anular el cheque de prueba PROVEEDOR PRUEBA N° PRUEBA-01 ($10, 30 dic).
+- [x] 2026-11-28: el cliente revisó y **aprobó lanzar al Gestor real** (propuesta: domingo 2026-11-29 en la noche, con respaldo;
+  si algo falla se vuelve a la versión anterior). Devoluciones del POS (bloque D) quedan para una segunda entrega.
+- Datos del Gestor real: proyecto "Utilidades districauchos VCH" (copia en `out/codigo-utilidades`, NO-PUSH), dueño chris96vm,
+  nuestra cuenta puede editar. El 2026-11-28 el código real era idéntico a esa copia. Implementación real v41 (USER_DEPLOYING):
+  **corre con la cuenta de quien actualiza la implementación** → la versión nueva la publica Christian, no nuestra cuenta.
+- [ ] El cliente quiere los correos desde districauchos7@gmail.com. Propuesta A (recomendada, falta que el usuario y el cliente
+  la confirmen): "cartero" en la cuenta districauchos7 (activador cada minuto: envía BD_Correos_Programados y crea/borra los
+  eventos en su calendario); el Gestor sigue como Christian. B: que districauchos7 publique el Gestor (necesita acceso a todas las hojas).
+- [ ] Preguntar al cliente (mensaje ya enviado o por enviar) si pasamos plazos/grupos/FAC-DOC/correos de proveedores de pruebas al real.
+- [x] 2026-11-29 ~23:56: **código final subido al Gestor real (HEAD)** desde `out/gestor-final` (real seguía igual a la v42;
+  IDs reales, Firebase encendido, sin letrero). Correos y calendario por el **cartero** (`out/cartero/Cartero.js`, cuenta
+  districauchos7, cada 5 min; `CORREOS_POR_CARTERO = true`). Datos de pruebas: `revisarDatosDePruebas` / `traerDatosDePruebas`.
+  La implementación sigue en **@42** hasta que Christian cree la versión nueva (volver atrás = elegir la 42).
+- [x] 2026-11-30: Christian publicó la **versión 43** (verificado: igual a `out/gestor-final`). Volver atrás = elegir la 42.
+- [ ] Christian: confirmar respaldo de la BD real y que está compartida como editor con districauchos7; mandar el registro de
+  `revisarDatosDePruebas` y luego correr `traerDatosDePruebas`.
+- [x] 2026-11-30 novedades del cliente (`out/cliente/3011_requisito1/2.jpeg`), **subido al HEAD 11:42** (la implementación
+  sigue en @44 = versión de anoche con el ajuste de PROVEEDOR PRUEBA; falta que Christian cree la versión nueva; volver = 44):
+  plazos sí se guardaban (verificado en vivo, no se perdió nada) pero no cambiaban el vencimiento → ahora Guardar lo aplica
+  a sus pendientes (sin botón global, a pedido del usuario: para lo ya guardado se usa 📅 Vencimientos por fila); botón ➕ Foto / 📸 Ver en el detalle de deudas y en el Historial completo (antes solo
+  existía escondido dentro de la ventana 💸 Pagar; verificado en vivo 2026-11-30); Firebase se sincroniza también tras
+  cambiarTipoDocFactura, moverChequeYAvisar y deshacerMovimientoCheque (antes quedaban viejos en pantalla).
+- [ ] districauchos7: proyecto nuevo con `Cartero.js` y correr `instalarCartero`; probar moviendo un cheque de prueba.
+- [x] Antes de subir: volver a bajar el real y comparar; armar la versión final (ID de la BD real, Firebase encendido, cajas como
+  en el original, sin letrero rojo, `appsscript.json` del real); el usuario da permiso explícito para el push de ese lanzamiento.
+- [ ] Autorizar correo/calendario en la copia: correr `autorizarCorreoYCalendario` en el editor (lo hace el usuario).
+- [ ] Anular los cheques de prueba que el cliente generó el 27/11 (ocupan el cupo de dic/ene), si confirma que eran pruebas.
 
 **Nuestros: Semana 4**
 - [x] Servidor preparado: seguridad, swap y Docker (2026-11-19).
