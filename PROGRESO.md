@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-11-25 (clave de consultas.ec del cliente en el servidor; botón grande de la IA publicado; nada pendiente de publicar)
+Última actualización: 2026-12-02 (revisado tras apagón: todo lo del 1-dic está guardado; pendiente plan de facturas XML)
 
 ---
 
@@ -396,6 +396,43 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 - [ ] Revisión del cliente de los bloques A, B y C; luego pasar al Gestor real (con su visto bueno, sin el acceso abierto).
 - [ ] Respuestas del cliente: monto mínimo por cheque; quién marca FAC/DOC en una devolución; diferencias de DISPROAC.
 - [ ] Bloque D: devoluciones desde el POS (hace falta una copia de pruebas del POS; nunca tocar el real).
+  2026-11-30 tarde: Chris y el dueño dieron permiso; Chris es quien mueve el POS. SRI apagado en la copia (decisión).
+  **POS de PRUEBAS creado** en la cuenta del usuario: carpeta Drive "POS PRUEBAS (copias) 2026-11-30" (11 copias de hojas
+  + RRHH solo con encabezados y cajero PRUEBA-01; fiados Maldonado/Tabiazo sin permiso → usan la copia de fiados Cusubamba;
+  BD_Facturas → hoja PRUEBAS Gestor). Proyecto ligado a la copia del buscador (script 1La3tcT…, web app
+  AKfycbyD87…/exec @2). Armado con scratchpad `armar-pos-pruebas.js` desde el POS real @377 (= HEAD): IDs cambiados,
+  Firebase/SRI/6 correos apagados, enlaces a otras apps apagados, franja roja. Copiador: proyecto "POS PRUEBAS - copiador
+  (borrar después)". Autorizado y probado (inicio y ventas Maldonado cargan con franja roja). Falta: revisar el otro proyecto copiado en la hoja
+  ("Copy of Proyecto sin título"); luego la opción "Devolución a proveedor" en Traslado inmediato.
+  Respuestas del cliente (2026-11-30): al ingresar/escanear el código del proveedor mostrar el precio del sistema para
+  comparar con la hoja (puede haber subido → corregir); producto nuevo → a mano; elegir FAC (+IVA 15%) o DOC (sin IVA);
+  se descuenta de la factura elegida o del total del proveedor. En el Gestor, dos cifras por proveedor: deuda con lo
+  "por confirmar" a la vista, y deuda menos lo ya confirmado como devuelto (solo lo confirmado resta de verdad).
+  Precio de compra: Inventario (InventarioTabiazo) col I "precio de COSTO" (casi vacía); el POS muestra siempre el precio de venta y el costo solo informativo (cliente). Pendiente: ¿guardar costos nuevos en col I o solo en el historial?
+  **Devolución a proveedor v1 en el POS de PRUEBAS (@5)**: Traslados → opción "🔙 DEVOLUCIÓN A PROVEEDOR" (también en la lista que
+  se rearma sola) → ventana: código (catálogo local: descripción + precio de venta grande; servidor: costo informativo col I y
+  proveedor col H), proveedor (BD_Proveedores), cantidad, valor unitario de la hoja del proveedor, FAC (+15%)/DOC, descontar de
+  factura (BD_Facturas 12 meses) o total del proveedor, nota. Guarda en la hoja del Gestor (de pruebas) pestaña
+  BD_Devoluciones_Proveedor, estado POR CONFIRMAR; historial con Devuelta / Se vendió / Se queda. Probado: registro OK
+  (ABRAZADERA 3A, RECALFRENO, $6.33). No probado: botones de estado (usan confirm). No toca stock. Scripts guardados en
+  `out/pos-pruebas-scripts/` (armar + parche + mapa). Siguiente: Gestor de pruebas lee BD_Devoluciones_Proveedor (deuda actual
+  resta DEVUELTA; "por confirmar" aparte).
+  **Gestor con devoluciones** (en `out/gestor-final`, SIN publicar; copia de pruebas @40): `leerDevolucionesProveedor_` va en
+  cuentasProveedor.devoluciones; capa sobre obtenerSaldosFacturas: DEVUELTA baja el saldo DESPUÉS de los cheques (factura
+  elegida y el resto a las pendientes más antiguas; historial "Devolución"); lista de deudas: "🔙 N por confirmar: $X → quedaría $Y"
+  y "✔ ya resta $Z"; ventana de detalle por proveedor. Probado en pruebas (por confirmar) y la cuenta con datos inventados.
+  Para el real: el POS escribe directo en la hoja → el caché de Firebase del Gestor no se entera hasta otra escritura o
+  "Subir Sheets a Firebase" (resolver antes de publicar). Preguntas: ¿descontar stock al marcar devuelta? ¿guardar costo nuevo en col I?
+  **Devoluciones v2 (2026-11-30, pruebas: POS @6, Gestor @41):** historial del POS agrupado por proveedor, casilla
+  escanear-para-marcar, "Seleccionar todo (devolución completa)", cantidad parcial (5 → se lleva 3: fila nueva DEVUELTA
+  "Parcial: 3 de 5" y quedan 2 por confirmar), un solo botón "Confirmar devolución de N productos" (`devProvConfirmarDevueltas`).
+  Gestor: en 💸 Pagar se ven las devoluciones confirmadas y las por confirmar; cada saldo dice "ya restada devolución";
+  el asistente de cheques las lista por factura (fix11). Scripts en `out/pos-pruebas-scripts/`.
+  **v3 (respuestas del cliente, pruebas: POS @7, Gestor @42):** motivo obligatorio (Precio muy alto / Mal estado / Equivocado /
+  No se vende / Otro) + comentario → columna 23 "Motivo" (el Gestor lo muestra); al confirmar parcial, las que no se lleva
+  el proveedor se "conservan" (SE QUEDA) o siguen pendientes; "Se vendió"/"Conservar" también por cantidad
+  (`devProvResolver` general); aviso en caja: tras cobrar, si se vendió algo pendiente pregunta y lo marca VENDIDA
+  ("Vendida en caja", fecha y vendedor). El aviso en caja falta probarlo con una venta real en el POS de pruebas.
   2026-11-30: el POS real va en la implementación @377 y su código cambió desde la copia `out/pos-codigo` (26/11): alguien
   lo trabaja seguido → coordinar con esa persona. Conecta 3 hojas, Firebase y el firmador SRI (Cloud Run): la copia de
   pruebas debe ir desconectada de los tres. Mensaje a Christian enviado/por enviar (quién lo trabaja, permiso de copia, SRI pruebas).
@@ -421,6 +458,73 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   cambia total y N°, reparte por los % del local (o por los valores si no hay %), no deja bajar de lo ya pagado (pantalla),
   pide motivo y registra en hoja nueva `BD_Cambios_Facturas`. Botón en Historial y en el detalle de deudas. Probado en
   copia de pruebas @39 (ventana y vista previa) y la lógica con hoja simulada; falta probar el guardado real.
+- [x] 2026-12-01 **Falla por almacenamiento lleno**: districauchos7 llegó a 16.1 GB de 15 GB (casi todo Gmail/Fotos) → nadie
+  podía escribir en sus hojas (POS sin ventas ~9:35–11:40, Gestor con "no tienes permiso"). El cliente compró 400 GB; desde
+  ~11:40 todo escribe normal (verificado: ventas en Maldonado y hojas con cambios). No hace falta hacer públicas las hojas:
+  los web apps corren con la cuenta que los publica. Falta: que el cliente reingrese ventas no registradas en ese lapso.
+- [x] 2026-12-01 **Cupo de diciembre en $0**: no era falla. Las 2 facturas de ECUAMANGUERA ingresadas hoy (11:42 y 11:44)
+  tienen emisión 30/11 → cuentan en el cupo de NOVIEMBRE (el POS suma BD_Facturas por columna C Mes + L Año).
+- [x] 2026-12-01 **PUBLICADO v47** (districauchos7; real era igual a v46; respaldo v47 en el scratchpad, `prueba13b` = v46 +
+  fix13 + fix14, SIN devoluciones): ✏️ editor de factura cambia **fecha de emisión** (actualiza Mes y Año del cupo) y
+  **vencimiento** (se corre los mismos días); no deja emisión futura ni vencimiento antes de emisión; fotos dentro del editor y
+  **🗑️ quitar archivo** (`quitarEvidenciaFactura`, el archivo queda en Drive); todo se anota en `BD_Cambios_Facturas`
+  (4 columnas nuevas de fechas). La pantalla se repinta al instante tras guardar/subir/quitar y la recarga sigue por detrás.
+  Scripts: `out/pos-pruebas-scripts/fix13-editar-fecha-fotos.js` y `fix14-repintar-al-instante.js` (también en
+  `out/gestor-final`). Volver atrás: `deploy -i AKfycbwWw… -V 46`.
+- [ ] Devoluciones a proveedor (POS @8 y Gestor de pruebas @47): el cliente las está probando; publicar el Gestor con
+  fix10–12 + fix15 + fix16 solo cuando Chris pase el POS. Preguntas abiertas: ¿bajar stock al confirmar DEVUELTA? ¿guardar costo nuevo?
+  2026-12-01 fix15 (pedido del cliente, `out/capturas/112_requisito1.jpeg`): en la ventana "PAGAR A" se listan las devoluciones
+  POR CONFIRMAR (descripción, cantidad × valor, FAC/DOC, factura, motivo, total) y cada una tiene casilla "descontar":
+  baja el saldo y el monto del cheque al momento. Al guardar el cheque se anota en BD_Devoluciones_Proveedor col 24
+  "Descontada_En_Pago" (fecha | ID cheque | N° | quién); sigue POR CONFIRMAR en el POS. Si luego queda VENDIDA/SE QUEDA se
+  vuelve a deber (aviso rojo); al anular el cheque se quita el descuento. Probado: 16 pruebas con datos inventados y la
+  ventana en el Gestor de pruebas (RECALFRENO $250 → $243.67); no se guardó ningún cheque de prueba. El POS ya muestra "ya descontada" (fix17) y el asistente tiene la casilla (fix16).
+  2026-12-02 **fix16 (pruebas @47, también en `out/gestor-final`, SIN publicar al real)**: el 🧮 asistente de cheques ahora
+  muestra las devoluciones POR CONFIRMAR con casilla "descontar"; al marcar baja el total y se vuelven a sugerir los
+  cheques; las marcadas viajan con el PRIMER cheque (si se anula ese cheque, se quita el descuento). El detalle de factura
+  distingue "confirmada en el POS" de "sin confirmar, descontada". Probado: 21 pruebas (`test-fix16.js`) + fix15 sigue 16/16
+  + vista en el navegador (RECALFRENO $250 → $243.67, 3 cheques); no se guardó ningún cheque. Script:
+  `out/pos-pruebas-scripts/fix16-dev-en-asistente.js`. Copia de pruebas en el scratchpad de la sesión ff5f35af (`prueba16`).
+  2026-12-02 **fix17 POS de pruebas @8** (`fix17-pos-ya-descontada.js`, 14 pruebas en `test-fix17.js`): el POS lee la columna 24
+  `Descontada_En_Pago` (ahora en DEVPROV_CAB) → en el historial "💸 Ya descontada en un pago del Gestor (fecha · Cheque N°)",
+  cabecera del proveedor con cuántas van descontadas; "Se vendió"/"Conservar" y el aviso en caja avisan que se vuelve a deber;
+  ya resueltas muestran "⚠️ se vuelve a deber". Las filas parciales copian la marca (el Gestor sigue la cuenta bien).
+  Verificado en el navegador que el historial carga (Maldonado); la insignia no se vio en vivo porque no hay ningún cheque de
+  prueba con descuento guardado. Para el real: estos cambios van en el POS de Chris (pasarle el script).
+- [ ] **Facturas XML del correo** (pedido 2026-12-01, `out/cliente/requisitos 2026-12-01.txt` + `112_requisitonuevo1-6.jpeg`):
+  leer los XML del SRI, registrar la factura sola en el Gestor, recepción en el POS escaneando (✅ llegó / ❌ no vino /
+  🔙 devolución, "OK a toda"), subir stock e imprimir etiquetas. Plan en 3 fases (1: bandeja XML + registrar en el Gestor de
+  pruebas; 2: recepción en el POS de pruebas; 3: stock y etiquetas, con Chris). El correo es Hotmail (districauchosich@):
+  propuesta = regla de reenvío a un Gmail del sistema. Preguntas al cliente (a–g) armadas el 2026-12-02, sin respuesta aún:
+  reenvío, 3–4 XML de muestra, ¿código del empaque = inventario?, impresora y datos de la etiqueta, repartir a locales,
+  ¿guardar costo real?, proveedores sin XML.
+  **Respuestas del cliente 2026-12-02** (`out/cliente/respuestas 2026-12-02.txt`, `etiqueta.jpeg`): a) todo llega a
+  districauchosich@hotmail.com; reenvío a **districauchos7@gmail.com** (el usuario lo confirma con ellos). b) 3 XML en
+  `out/cliente/xml/` (SANAUTOPARTES en CDATA, IMPORTADORADAVILA escapado/UTF-16 con 77 ítems y plazo 60, nota de crédito
+  ECUAMANGUERAS). c) el código del proveedor cambia por puntos/comas/números → buscador de parecidos y guardar 3.º/4.º código
+  alterno (parte 2, escribe en inventario: con Chris). d) ya tienen un Apps Script de etiquetas (solo poner el código del
+  proveedor): lo van a compartir; formato = logo, código vertical, descripción, código de barras y "AJ.JJ" (¿costo en clave?
+  PREGUNTAR). e) reparto: producto por producto o toda la factura a un local. f) costo nuevo + historial de costos.
+  g) sin XML (PDF/papel): IA lee la foto → revisión humana → corregir (parte 4, después del XML).
+  **Parte 1 HECHA en pruebas (Gestor @49, también en `out/gestor-final`, SIN publicar):** fix18 (`fix18-facturas-xml.js` +
+  `fix18/servidor.js` + `fix18/cliente.html`, 43 pruebas con los 3 XML reales en `test-fix18.js`). Botón "📥 Cargar XML del SRI"
+  en Ingresar nueva factura → ventana con la factura armada como el PDF (costo unitario con descuento + IVA por producto);
+  proveedor por RUC (columna 10 "RUC" nueva en BD_Proveedores) o sugerido por nombre; plazo del Gestor vs el del XML (si el
+  proveedor no tiene plazo se usa el del XML); "Pasar al formulario" llena todo y al Guardar va por `registrarFacturaXml`
+  (mismo reparto por local, XML a Drive, enlace en la evidencia, hoja nueva `BD_Facturas_XML` con ítems JSON y estado
+  POR REVISAR). Duplicados: misma clave de acceso → bloquea; mismo N° ya digitado a mano → "🔗 Vincular el XML a esa factura"
+  (`vincularXmlAFactura`, no crea otra). Nota de crédito → crédito a favor en BD_Ajustes_Proveedor (`registrarNotaCreditoXml`).
+  Probado en el navegador con una copia local (servidor simulado): las 3 vistas y el paso al formulario. NO se guardó nada en
+  las hojas de pruebas todavía. Falta: lectura automática del correo (cuando exista el reenvío a districauchos7).
+  **Etiquetas: ya existe (revisado 2026-12-02).** Es otra app de Apps Script, "Sistema de Etiquetas: Tabiazo y Maldonado",
+  que se abre desde el POS real en ⚙️ Sistema → 🏷️ Etiquetas:
+  https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec
+  Pasos: tamaño (PEQUEÑA 50x40 / GRANDE 98x48), local (Tabiazo / Maldonado) → escanear el código → muestra descripción,
+  precio y "codPrecio" (lo más probable es que sea el "AJ.JJ" de la etiqueta, el costo en clave) → 🖨️ IMPRIMIR ETIQUETA (abre
+  un PDF). Funciones del servidor: buscarProducto(codigo, local, tipo), ejecutarGeneracionPDF(local, tipo),
+  normalizarCodigo, copiarNuevosCodigos_ColumnaI, sincronizarWooCommerce, entre otras. Trabaja con la hoja
+  1hp4GItQ…IZPQmk (pestaña gid 1351958361). No tenemos su código del servidor: para la parte 3 basta con abrir ese enlace con el
+  código ya puesto o que nos compartan el proyecto. Cusubamba no aparece en la app.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
   districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
   como districauchos7 y no hace falta el cartero.
@@ -481,7 +585,19 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 - Aviso automático por WhatsApp con la API oficial de Meta.
 - Panel simple de pedidos para el local.
 
-## 8. Cómo retomar en una terminal nueva
+## 8. Enlaces de los sistemas (revisado 2026-12-02)
+
+Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los enlaces /dev ni "HEAD").
+
+| Sistema | Versión | Enlace |
+|---|---|---|
+| Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
+| POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
+| Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
+| Gestor de PRUEBAS | @49 | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @8 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+
+## 9. Cómo retomar en una terminal nueva
 
 ```bash
 cd C:\dev\districauchos
