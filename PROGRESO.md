@@ -528,8 +528,11 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   dentro de .zip, y en UTF-16), no repite claves, salta las ya registradas y las ocultadas, y las abre en la misma ventana
   del fix18 con "📬 Llegó por correo el … de …". "🙈 No es para registrar" las oculta (hoja nueva `BD_Correo_XML_Omitidos`,
   no borra el correo). Al abrir el Gestor cuenta las nuevas en el botón. Necesita permiso de Gmail: correr UNA vez
-  `autorizarLecturaCorreoXml` en el editor con la cuenta que publica (en pruebas = la del usuario, que no tiene la etiqueta:
-  para probar crear la etiqueta "Facturas XML" en su Gmail; en el real = districauchos7). El parche cambia CRLF solo.
+  `autorizarLecturaCorreoXml` en el editor con la cuenta que publica (en pruebas y en el real = districauchos7).
+  El parche cambia CRLF solo.
+  **2026-12-02: el Gestor de PRUEBAS @51 corre con districauchos7** (hoja de pruebas 1r9bw… compartida como Editor) para leer su
+  correo de verdad. Solo en pruebas: `pruebas-sin-correos.js` cambia MailApp.sendEmail y el calendario por versiones que solo
+  anotan en el registro (se niega a tocar gestor-final). Push y deploy de pruebas ahora con `clasp -u districauchos7`.
   **Etiquetas: ya existe (revisado 2026-12-02).** Es otra app de Apps Script, "Sistema de Etiquetas: Tabiazo y Maldonado",
   que se abre desde el POS real en ⚙️ Sistema → 🏷️ Etiquetas:
   https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec
@@ -608,7 +611,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @50 | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| Gestor de PRUEBAS | @51 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
 | POS de PRUEBAS | @8 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
