@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-02 (revisado tras apagón: todo lo del 1-dic está guardado; pendiente plan de facturas XML)
+Última actualización: 2026-12-02 noche (XML parte 1 completa en pruebas: carga de XML + lectura del correo de districauchos7, probada en vivo; sigue la parte 2: recepción en el POS de pruebas)
 
 ---
 
@@ -530,7 +530,7 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   no borra el correo). Al abrir el Gestor cuenta las nuevas en el botón. Necesita permiso de Gmail: correr UNA vez
   `autorizarLecturaCorreoXml` en el editor con la cuenta que publica (en pruebas y en el real = districauchos7).
   El parche cambia CRLF solo.
-  **2026-12-02: el Gestor de PRUEBAS @51 corre con districauchos7** (hoja de pruebas 1r9bw… compartida como Editor) para leer su
+  **2026-12-02: el Gestor de PRUEBAS @51 corre con districauchos7** (compartidas como Editor: hoja de pruebas 1r9bw… y copia de Totales 1GcolAl…; sin la segunda el Gestor sale en $0) para leer su
   correo de verdad. Solo en pruebas: `pruebas-sin-correos.js` cambia MailApp.sendEmail y el calendario por versiones que solo
   anotan en el registro (se niega a tocar gestor-final). Push y deploy de pruebas ahora con `clasp -u districauchos7`.
   **Etiquetas: ya existe (revisado 2026-12-02).** Es otra app de Apps Script, "Sistema de Etiquetas: Tabiazo y Maldonado",
