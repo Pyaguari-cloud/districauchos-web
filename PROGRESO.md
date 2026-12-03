@@ -515,7 +515,21 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   POR REVISAR). Duplicados: misma clave de acceso → bloquea; mismo N° ya digitado a mano → "🔗 Vincular el XML a esa factura"
   (`vincularXmlAFactura`, no crea otra). Nota de crédito → crédito a favor en BD_Ajustes_Proveedor (`registrarNotaCreditoXml`).
   Probado en el navegador con una copia local (servidor simulado): las 3 vistas y el paso al formulario. NO se guardó nada en
-  las hojas de pruebas todavía. Falta: lectura automática del correo (cuando exista el reenvío a districauchos7).
+  las hojas de pruebas todavía. Falta: lectura automática del correo.
+  **Reenvío del correo LISTO (2026-12-02, probado):** en districauchosich@hotmail.com, regla "Facturas al sistema" = tiene
+  datos adjuntos → redirigir a districauchos7@gmail.com. En districauchos7, filtro
+  `{to:districauchosich@hotmail.com from:districauchosich@hotmail.com filename:xml}` → etiqueta **Facturas XML** + nunca a
+  Spam. Lo que el Hotmail manda a su "Correo no deseado" NO se reenvía (marcarlo "No es correo no deseado"). La lectura
+  automática debe leer la etiqueta "Facturas XML" y tomar solo los .xml (también llegan fotos/PDF).
+  **Lectura del correo HECHA en pruebas (Gestor @50, también en `out/gestor-final`, SIN publicar):** fix19
+  (`fix19-xml-del-correo.js` + `fix19/servidor.js` + `fix19/cliente.js`, 29 pruebas en `test-fix19.js` con Gmail simulado y
+  los 3 XML reales; fix18 sigue 43/43). Botón "📬 Facturas del correo (N)" junto a "📥 Cargar XML": lee la etiqueta
+  "Facturas XML" (últimos 90 días, hasta 80 conversaciones) de la cuenta con la que corre el Gestor, saca los .xml (también
+  dentro de .zip, y en UTF-16), no repite claves, salta las ya registradas y las ocultadas, y las abre en la misma ventana
+  del fix18 con "📬 Llegó por correo el … de …". "🙈 No es para registrar" las oculta (hoja nueva `BD_Correo_XML_Omitidos`,
+  no borra el correo). Al abrir el Gestor cuenta las nuevas en el botón. Necesita permiso de Gmail: correr UNA vez
+  `autorizarLecturaCorreoXml` en el editor con la cuenta que publica (en pruebas = la del usuario, que no tiene la etiqueta:
+  para probar crear la etiqueta "Facturas XML" en su Gmail; en el real = districauchos7). El parche cambia CRLF solo.
   **Etiquetas: ya existe (revisado 2026-12-02).** Es otra app de Apps Script, "Sistema de Etiquetas: Tabiazo y Maldonado",
   que se abre desde el POS real en ⚙️ Sistema → 🏷️ Etiquetas:
   https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec
@@ -594,7 +608,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @49 | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| Gestor de PRUEBAS | @50 | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
 | POS de PRUEBAS | @8 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
