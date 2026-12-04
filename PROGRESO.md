@@ -572,8 +572,27 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   (+ fila en Maestro Bodega si falta el código) y microActualizarConsolidado; comprobar en las copias de pruebas que sube en
   los 4 (Cusubamba usa además "Movimientos"). Ojo: registrarNuevoProductoGlobal del POS escribe el código alterno en la col O
   de Codigos Existentes, pero el alterno real está en la J (posible error de ellos: avisar a Chris).
-  Siguiente: etapa B (coincidencias con el inventario: código alterno o producto nuevo; subir stock por local en las copias de
-  pruebas), etapa C (etiquetas). Para el real: todo pasa por Chris.
+  **Etapa B hecha en el POS de pruebas @14 (2026-12-03)** con `out/pos-pruebas-scripts/recepcion.js` (reemplaza a recepcion-a.js;
+  va sobre la base @8; código en `recepcion/servidor.js` + `recepcion/cliente.html`; 30 pruebas en `test-recepcion.js`, todas bien):
+  columna Inventario (✔ código / ⚠ no está); "Buscar coincidencias" (mismo código salvo guiones/puntos, contiene, 1 carácter) +
+  buscador manual → "Es este" guarda el código del proveedor en col L/M (CODIGO ALTERNATIVO 3/4, en Principal y Maldonado; el
+  buscador de caja también los encuentra); producto nuevo rápido (descripción + precio; costo de la factura en col I; fila
+  numerada en la hoja "Pendientes de completar" del archivo Principal); "⚡ guardar de una vez los iguales"; Terminar no carga
+  stock si algo que llegó no está en el inventario; al terminar: filas PROVEEDOR → local en "Historial de transferencias" + Maestro
+  Bodega + microActualizarConsolidado, crédito por faltante (BD_Ajustes_Proveedor + BD_Creditos_Aplicados, aplicado a la factura)
+  y lista de etiquetas con botón a la app de Etiquetas; "📦 llegó después" en factura terminada (sube stock y rehace el crédito).
+  Probado en vivo: lista, abrir (~10 s), coincidencias, búsqueda manual, producto nuevo (15430 ✔, ~25 s). Arreglado en vivo: la col H
+  (proveedor) tiene lista desplegable y rechazaba "IMPORTADORA DAVILA S A S" → ahora usa el nombre de la lista o la deja vacía, y si
+  un intento quedó a medias lo completa. **Falta probar en vivo Terminar** (stock y crédito): bloqueado porque en la factura de Dávila
+  **46 de 77 códigos no existen en el inventario (ni en el real, leído 2026-12-03)** y ninguno coincide "igual" → pregunta al cliente
+  (abajo). Datos de prueba que quedaron: 6PK2045 y 15420 creados a medias en las copias (en Principal; quizá falten en Maldonado/
+  Consolidado), 15430 completo; la factura de Dávila de pruebas quedó con "OK a toda" (Tabiazo), EN REVISIÓN.
+  - [ ] Preguntar al cliente: con muchos productos sin código en el inventario, ¿Terminar carga lo que sí está y deja el resto
+    "pendiente de inventario" (se carga al resolverlo), o se exige resolver todo antes? ¿Y una tabla para crear varios productos
+    nuevos de una vez (descripción + precio por fila)?
+  - [ ] Cuando responda: ajustar, probar Terminar en vivo (Historial/Maestro Bodega/Consolidado de pruebas + crédito en el Gestor de
+    pruebas) y "llegó después".
+  Siguiente después: etapa C (etiquetas). Para el real: todo pasa por Chris.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
   districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
   como districauchos7 y no hace falta el cartero.
@@ -644,7 +663,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @9 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @14 (recepción etapa B) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
