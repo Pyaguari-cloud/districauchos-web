@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-02 noche (XML parte 1 completa en pruebas: carga de XML + lectura del correo de districauchos7, probada en vivo; sigue la parte 2: recepción en el POS de pruebas)
+Última actualización: 2026-12-03 noche (pedido del cliente del 03/12: factura en el orden del PDF ✅ en pruebas; recepción de mercadería en el POS de pruebas, etapa A, publicada @9; falta probarla con una factura registrada)
 
 ---
 
@@ -542,6 +542,25 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   normalizarCodigo, copiarNuevosCodigos_ColumnaI, sincronizarWooCommerce, entre otras. Trabaja con la hoja
   1hp4GItQ…IZPQmk (pestaña gid 1351958361). No tenemos su código del servidor: para la parte 3 basta con abrir ese enlace con el
   código ya puesto o que nos compartan el proyecto. Cusubamba no aparece en la app.
+- [ ] **Recepción de mercadería desde la factura del correo** (pedido 2026-12-03, `out/cliente/requisitos 20226-12-03.txt`,
+  `punto1a/1b.jpeg`, `punto2a/2b/2c.jpeg`).
+  **Punto 1 HECHO en pruebas (Gestor @53, también en `out/gestor-final`, SIN publicar):** fix20 (`fix20-orden-como-pdf.js`): la
+  factura del XML se ve en el orden del PDF (por código, comparado como texto: 15300…22650, 4PK…, 6PK…, LP A…; verificado en vivo
+  con Dávila, igual al PDF) y hay un botón para verla "como viene en el XML" (se recuerda en el navegador). Solo cambia la vista.
+  **Punto 2, etapa A HECHA en el POS de PRUEBAS @9** (`recepcion-a.js` + `recepcion-a/servidor.js` + `recepcion-a/cliente.html`,
+  26 pruebas en `test-recepcion-a.js` con la factura real de Dávila): botón "Facturas del correo" en el menú del sistema (junto a
+  Gestionar) → lista de facturas registradas en el Gestor desde su XML (BD_Facturas_XML, últimos 120 días) → factura en el orden
+  del PDF con buscador/escáner (código exacto, parecido o descripción) → ✔ OK / ⚠ incompleto / ✖ no recibido / ↶ devolución
+  (crea POR CONFIRMAR en BD_Devoluciones_Proveedor con costo del XML, FAC/DOC y la factura del Gestor) → etiqueta A Districauchos /
+  B del proveedor + reparto Matriz Tabiazo / Cusubamba / Maldonado. Filas revisadas pintadas y subrayadas, novedades (no está en
+  la factura: de más / equivocado / mal etiquetado), "OK a toda la factura" (todo a un local), "Terminar" con resumen; si faltan
+  productos ofrece "los que faltan NO llegaron". Guarda en la hoja nueva `BD_Recepcion_Facturas` (hoja del Gestor de pruebas).
+  **No toca el stock.** Verificado en vivo: el botón y la ventana abren ("No hay facturas para recibir": no hay ninguna factura
+  registrada desde XML en pruebas). Falta: registrar una factura de prueba desde XML en el Gestor de pruebas y probar todo.
+  Preguntas al cliente (mensaje armado 2026-12-03): ¿lo que no llegó resta de la deuda?; ¿stock por local y bodega?; ¿columna
+  del 3.er código alterno?; datos mínimos de producto nuevo; proyecto de etiquetas.
+  Siguiente: etapa B (coincidencias con el inventario: código alterno o producto nuevo; subir stock por local en las copias de
+  pruebas), etapa C (etiquetas). Para el real: todo pasa por Chris.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
   districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
   como districauchos7 y no hace falta el cartero.
@@ -611,8 +630,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @51 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @8 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @9 | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
