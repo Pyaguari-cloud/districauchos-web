@@ -559,6 +559,19 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   registrada desde XML en pruebas). Falta: registrar una factura de prueba desde XML en el Gestor de pruebas y probar todo.
   Preguntas al cliente (mensaje armado 2026-12-03): ¿lo que no llegó resta de la deuda?; ¿stock por local y bodega?; ¿columna
   del 3.er código alterno?; datos mínimos de producto nuevo; proyecto de etiquetas.
+  **Respuestas del cliente 2026-12-03** (`out/cliente/respuestas 2026-12-03.txt`): faltante = crédito por producto faltante en esa
+  factura (no devolución); la bodega entra en el reparto; columna nueva para 3.er/4.º código alterno; producto nuevo rápido = solo
+  descripción + precio de venta (que ya salga en el POS de otras sucursales) + lista numerada de pendientes de completar; etiquetas =
+  la app que ya está en el sistema.
+  **Cómo sube el stock hoy (leído en las hojas, solo lectura, 2026-12-03):** el maestro es "Codigos Existentes" (A código, B desc,
+  C precio venta, F OEM, H proveedor, I costo, J código alterno; K fórmula de repetidos; L en adelante libre) en el archivo
+  Principal y otra copia "Codigos existentes" en el de Maldonado; los Inventario* lo jalan con ARRAYFORMULA (solo G ubicación e I
+  ingresos son editables). Stock = J + W + X + R: X = suma de la pestaña "Ingresos" de ese archivo, R = neto de traslados de
+  "Maestro Bodega" (archivo de bodega: SUMIFS de "Historial de transferencias" por destino RECIBIDO − origen; bodega = col C).
+  Plan: ingresar como fila en "Historial de transferencias" con origen PROVEEDOR y destino TABIAZO/CUSUBAMBA/MALDONADO/BODEGA
+  (+ fila en Maestro Bodega si falta el código) y microActualizarConsolidado; comprobar en las copias de pruebas que sube en
+  los 4 (Cusubamba usa además "Movimientos"). Ojo: registrarNuevoProductoGlobal del POS escribe el código alterno en la col O
+  de Codigos Existentes, pero el alterno real está en la J (posible error de ellos: avisar a Chris).
   Siguiente: etapa B (coincidencias con el inventario: código alterno o producto nuevo; subir stock por local en las copias de
   pruebas), etapa C (etiquetas). Para el real: todo pasa por Chris.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
