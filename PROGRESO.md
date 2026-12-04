@@ -115,6 +115,13 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**2026-12-04 (tarde) — Inicio/Totales en $0 para Tabiazo y Cusubamba (2.ª vez):** causa: `Base de datos de ventas
+districauchos`!A1 es un IMPORTRANGE del archivo principal (muy pesado); cuando falla, las SUMIFS dan $0 (todo el año)
+y el cupo de compras del POS/Gestor (lee Totales) sale mal. Se recuperó solo (a las ~15:00 ya marcaba bien). Arreglo
+listo en `out/reparacion-ventas/CopiarVentas.js` (copia valores cada 5 min, no pisa con lecturas incompletas,
+respaldo para C11:C13, `desinstalar` para volver atrás). **Pendiente:** que lo instale la cuenta dueña del archivo
+Inicio (nosotros solo leemos sus hojas).
+
 **Cierre de sesión 2026-12-04 — Recepción de facturas del correo (POS de pruebas @18):** etapa A + B + pedidos del cliente
 del 2026-12-04 hechos y Terminar probado en vivo con Dávila (detalle en §7, "Recepción de mercadería"). Código fuente:
 `out/pos-pruebas-scripts/recepcion.js` + `recepcion/servidor.js` + `recepcion/cliente.html`, pruebas `test-recepcion.js` (40 bien).
