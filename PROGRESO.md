@@ -587,11 +587,24 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   **46 de 77 códigos no existen en el inventario (ni en el real, leído 2026-12-03)** y ninguno coincide "igual" → pregunta al cliente
   (abajo). Datos de prueba que quedaron: 6PK2045 y 15420 creados a medias en las copias (en Principal; quizá falten en Maldonado/
   Consolidado), 15430 completo; la factura de Dávila de pruebas quedó con "OK a toda" (Tabiazo), EN REVISIÓN.
-  - [ ] Preguntar al cliente: con muchos productos sin código en el inventario, ¿Terminar carga lo que sí está y deja el resto
-    "pendiente de inventario" (se carga al resolverlo), o se exige resolver todo antes? ¿Y una tabla para crear varios productos
-    nuevos de una vez (descripción + precio por fila)?
-  - [ ] Cuando responda: ajustar, probar Terminar en vivo (Historial/Maestro Bodega/Consolidado de pruebas + crédito en el Gestor de
-    pruebas) y "llegó después".
+  **Respuesta del cliente 2026-12-04:** primero buscar coincidencias por código y descripción; terminar cargando lo que sí está y
+  dejar el resto en lista de espera (para ir etiquetando lo que ya está); tabla para crear de una vez los nuevos con código y
+  descripción del proveedor y **precio sugerido = costo + 130 %**; etiquetas de todo lo cargado (se etiqueta en Matriz y se envía);
+  lo que queda en Matriz va a una lista para asignar ubicación (las sucursales verifican y ponen la suya).
+  **Hecho en el POS de pruebas @16 (2026-12-04)**, 36 pruebas bien: Terminar ya no se traba (lo que no está en el inventario queda
+  ⏳ en espera, col. "en espera" en la lista de facturas, y se carga solo con su reparto al resolverlo: código alterno, producto
+  nuevo, tabla o "iguales"); coincidencias por código, **código del proveedor dentro de la descripción del inventario** (fuerte) y
+  por descripción; vista "📋 Productos sin inventario": por fila descripción editable, costo, precio sugerido editable,
+  coincidencias con "Es este", y "➕ Crear los marcados" en bloque (Codigos existentes de los 2 archivos, Consolidado, Firebase
+  catalogo_maestro, Pendientes de completar numerados); botón "🏷️ Etiquetas Districauchos" en la factura terminada; vista
+  "📍 Ubicación pendiente en Matriz" (lo que entró a Tabiazo sin ubicación en InventarioTabiazo col G → la guarda en G y en
+  Consolidado). En vivo con Dávila: de 29 sin inventario solo 5 quedan marcados como nuevos; los otros 24 tienen coincidencia.
+  Nueva columna 22 "Ubicacion_Matriz" en BD_Recepcion_Facturas.
+  - [ ] Confirmar con el cliente: el +130 % se calcula sobre el costo **sin IVA** (con descuento) de la factura. Si es con IVA,
+    cambiar `RECEP_MARGEN_SUGERIDO`/`recepPrecioSugerido_`.
+  - [ ] Probar en vivo Terminar (stock en Historial/Maestro Bodega/Consolidado de pruebas + crédito en el Gestor de pruebas),
+    cargar en espera, ubicaciones y "llegó después". La factura de Dávila de pruebas la estaba revisando el usuario (no la
+    terminé para no pisar su prueba).
   Siguiente después: etapa C (etiquetas). Para el real: todo pasa por Chris.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
   districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
@@ -663,7 +676,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @14 (recepción etapa B) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @16 (recepción etapa B + pedidos 2026-12-04) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
