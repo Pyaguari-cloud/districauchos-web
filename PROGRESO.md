@@ -115,6 +115,15 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**Cierre de sesión 2026-12-04 — Recepción de facturas del correo (POS de pruebas @18):** etapa A + B + pedidos del cliente
+del 2026-12-04 hechos y Terminar probado en vivo con Dávila (detalle en §7, "Recepción de mercadería"). Código fuente:
+`out/pos-pruebas-scripts/recepcion.js` + `recepcion/servidor.js` + `recepcion/cliente.html`, pruebas `test-recepcion.js` (40 bien).
+Para volver a publicar: copiar `out/pos-pruebas-scripts/base-pos-8` (POS de pruebas @8, con su `.clasp.json`) a una carpeta
+nueva, `node recepcion.js <carpeta>`, `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
+Lo publicado hoy (@18) queda en `out/pos-pruebas-scripts/pos-publicado-18`; el Gestor de pruebas @53 en `out/gestor-pruebas-53`
+(se publica con `-u districauchos7`). Siguiente: probar en vivo resolver en espera / ubicaciones / llegó después, respuesta del
+cliente sobre el +130 % (¿sin o con IVA?), etapa C (etiquetas), y cancelar WordPress antes del 9-dic.
+
 **Sesión 2026-11-27 — Gestor de pagos (copia de pruebas, ✅ lista para entregar al cliente, deploy @27):** trabajo en
 `out/gestor-pruebas` (no versionado; el Gestor real NO se tocó; la copia está abierta a cualquiera por pedido del cliente,
 ese `appsscript.json` no se copia al real). Hecho: suma automática al marcar facturas en el cheque, panel "Últimos pagos",
