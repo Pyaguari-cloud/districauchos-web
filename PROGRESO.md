@@ -602,9 +602,17 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
   Nueva columna 22 "Ubicacion_Matriz" en BD_Recepcion_Facturas.
   - [ ] Confirmar con el cliente: el +130 % se calcula sobre el costo **sin IVA** (con descuento) de la factura. Si es con IVA,
     cambiar `RECEP_MARGEN_SUGERIDO`/`recepPrecioSugerido_`.
-  - [ ] Probar en vivo Terminar (stock en Historial/Maestro Bodega/Consolidado de pruebas + crédito en el Gestor de pruebas),
-    cargar en espera, ubicaciones y "llegó después". La factura de Dávila de pruebas la estaba revisando el usuario (no la
-    terminé para no pisar su prueba).
+  **Terminar probado en vivo (2026-12-04, Dávila):** 150 unidades al stock (Tabiazo 145, Cusubamba 3, Maldonado 2), 29 productos
+  (87 u.) en espera, crédito por faltante $2.75 (15360 ×1) verificado en el Gestor de pruebas (AJU-FALT Aplicado + APL-FALT
+  Activo); 150 + 87 + 1 = 238 unidades de la factura. Tardó ~90 s → ahora el Consolidado se actualiza en bloque (@17).
+  **Problema encontrado y corregido (@18):** códigos del proveedor iguales a códigos nuestros de OTRO producto (Dávila 15350,
+  15360, 15390, 15410 = nuestras mangueras; 17300 = pastilla; 17700 = colgante). Ahora un código igual solo cuenta si la
+  descripción se parece (≥2 palabras), el código está en nuestra descripción o el proveedor coincide; si no, sale
+  "⚠ ¿otro producto?" y queda en espera. "Es este" lo enlaza en la hoja nueva **"Codigos por proveedor"** (archivo Principal:
+  proveedor, código proveedor, código inventario); producto nuevo con código propio sugerido (ej. 15350-DAV) que queda enlazado.
+  40 pruebas bien. Ojo: en las copias de pruebas esos 6 ya recibieron stock por error en la prueba (solo datos de prueba).
+  - [ ] Probar en vivo: resolver en la tabla (Es este / crear) con la factura ya terminada → que cargue lo que estaba en espera;
+    ubicaciones de Matriz; "llegó después".
   Siguiente después: etapa C (etiquetas). Para el real: todo pasa por Chris.
 - [ ] (hecho arriba) Gestor a la cuenta districauchos7 (Christian comparte el proyecto + 4 hojas como Editor; inicio de sesión de
   districauchos7 en nuestro equipo por videollamada). Luego: apagar `CORREOS_POR_CARTERO`, correr `autorizarCorreoYCalendario`
@@ -676,7 +684,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @16 (recepción etapa B + pedidos 2026-12-04) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @18 (recepción etapa B + pedidos 2026-12-04) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
