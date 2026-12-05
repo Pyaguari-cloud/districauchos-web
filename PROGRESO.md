@@ -117,7 +117,7 @@ Probar con el simulador:
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
 para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
-pruebas: `test-recepcion.js` 41 bien, `test-traslados.js` 14 bien). **Publicado en el POS de pruebas @19** (2026-12-04,
+pruebas: `test-recepcion.js` 41 bien, `test-traslados.js` 14 bien). **Publicado en el POS de pruebas @20** (2026-12-04; @20 = botón renombrado a "Confirmar llegadas" porque ya existía "Traslados";
 push/deploy hechos por el usuario: el permiso automático no me deja publicar).
 - Punto 1 (traslados): hoja nueva **"Traslados por confirmar"** en el archivo de bodega. Los 4 envíos que llevan mercadería a
   un local (reparto de la recepción, registrarEnvioTransferencia, registrarLoteSolicitudes, despacho de logística) anotan
@@ -724,7 +724,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @19 (traslados por confirmar, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @20 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
