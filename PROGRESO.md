@@ -133,6 +133,20 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   (`recepCargarEncontrados`). `test-recepcion.js` 46 bien (fixture 6PK-2045 → 6PK-2045A; "guardar de una vez los iguales"
   ya casi no tendrá trabajo), traslados 15 bien. Falta: probarlo en vivo con la factura de MGT y borrar el repetido C9324 de
   las copias de pruebas.
+- Respuestas del cliente (05/12): (4) basta mismo proveedor + categoría; aprobó la propuesta de 3 reglas y pidió que el
+  "por defecto" sea **costo × 2.1** (no +130 % = × 2.3). (5) cualquier vendedor corrige precios y cantidades, pero
+  **escaneando su credencial** como en las devoluciones del POS. Logo de etiquetas: `out/cliente/logo-districauchos-hd.pdf`.
+  Datos reales (lectura, 05/12): 9.300 productos, 3.531 con costo (col I), 6.122 con proveedor; precios muy dispersos dentro
+  de proveedor+categoría pero el margen es parejo (ECUAMANGUERAS mangueras × 2.14, Dávila bandas × 2.05, Autoband × 3.10,
+  VCH mangueras × 4.04).
+- **Punto 4 HECHO, POS de pruebas @27** (`pos-27`): `recepPrecioSugerido_(ctx, it)` → { precio, origen }: 1) mismo proveedor
+  + categoría con costo ±10 % → su precio; 2) mediana precio÷costo del proveedor en la categoría (≥5, sin raros fuera de
+  1.05–8); 2b) si la categoría no se reconoce o no alcanza, margen general del proveedor; 3) costo × 2.1
+  (`RECEP_FACTOR_DEFECTO`). Categorías = copia de `data/categories.json` 2026-11-18.3 (`RECEP_CATEGORIAS`, misma lógica que
+  `CategoryClassifier`; si cambia el JSON, volver a copiar). Proveedor: palabras importantes (sin genéricas como MANGUERAS,
+  AUTOPARTES). El maestro ahora lee el costo (col I). Tabla y tarjeta muestran el precio ya puesto y "de dónde salió".
+  Con la factura real de Dávila: 8 por parecido, 69 por × 2.05 (sus descripciones no dicen "BANDA"). Pruebas 52 bien.
+  Falta probarlo en vivo.
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
 para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
@@ -763,7 +777,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @26 (@25 + apóstrofos = guiones en la recepción) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @27 (@25 + apóstrofos = guiones + precio sugerido por proveedor y categoría) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
