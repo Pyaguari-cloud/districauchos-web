@@ -130,7 +130,12 @@ push/deploy hechos por el usuario: el permiso automático no me deja publicar).
   error y se arregló en **@21**: "lo que dice el sistema" se leía de la hoja del inventario del local (col M), que tarda en
   contar el traslado (decía 1, la caja ya decía 3) → quien contara bien habría tenido que "ajustar" +2 y se duplicaba. Ahora
   sale del Consolidado (`trasStockSistema_`); prueba nueva en `test-traslados.js` (15 bien). Falta probar: ajuste con
-  motivo, negativo + reporte por WhatsApp, etiquetas desde una factura, códigos. El stock sigue llegando al instante (RECIBIDO).
+  motivo, negativo + reporte por WhatsApp, etiquetas desde una factura, códigos.
+  @22–@24 (2026-12-05): 2.º envío probado (4 u, sistema 7 = caja ✅; con otro número sale el motivo ✅). Ventana: encabezado
+  "Sistema" corto, el aviso flotante se esconde con la ventana abierta, "⬇ Faltan N: se restan / ⬆ Sobran N: se suman",
+  y `table-layout:auto !important` (el POS pone `table { table-layout: fixed }` a todas las tablas → textos encimados;
+  la recepción ya lo tenía). Quedó PENDIENTE en Maldonado el envío de 4 u del 15300 (para que el usuario pruebe el ajuste).
+  Falta probar: guardar un ajuste con motivo, negativo + WhatsApp, etiquetas, códigos. El stock sigue llegando al instante (RECIBIDO).
   Envíos sueltos se agrupan por origen y día; los de una factura por "REC <número>".
 - Punto 2 (etiquetas): la prueba del cliente falló porque creó 15410-DAV en la COPIA de pruebas y buscó en la app de
   Etiquetas, que lee el inventario REAL. Además su app busca solo código y alterno J: no ve nuestros 3.º/4.º códigos ni
@@ -729,7 +734,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @21 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @24 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
