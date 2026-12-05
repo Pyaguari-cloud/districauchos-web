@@ -131,8 +131,8 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   si chocan dos, a mano. No deja crear un código que ya existe salvo signos (uno y en bloque); el código sugerido lo evita.
   Botón nuevo "📦 Cargar al stock los N en espera que ya están en el inventario" para facturas ya terminadas
   (`recepCargarEncontrados`). `test-recepcion.js` 46 bien (fixture 6PK-2045 → 6PK-2045A; "guardar de una vez los iguales"
-  ya casi no tendrá trabajo), traslados 15 bien. Falta: probarlo en vivo con la factura de MGT y borrar el repetido C9324 de
-  las copias de pruebas.
+  ya casi no tendrá trabajo), traslados 15 bien. Falta: probarlo en vivo con la factura de MGT. El repetido C9324 YA se borró (05/12, `borrarRepetidoC9324`
+  corrido por el usuario: 1 fila en Codigos existentes Principal y Maldonado, Consolidado y Pendientes; archivo quitado).
 - Respuestas del cliente (05/12): (4) basta mismo proveedor + categoría; aprobó la propuesta de 3 reglas y pidió que el
   "por defecto" sea **costo × 2.1** (no +130 % = × 2.3). (5) cualquier vendedor corrige precios y cantidades, pero
   **escaneando su credencial** como en las devoluciones del POS. Logo de etiquetas: `out/cliente/logo-districauchos-hd.pdf`.
