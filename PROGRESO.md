@@ -135,7 +135,9 @@ push/deploy hechos por el usuario: el permiso automático no me deja publicar).
   "Sistema" corto, el aviso flotante se esconde con la ventana abierta, "⬇ Faltan N: se restan / ⬆ Sobran N: se suman",
   y `table-layout:auto !important` (el POS pone `table { table-layout: fixed }` a todas las tablas → textos encimados;
   la recepción ya lo tenía). Quedó PENDIENTE en Maldonado el envío de 4 u del 15300 (para que el usuario pruebe el ajuste).
-  Falta probar: guardar un ajuste con motivo, negativo + WhatsApp, etiquetas, códigos. El stock sigue llegando al instante (RECIBIDO).
+  ✅ Ajuste con motivo probado (sistema 7, físico 5 → −2, AJUSTE + nota; caja Maldonado 7 → 5; historial ok).
+  Visto: el POS deja a Matriz enviar sin stock (Tabiazo quedó en −4 con el 15300); así es hoy, comentarlo al cliente.
+  Falta probar: negativo + WhatsApp (sirve enviar 15300 de Maldonado a Tabiazo, que está en −4), etiquetas, códigos. El stock sigue llegando al instante (RECIBIDO).
   Envíos sueltos se agrupan por origen y día; los de una factura por "REC <número>".
 - Punto 2 (etiquetas): la prueba del cliente falló porque creó 15410-DAV en la COPIA de pruebas y buscó en la app de
   Etiquetas, que lee el inventario REAL. Además su app busca solo código y alterno J: no ve nuestros 3.º/4.º códigos ni
