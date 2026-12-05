@@ -178,8 +178,10 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
     novedades (faltó ×n con su crédito, devoluciones, de más, novedades) / ⏳ revisando (n de m) / ❗ sin revisar.
   - POS: la lista marca "📬 Llegó por correo · todavía no está registrada en el Gestor"; el crédito por faltante dice que se
     aplica cuando la registren.
-  - **Falta para que funcione: correr UNA vez `instalarCorreoAlPos` en el editor del Gestor de pruebas con districauchos7**
-    (script 1uLB8-HJ0z…; da permiso de disparadores, crea el de cada 10 min y trae el último mes). Luego probar en vivo.
+  - **Instalado (05/12 noche, el usuario corrió `instalarCorreoAlPos` con districauchos7):** entraron solas 11 facturas
+    (Jaroma, Cerón ×4, Magiaty, Sanautopartes, Datafast ×2, Parra Correa). Datafast (datáfono) y Parra no son mercadería →
+    **Gestor @56 / POS @31**: "🙈 No es para registrar" también la saca del POS (estado "OCULTA (no es mercadería)", solo si
+    la bodega no la empezó; `xmlQuitarDelPos_`). `test-fix21.js` 8 bien. Falta probar en vivo.
     Para el Gestor real: aplicar fix21 a `gestor-final` y repetir el paso con su script (solo con "publica").
 - Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` →
   `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
@@ -812,8 +814,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @55 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @30 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @56 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @31 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
