@@ -115,6 +115,30 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
+para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
+pruebas: `test-recepcion.js` 41 bien, `test-traslados.js` 14 bien). **SIN publicar todavía**: el `clasp push`/`deploy` lo
+bloqueó el permiso automático; publicar a mano (ver §9 de cierre de sesión 2026-12-04).
+- Punto 1 (traslados): hoja nueva **"Traslados por confirmar"** en el archivo de bodega. Los 4 envíos que llevan mercadería a
+  un local (reparto de la recepción, registrarEnvioTransferencia, registrarLoteSolicitudes, despacho de logística) anotan
+  cada producto PENDIENTE; si el local tenía stock negativo, fila AJUSTE → LOCAL (se pone en 0) y queda marcado. En la
+  sucursal: aviso flotante (cada 3 min) + botón "📦 Traslados" → por orden: ubicación (col G del inventario del local +
+  Consolidado) y cantidad física vs. sistema (col M); si no cuadra: motivo (AJUSTE / REVISIÓN FÍSICA / DAÑO / OTRO + nota)
+  → fila AJUSTE ↔ LOCAL "AJF-…" en Historial de transferencias. Pestañas "Enviados" (Matriz ve qué falta confirmar y manda
+  por WhatsApp el reporte de negativos) e "Historial de ajustes". El stock sigue llegando al instante (RECIBIDO).
+  Envíos sueltos se agrupan por origen y día; los de una factura por "REC <número>".
+- Punto 2 (etiquetas): la prueba del cliente falló porque creó 15410-DAV en la COPIA de pruebas y buscó en la app de
+  Etiquetas, que lee el inventario REAL. Además su app busca solo código y alterno J: no ve nuestros 3.º/4.º códigos ni
+  "Codigos por proveedor" (con 15410 de Dávila sacaría NUESTRA manguera 15410). Ahora la recepción imprime las etiquetas
+  ella misma (mismo formato: logo, código vertical, descripción, código de barras quickchart, precio en clave 1=A…0=J;
+  pequeña 50×40 o grande 98×48; cantidad por producto). Ojo real: InventarioTabiazo/Cusubamba = ARRAYFORMULA hasta la fila
+  **9894** de Codigos Existentes (último código en la 9318): pasados ~576 productos nuevos, dejan de verse → avisar a Chris.
+- Punto 3 (códigos): productos nuevos solo con letras y números (`recepCodigoLimpio_`; sugerido 15350DAV) en la recepción y
+  en el formulario "nuevo producto" del POS; el buscador de caja encuentra 15410-65D00 aunque el escáner lea 15410'65D00
+  (si coinciden 2 productos no elige). Reporte de lo existente: `out/reportes/codigos-con-simbolos-2026-12-04.csv` (2.317
+  con símbolos, 1.687 con apóstrofo, 107 de prioridad alta: espacios, saltos de línea, letras griegas/rusas, 2.81E+205;
+  168 chocan al quitar símbolos = posibles repetidos).
+
 **2026-12-04 (tarde) — Inicio/Totales en $0 para Tabiazo y Cusubamba (2.ª vez):** causa: `Base de datos de ventas
 districauchos`!A1 es un IMPORTRANGE del archivo principal (muy pesado); cuando falla, las SUMIFS dan $0 (todo el año)
 y el cupo de compras del POS/Gestor (lee Totales) sale mal. Se recuperó solo (a las ~15:00 ya marcaba bien). Arreglo
