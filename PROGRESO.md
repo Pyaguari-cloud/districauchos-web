@@ -137,7 +137,12 @@ push/deploy hechos por el usuario: el permiso automático no me deja publicar).
   la recepción ya lo tenía). Quedó PENDIENTE en Maldonado el envío de 4 u del 15300 (para que el usuario pruebe el ajuste).
   ✅ Ajuste con motivo probado (sistema 7, físico 5 → −2, AJUSTE + nota; caja Maldonado 7 → 5; historial ok).
   Visto: el POS deja a Matriz enviar sin stock (Tabiazo quedó en −4 con el 15300); así es hoy, comentarlo al cliente.
-  Falta probar: negativo + WhatsApp (sirve enviar 15300 de Maldonado a Tabiazo, que está en −4), etiquetas, códigos. El stock sigue llegando al instante (RECIBIDO).
+  ✅ Negativo probado (Maldonado → Tabiazo 1 u del 15300, Tabiazo estaba en −4: fila en rojo, sistema 1, aviso con
+  "estaba en negativo", Enviados con el negativo y botón WhatsApp con el reporte). @25: el reporte decía "📦 Traslados →
+  Por confirmar" (el emoji llegaba roto a WhatsApp) → ahora 'menú "Confirmar llegadas"'; "1 estaba/estaban"; textos de la
+  tabla ya no se cortan (el POS tiene `td { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }`). Ojo: tras
+  publicar, la página /exec tarda ~1 min en servir la versión nueva. Queda PENDIENTE en Tabiazo esa llegada (1 u).
+  Falta probar: etiquetas desde una factura, códigos sin símbolos. El stock sigue llegando al instante (RECIBIDO).
   Envíos sueltos se agrupan por origen y día; los de una factura por "REC <número>".
 - Punto 2 (etiquetas): la prueba del cliente falló porque creó 15410-DAV en la COPIA de pruebas y buscó en la app de
   Etiquetas, que lee el inventario REAL. Además su app busca solo código y alterno J: no ve nuestros 3.º/4.º códigos ni
@@ -736,7 +741,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @24 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @25 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
