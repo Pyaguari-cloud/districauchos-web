@@ -147,6 +147,12 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   AUTOPARTES). El maestro ahora lee el costo (col I). Tabla y tarjeta muestran el precio ya puesto y "de dónde salió".
   Con la factura real de Dávila: 8 por parecido, 69 por × 2.05 (sus descripciones no dicen "BANDA"). Pruebas 52 bien.
   Falta probarlo en vivo.
+- **Punto 2 ARMADO, SIN publicar** (`pos-28`): las etiquetas usan el logo blanco y negro desde `recepcion/logo-etiqueta.js`
+  (lo genera `node logo-etiqueta-a-js.js <imagen>`; el servidor lo da con `recepLogoEtiqueta()` solo al imprimir, para no
+  cargar ventas.html), raya bajo el logo y el código vertical se achica solo si es largo (antes se cortaba). Vista previa
+  revisada en Chrome (50×40 y 98×48). **Bloqueado:** el logo que mandó el cliente (`logo-districauchos-hd.pdf`, JPEG
+  2354×432 adentro) dice "DISTRICACHOS" (sin la U) → pedir el archivo bueno; el `logo-etiqueta.js` actual es provisional.
+  Con el archivo bueno: regenerar logo-etiqueta.js, rearmar desde base-pos-8 y publicar como @28.
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
 para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
