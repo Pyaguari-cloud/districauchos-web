@@ -115,6 +115,25 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
+1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
+novedades antes de pagar (idea: revisado automático del correo en el Gestor cada 10–15 min → lista que lee el POS; al
+registrar en el Gestor se une por clave de acceso); 2) etiquetas con SU formato (logo blanco y negro, la de la derecha de
+`512_etiquetas.jpeg`; la nuestra usa el logo a color 15CVH… y sale borrosa en láser) → sacarlo de su app de Etiquetas, sin
+preguntar; 3) apóstrofos; 4) precio sugerido: +130 % solo si no hay un producto parecido del mismo proveedor con costo
+parecido (si lo hay, su precio de venta); 5) pestaña "Últimos ingresos" (300) en "Llegadas y ajustes" con precio y reparto,
+corregible. Preguntas enviadas al cliente: rango de "costo parecido" (¿y descripción parecida?) y quién puede corregir en (5).
+Orden acordado: 3 → 4 → 2 → 5 → 1.
+- **Punto 3 HECHO, POS de pruebas @26** (`out/pos-pruebas-scripts/pos-26` = base-pos-8 + recepcion.js + traslados.js): la
+  búsqueda automática comparaba el código tal cual (1270.05163-MGT ≠ 1270.05163'MGT) → "no está" y hasta se creó el repetido
+  127005163MGT (C9324, $21.53) en las copias. Ahora el índice tiene también la clave sin signos (`idx._norm`,
+  `recepPorNorm_`, `recepIdxTiene_`): igual salvo signos y UN solo producto → encontrado (igual pasa por "¿mismo producto?");
+  si chocan dos, a mano. No deja crear un código que ya existe salvo signos (uno y en bloque); el código sugerido lo evita.
+  Botón nuevo "📦 Cargar al stock los N en espera que ya están en el inventario" para facturas ya terminadas
+  (`recepCargarEncontrados`). `test-recepcion.js` 46 bien (fixture 6PK-2045 → 6PK-2045A; "guardar de una vez los iguales"
+  ya casi no tendrá trabajo), traslados 15 bien. Falta: probarlo en vivo con la factura de MGT y borrar el repetido C9324 de
+  las copias de pruebas.
+
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
 para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
 pruebas: `test-recepcion.js` 41 bien, `test-traslados.js` 14 bien). **Publicado en el POS de pruebas @20** (2026-12-04; @20 = botón renombrado a "Confirmar llegadas" porque ya existía "Traslados";
@@ -744,7 +763,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @25 (traslados por confirmar —botón "Confirmar llegadas"—, etiquetas desde la recepción, códigos sin símbolos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @26 (@25 + apóstrofos = guiones en la recepción) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
