@@ -142,7 +142,10 @@ push/deploy hechos por el usuario: el permiso automático no me deja publicar).
   Por confirmar" (el emoji llegaba roto a WhatsApp) → ahora 'menú "Confirmar llegadas"'; "1 estaba/estaban"; textos de la
   tabla ya no se cortan (el POS tiene `td { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }`). Ojo: tras
   publicar, la página /exec tarda ~1 min en servir la versión nueva. Queda PENDIENTE en Tabiazo esa llegada (1 u).
-  Falta probar: etiquetas desde una factura, códigos sin símbolos. El stock sigue llegando al instante (RECIBIDO).
+  ✅ REVISIÓN FÍSICA probada (Tabiazo: sistema 1, físico 3 → +2, HENRY; caja Tabiazo 3, Maldonado 4).
+  ✅ Etiquetas y código nuevo sin símbolos probados por el usuario (2026-12-05). ✅ Buscador: 8'94258'285'0 encuentra el
+  16000 (OEM 8-94258-285-0). **Los 3 puntos del 04/12 quedan listos en pruebas** → que el cliente los pruebe; para el
+  sistema real hace falta Chris (quien mueve el POS real) y avisarle del límite de la fila 9894. El stock sigue llegando al instante (RECIBIDO).
   Envíos sueltos se agrupan por origen y día; los de una factura por "REC <número>".
 - Punto 2 (etiquetas): la prueba del cliente falló porque creó 15410-DAV en la COPIA de pruebas y buscó en la app de
   Etiquetas, que lee el inventario REAL. Además su app busca solo código y alterno J: no ve nuestros 3.º/4.º códigos ni
