@@ -147,12 +147,11 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   AUTOPARTES). El maestro ahora lee el costo (col I). Tabla y tarjeta muestran el precio ya puesto y "de dónde salió".
   Con la factura real de Dávila: 8 por parecido, 69 por × 2.05 (sus descripciones no dicen "BANDA"). Pruebas 52 bien.
   Falta probarlo en vivo.
-- **Punto 2 a medias, en el POS de pruebas @28**: las etiquetas toman el logo de `recepcion/logo-etiqueta.js` (lo genera
+- **Punto 2 HECHO, POS de pruebas @29** (`pos-29`): las etiquetas toman el logo de `recepcion/logo-etiqueta.js` (lo genera
   `node logo-etiqueta-a-js.js <imagen>`; el servidor lo da con `recepLogoEtiqueta()` solo al imprimir, para no cargar
-  ventas.html), raya bajo el logo y el código vertical se achica solo si es largo (antes se cortaba). Vista previa revisada
-  en Chrome (50×40 y 98×48). **Falta el logo:** el que mandó el cliente (`logo-districauchos-hd.pdf`, JPEG 2354×432
-  adentro) dice "DISTRICACHOS" (sin la U) → mensaje pidiendo el original. Mientras, `logo-etiqueta.js` devuelve el logo de
-  siempre (a color, Drive 15CVH…). Con el archivo bueno: `node logo-etiqueta-a-js.js <imagen>`, rearmar y publicar.
+  ventas.html), raya bajo el logo y el código vertical se achica solo si es largo (antes se cortaba). Logo = el del cliente
+  con la U (`out/cliente/districauchos-logo.pdf`, JPEG 1728×608 adentro, recortado a 900×140). El primero que mandaron
+  (`logo-districauchos-hd.pdf`) decía "DISTRICACHOS": no usar. Vista previa revisada en Chrome (50×40 y 98×48).
 - **Punto 5 HECHO, POS de pruebas @28** (`ingresos.js` + `ingresos/servidor.js` + `ingresos/cliente.html`, va después de
   traslados.js; pruebas `test-ingresos.js` 10 bien): pestaña "🧾 Últimos ingresos" en "Llegadas y ajustes". Lee las filas
   PROVEEDOR → local de "Historial de transferencias" (últimas 8.000 filas), agrupa por factura (nota de la recepción) y
@@ -164,6 +163,24 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   catalogo_maestro precio1 (el POS en `guardarConfigProductoSistema` no toca la copia de Maldonado: posible error de ellos).
   Registro: hoja nueva `BD_Correcciones_Ingresos` (hoja del Gestor) con quién autorizó. Falta probarlo en vivo (credencial
   de pruebas: PRUEBA-01 en la copia de RRHH).
+- **Punto 1 HECHO en pruebas: Gestor de pruebas @55 (`out/gestor-pruebas-54` = gestor-pruebas-53 + `fix21-correo-al-pos.js`)
+  y POS de pruebas @30 (`pos-30`).** Ojo: ya había un fix20 (orden como el PDF); este es **fix21** (`fix21/servidor.js`,
+  `fix21/cliente.html`, pruebas `test-fix21.js` 7 bien, con el XML real de Dávila y el Código.js completo del Gestor).
+  - Disparador cada 10 min `xmlCorreoAlPos` (cuenta districauchos7, correos de la última semana con la etiqueta "Facturas
+    XML"): cada FACTURA nueva entra a BD_Facturas_XML **sin ID_Registro** (Registrado_Por = CORREO, proveedor por RUC o la
+    razón social), con sus productos y POR REVISAR → ya sale en el POS. Las notas de crédito no entran solas. El XML se
+    lee en el servidor con `xmlLeerServidor_` (copia del lector de la página; la prueba compara que lean igual).
+  - Esas filas NO cuentan como registradas: siguen en "📬 Facturas del correo" (con aviso "📦 Ya está en la recepción del
+    POS (estado)"). Al registrar o vincular, se completa **la misma fila** (el POS usa su ID_XML) y `xmlLigarRecepcion_`
+    aplica a la factura el crédito por faltantes que la bodega dejó "a favor" (BD_Creditos_Aplicados, Origen Faltante) y
+    liga las devoluciones (ID_Factura/N_Factura); si el proveedor elegido tiene otro nombre, lo corrige en ambos.
+  - "PAGAR A": recuadro **📦 Revisión en bodega** por factura (`recepResumenParaPago`): ✅ llegó todo bien / ⚠️ con
+    novedades (faltó ×n con su crédito, devoluciones, de más, novedades) / ⏳ revisando (n de m) / ❗ sin revisar.
+  - POS: la lista marca "📬 Llegó por correo · todavía no está registrada en el Gestor"; el crédito por faltante dice que se
+    aplica cuando la registren.
+  - **Falta para que funcione: correr UNA vez `instalarCorreoAlPos` en el editor del Gestor de pruebas con districauchos7**
+    (script 1uLB8-HJ0z…; da permiso de disparadores, crea el de cada 10 min y trae el último mes). Luego probar en vivo.
+    Para el Gestor real: aplicar fix21 a `gestor-final` y repetir el paso con su script (solo con "publica").
 - Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` →
   `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
 
@@ -795,8 +812,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @28 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas sin cortar el código) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @55 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @30 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
