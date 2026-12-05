@@ -147,12 +147,25 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
   AUTOPARTES). El maestro ahora lee el costo (col I). Tabla y tarjeta muestran el precio ya puesto y "de dónde salió".
   Con la factura real de Dávila: 8 por parecido, 69 por × 2.05 (sus descripciones no dicen "BANDA"). Pruebas 52 bien.
   Falta probarlo en vivo.
-- **Punto 2 ARMADO, SIN publicar** (`pos-28`): las etiquetas usan el logo blanco y negro desde `recepcion/logo-etiqueta.js`
-  (lo genera `node logo-etiqueta-a-js.js <imagen>`; el servidor lo da con `recepLogoEtiqueta()` solo al imprimir, para no
-  cargar ventas.html), raya bajo el logo y el código vertical se achica solo si es largo (antes se cortaba). Vista previa
-  revisada en Chrome (50×40 y 98×48). **Bloqueado:** el logo que mandó el cliente (`logo-districauchos-hd.pdf`, JPEG
-  2354×432 adentro) dice "DISTRICACHOS" (sin la U) → pedir el archivo bueno; el `logo-etiqueta.js` actual es provisional.
-  Con el archivo bueno: regenerar logo-etiqueta.js, rearmar desde base-pos-8 y publicar como @28.
+- **Punto 2 a medias, en el POS de pruebas @28**: las etiquetas toman el logo de `recepcion/logo-etiqueta.js` (lo genera
+  `node logo-etiqueta-a-js.js <imagen>`; el servidor lo da con `recepLogoEtiqueta()` solo al imprimir, para no cargar
+  ventas.html), raya bajo el logo y el código vertical se achica solo si es largo (antes se cortaba). Vista previa revisada
+  en Chrome (50×40 y 98×48). **Falta el logo:** el que mandó el cliente (`logo-districauchos-hd.pdf`, JPEG 2354×432
+  adentro) dice "DISTRICACHOS" (sin la U) → mensaje pidiendo el original. Mientras, `logo-etiqueta.js` devuelve el logo de
+  siempre (a color, Drive 15CVH…). Con el archivo bueno: `node logo-etiqueta-a-js.js <imagen>`, rearmar y publicar.
+- **Punto 5 HECHO, POS de pruebas @28** (`ingresos.js` + `ingresos/servidor.js` + `ingresos/cliente.html`, va después de
+  traslados.js; pruebas `test-ingresos.js` 10 bien): pestaña "🧾 Últimos ingresos" en "Llegadas y ajustes". Lee las filas
+  PROVEEDOR → local de "Historial de transferencias" (últimas 8.000 filas), agrupa por factura (nota de la recepción) y
+  producto, 300 más recientes, con precio de caja (Consolidado D), cantidad por local (Tabiazo/Cusubamba/Maldonado/Bodega),
+  "producto nuevo" (Pendientes de completar) y buscador. ✏️ Corregir → precio y/o cantidades + motivo (ERROR AL INGRESAR /
+  REPARTO EQUIVOCADO / CONTEO / PRECIO EQUIVOCADO / OTRO + nota) → credencial con lector (< 200 ms, como el POS) y
+  `validarCredencialPOS` OTRA VEZ en el servidor (`ingCorregir`). Cantidades: movimientos AJUSTE ↔ local "AJI-…" con
+  `trasMover_` (nunca se edita el historial). Precio: Codigos existentes C (Principal y Maldonado), Consolidado D y Firebase
+  catalogo_maestro precio1 (el POS en `guardarConfigProductoSistema` no toca la copia de Maldonado: posible error de ellos).
+  Registro: hoja nueva `BD_Correcciones_Ingresos` (hoja del Gestor) con quién autorizó. Falta probarlo en vivo (credencial
+  de pruebas: PRUEBA-01 en la copia de RRHH).
+- Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` →
+  `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
 para el POS de pruebas @19 (carpeta `out/pos-pruebas-scripts/pos-19` = base-pos-8 + `recepcion.js` + `traslados.js` nuevo;
@@ -783,7 +796,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @53 (corre con districauchos7) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @27 (@25 + apóstrofos = guiones + precio sugerido por proveedor y categoría) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @28 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas sin cortar el código) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
