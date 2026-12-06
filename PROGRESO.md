@@ -115,6 +115,22 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**2026-12-06 — Últimos pedidos antes de producción (`out/cliente/requisitos 2026-12-06.txt`, `612_req2a/b.jpeg`).**
+El cliente aprobó todo y quiere usarlo el **lunes 8-dic**. Pide: 1) **todo el sistema en modo claro con letras grandes**
+(el Gestor ya lo tiene; falta el POS); 2) "Últimos ingresos": **costo de la factura** (el POS ya muestra costo informativo,
+no choca con la regla de la web) y **más filas** (orden de ~1000 productos; hoy tope 300); 3) "Facturas del correo":
+faltan facturas de noviembre, en especial una de **ECUAMANGUERA de ~$9000** (empiezan con ella) → todas las de noviembre
+o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica").
+- **Punto 3 HECHO en pruebas (Gestor @59 = `out/gestor-pruebas-55` = 54 + `fix23-correo-completo.js`; POS @34 =
+  `pos-34` = pos-33 + `facturas-por-mes.js`).** Causa: la bandeja del Gestor y `xmlCorreoAlPos` leían solo los **80 hilos
+  más nuevos** (`XML_MAX_HILOS`); con el correo de diciembre las de noviembre se caían (y al instalar, `xmlCorreoAlPos(30)`
+  tampoco las alcanzó). fix23: busca de 100 en 100 hasta 600 (`xmlBuscarHilos_`), recuerda 6 h en CacheService qué claves
+  trae cada correo (`xmlm_<id>`) para no reabrir adjuntos ya resueltos, corte por tiempo a los 200 s ("vuelve a correrlo") y
+  `traerFacturasDesdeNoviembre()` para correr UNA vez desde el editor con districauchos7. POS: selector de mes (Todos = 120
+  días hasta 200; un mes = todas las de ese mes por fecha de emisión). Pruebas: `test-fix23.js` 5, `test-fix21.js` 12,
+  `test-facturas-por-mes.js` 4. **Falta:** que el usuario corra `traerFacturasDesdeNoviembre` en el Gestor de pruebas y
+  confirmar que sale la de ECUAMANGUERA. Orden para rearmar el POS: … → dev-otros.js → facturas-por-mes.js.
+
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
 novedades antes de pagar (idea: revisado automático del correo en el Gestor cada 10–15 min → lista que lee el POS; al
@@ -833,8 +849,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @58 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @33 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @59 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @34 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
