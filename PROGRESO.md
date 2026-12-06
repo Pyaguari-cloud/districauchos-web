@@ -189,7 +189,19 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
     3) hoja `BD_Correo_XML_Estado` (hora + resultado) → el POS muestra "📬 Correo revisado hace X min" (`recepEstadoCorreo`),
     en rojo si pasa de 60 min. `test-fix21.js` 12 bien.
     Para el Gestor real: aplicar fix21 a `gestor-final` y repetir el paso con su script (solo con "publica").
-- Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` →
+- **Dudas del cliente probando (05/12 noche, `512_duda*.jpeg`):**
+  - "El Gestor dice 1 devolución por confirmar y el POS no la muestra": era una banda 7PK1790 de Sanautopartes ($17.09)
+    registrada por Henry en **Tabiazo**; miraba el POS de **Maldonado** (cada POS lista solo las de su local, a propósito).
+    Arreglos: Gestor @58 (`fix22-devoluciones-local.js`, va después de fix21) dice "por confirmar en Tabiazo"; POS @33
+    (`dev-otros.js` + `dev-otros/servidor.js`, va después de ingresos.js) avisa al final de la ventana cuántas hay en otros
+    locales (`devProvPendientesOtros`), sin dejar confirmarlas desde ahí.
+  - "Guardé la factura y en la barra no se actualizan las cantidades": el servidor sí cargó (Magiaty 001-002-000156022
+    RECIBIDA OK, 1110.03112'MGT con reparto 2/1/1/1, Stock_Aplicado 20:56), pero la barra usa `INVENTARIO_LOCAL`, que el POS
+    lee del Consolidado solo al abrir la página. POS @33: `posRefrescarInventario()` (en recepcion/cliente.html) lo vuelve a
+    leer en silencio después de terminar factura, crear productos, llegó después, cargar en espera, corregir ingresos y
+    confirmar llegadas. No pude leer el Consolidado de la copia (la cuenta de servicio no tiene acceso a las copias del POS):
+    si después de F5 sigue mal, revisar si algo reescribe el Consolidado.
+- Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` → `node dev-otros.js` →
   `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
@@ -821,8 +833,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @57 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @32 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @58 (corre con districauchos7; + facturas del correo al POS y revisión de bodega al pagar) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @33 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
