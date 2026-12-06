@@ -130,6 +130,16 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   días hasta 200; un mes = todas las de ese mes por fecha de emisión). Pruebas: `test-fix23.js` 5, `test-fix21.js` 12,
   `test-facturas-por-mes.js` 4. **Falta:** que el usuario corra `traerFacturasDesdeNoviembre` en el Gestor de pruebas y
   confirmar que sale la de ECUAMANGUERA. Orden para rearmar el POS: … → dev-otros.js → facturas-por-mes.js.
+  - Corrido `traerFacturasDesdeNoviembre` (129 correos, 1 nueva = ECUAPAYPHONE $2.02, 22 ya estaban). La de ECUAMANGUERA
+    es **FV 005-002-000008896, $9,099.43**, llegó al Hotmail el **30/11 17:15**, antes del reenvío a districauchos7
+    (desde 2-dic): nunca estuvo en ese Gmail. En el Gestor REAL está registrada a mano el 1-dic (FAC-1796143345124).
+    Con permiso del usuario se reenvió SOLO ese correo (XML + PDF) desde el Hotmail a districauchos7. Al lanzar: en el
+    Gestor real usar **🔗 Vincular** (el Gestor no deja registrarla de nuevo: "Ya existe la factura N°… digitada a mano").
+- **Punto 2 HECHO en pruebas (POS @35 = `pos-35` = pos-34 + `ingresos-costo.js`):** columna "Costo factura" (costo unitario
+  sin IVA de BD_Recepcion_Facturas col P, hasta 4 decimales, + con IVA), margen precio÷costo bajo el precio (rojo < 1.3 o
+  > 6), costo también en la ventana de corregir; une por N° factura + código del inventario (o sin signos). Tope 300 → 2000
+  productos, historial leído 8.000 → 40.000 filas. `test-ingresos-costo.js` 2 bien, `test-ingresos.js` 10 bien. Revisado en
+  la hoja de pruebas: las 5 facturas recibidas tienen costo en todas sus líneas. Falta verlo en pantalla.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
@@ -850,7 +860,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @59 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @34 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @35 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
