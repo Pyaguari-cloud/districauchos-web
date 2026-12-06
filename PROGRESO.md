@@ -135,6 +135,15 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
     (desde 2-dic): nunca estuvo en ese Gmail. En el Gestor REAL está registrada a mano el 1-dic (FAC-1796143345124).
     Con permiso del usuario se reenvió SOLO ese correo (XML + PDF) desde el Hotmail a districauchos7. Al lanzar: en el
     Gestor real usar **🔗 Vincular** (el Gestor no deja registrarla de nuevo: "Ya existe la factura N°… digitada a mano").
+  - **No entraba aunque tenía la etiqueta:** la factura trae **318 productos** (XML de 223 KB) → Items_JSON de ~71.600
+    caracteres > 49.000 de una celda → `xmlItemsJson_` la rechazaba y el disparador lo tragaba ("sin facturas nuevas") y
+    la marcaba como vista. Igual habría fallado al registrarla en el Gestor y con la orden de ~1000 productos del lunes.
+    **fix24 (Gestor @60 = `out/gestor-pruebas-56` = 55 + `fix24-productos-largos.js`)**: Items_JSON en trozos de 45.000
+    (col M + desde la col S; ningún trozo empieza con = + - @ '), lectores unen con `xmlItemsDeFila_`; mismo ancho en el
+    lote; errores visibles en BD_Correo_XML_Estado ("⚠️ …"); un correo que falla NO queda visto (se reintenta).
+    **POS @36 (`pos-36` = 35 + `productos-largos-pos.js`)**: lee filas completas y une con `recepItemsDeFila_`.
+    `test-fix24.js` 6 bien (factura de ~385 productos), fix21 12, fix23 5, facturas-por-mes 5, ingresos-costo 2.
+    Falta: correr otra vez `traerFacturasDesdeNoviembre` (el correo quedó como visto antes del arreglo).
 - **Punto 2 HECHO en pruebas (POS @35 = `pos-35` = pos-34 + `ingresos-costo.js`):** columna "Costo factura" (costo unitario
   sin IVA de BD_Recepcion_Facturas col P, hasta 4 decimales, + con IVA), margen precio÷costo bajo el precio (rojo < 1.3 o
   > 6), costo también en la ventana de corregir; une por N° factura + código del inventario (o sin signos). Tope 300 → 2000
@@ -859,8 +868,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @59 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @35 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @60 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @36 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
