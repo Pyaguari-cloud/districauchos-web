@@ -174,6 +174,11 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   cada 10 min con ⚠️. **fix25** (`fix25-no-factura-sin-error.js`, `test-fix25.js` 3 bien; sin el arreglo 2 mal): las cuenta
   como noFactura, sin error ni reintento. En pruebas @61 (`gestor-pruebas-57`); `out/gestor-real-50` = real-48 + fix25,
   **PUBLICADO v50** (verificado: push = HEAD antes del deploy; la v50 bajada trae fix25). Fuente del real ahora: `out/gestor-real-50`.
+  ✅ traerFacturasDesdeNoviembre (22:35): 1 nueva (ECUAPAYPHONE $2,02), sin errores. BD_Facturas_XML real: 21 filas.
+  ✅ 8896 vinculada por mí en el Gestor real (con el usuario mirando). Quedan para el cliente: vincular SANAUTOPARTES 3878
+  (FAC-1796322664110) y DÁVILA 46903 (FAC-1796159831699); registrar JAROMA x2, CERON x4, MAGIATY x2 y la NC ECUAMANGUERA 1107;
+  marcar "No es para registrar" lo que no es mercadería y las 2 retenciones; revisar plazo ECUAMANGUERA (Gestor 150 / XML 180).
+  Lado Gestor TERMINADO. Sigue: POS real (Chris).
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
