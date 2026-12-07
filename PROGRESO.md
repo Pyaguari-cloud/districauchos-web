@@ -159,6 +159,12 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   transiciones (si no, medía colores a medio camino y los botones del menú quedaban sin letra). Revisado en Chrome: caja,
   menú, movimientos, carrito, Facturas del correo (noviembre: ECUAMANGUERA 318 productos ✅), Llegadas y ajustes, inicio.
   Falta: que el cliente lo pruebe; luego publicar todo en real (solo con "publica").
+- **Subida del Gestor real (domingo 2026-12-06):** paso 1 ✅ respaldo de la v47 en `out/respaldos-gestor-real/v47-2026-12-06`
+  (bajado con districauchos7; idéntico a la versión 47 publicada). Paso 2 ✅ `out/gestor-real-48` = gestor-final + fix21 +
+  fix22 + fix23 + fix24; fix21 12, fix23 5, fix24 6, fix15 16, fix16 21 bien (test-fix18/19 ya no corren ni sobre la copia
+  de pruebas: su arnés no conoce las funciones del fix21). Diferencia con gestor-pruebas-56 = solo hojas reales, correo,
+  calendario y Firebase reales y sin franja roja. Falta: paso 3 push + deploy como v48 (-u districauchos7), instalarCorreoAlPos,
+  vincular la 8896.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
