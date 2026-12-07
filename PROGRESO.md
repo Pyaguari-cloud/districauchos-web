@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 noche (pedidos del 07/12: los 7 HECHOS en pruebas, POS @46 y Gestor @63; se publican todos juntos al real cuando el usuario diga "publica")
+Última actualización: 2026-12-07 noche (pedidos del 07/12: los 7 HECHOS en pruebas, POS @47 y Gestor @63; se publican todos juntos al real cuando el usuario diga "publica")
 
 ---
 
@@ -178,8 +178,8 @@ recordar "no es producto").
   barras; J entra a los alias para que la caja lo escanee); al confirmar un producto con etiqueta Districauchos queda abierta
   su tarjeta con "🖨️ Imprimir etiquetas" (también en "Ya revisado"). Al repartir: cuadro "📦 Unidades en cada local" del
   producto y los del mismo OEM (cualquier proveedor) y "· tiene N" en cada local; si un local está en negativo, "Poner en 0"
-  (traslado AJUSTE, prefijo AJN0) y abre WhatsApp con el mensaje. **Faltan los números de WhatsApp de los locales**
-  (propiedades WA_TABIAZO / WA_CUSUBAMBA / WA_MALDONADO; sin número wa.me deja elegir el chat). `test-por-producto.js` 8 bien.
+  (traslado AJUSTE, prefijo AJN0) y abre WhatsApp con el mensaje al número del local (en RECEP_WA_LOCALES desde POS
+  pruebas @47; Tabiazo 0986151793, Cusubamba 0985595439, Maldonado 0999541922; una propiedad WA_TABIAZO etc. los reemplaza). `test-por-producto.js` 8 bien.
   Visto en Chrome: Cerón 1240.03105'ONN Tabiazo −1 con su botón (no se pulsó).
 - **Punto 5 HECHO en pruebas (`pos-42` + `categorias.js`).** Al crear producto(s) se llenan D y E aprendiendo de las
   descripciones del inventario (vecinos por palabras); VCH → "Producto Importado" + subcategoría; en la tarjeta se ve y se
@@ -1002,7 +1002,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @63 (+ fix26 empresas ocultas; + fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @46 (factura en tiempo real + categorías + etiquetas J/stock por OEM/poner en 0 + costo con IVA + precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @47 (WhatsApp de los locales + factura en tiempo real + categorías + etiquetas J/stock por OEM/poner en 0 + costo con IVA + precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
