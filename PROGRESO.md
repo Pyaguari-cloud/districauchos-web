@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 noche (07/12 publicados: Gestor v51, POS v383; correcciones del cliente (2.ª parte) en POS pruebas @48, falta publicarlas)
+Última actualización: 2026-12-07 noche (07/12 publicados: Gestor v51, POS v383; correcciones del cliente (2.ª parte) en POS pruebas @49, falta publicarlas)
 
 ---
 
@@ -200,7 +200,10 @@ recordar "no es producto").
   código sin el final de letras igual + descripción parecida (≥2 palabras y ≥50 %; SUZ=SUZUKI) = mismo producto → de otro
   proveedor sale "ya está, pero de otro proveedor"; del mismo, primero en coincidencias. "Buscar coincidencias" ya no propone
   códigos cortos metidos en el largo (12700, 7001) y ordena por descripción. Facturas reales: 4 casos nuevos, los 4 correctos.
-  `test-codigo-base.js` 5 bien + todas las anteriores. Visto en Chrome. Para el real: pos-real-382 + codigo-base.js (copia r384
+  **Cerón = Magiaty (mismo grupo, dicho por el cliente 07/12)**: RECEP_GRUPOS_PROV; sus productos no se separan como "otro
+  proveedor" y misma base + descripción del mismo proveedor/grupo = ese producto (1270.01135-MGT → 1270.01135'MAS directo).
+  En el real había 4 productos Magiaty con código exacto registrado como Cerón (1270.03294'MGT…) que salían "otro proveedor".
+  `test-codigo-base.js` 8 bien + todas las anteriores. Visto en Chrome. POS pruebas @49. Para el real: pos-real-382 + codigo-base.js (copia r384
   en el scratchpad); push a HEAD y Chris crea la versión.
   - Para el real (solo con "publica", todo junto): POS = pos-real-381 → otro-proveedor → precio-oem → costo-iva →
     por-producto → categorias → en-vivo (copia verificada en el scratchpad r382; push a HEAD, Chris crea la versión);
@@ -1014,7 +1017,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @63 (+ fix26 empresas ocultas; + fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @48 (stock antes de repartir + código con otro final + WhatsApp de los locales + factura en tiempo real + categorías + etiquetas J/stock por OEM/poner en 0 + costo con IVA + precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @49 (Cerón = Magiaty + stock antes de repartir + código con otro final + WhatsApp de los locales + factura en tiempo real + categorías + etiquetas J/stock por OEM/poner en 0 + costo con IVA + precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
