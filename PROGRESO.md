@@ -191,6 +191,11 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   `pos-real-final.js` (quita "Copia de pruebas"). recepcion 52, traslados 15, ingresos 10, ingresos-costo 2, facturas-por-mes
   ok, fix17 14 (sobre la @380 a medio armar: test-fix17 no conoce devProvPendientesOtros). Sintaxis ok. Sin devoluciones+fix17,
   las líneas agregadas son idénticas a pruebas (Código 1879, ventas 1332, index 210). Falta: respuesta de Chris → paso 3.
+  ✅ 23:51 push a HEAD (-u districauchos7; HEAD seguía = @380) y comprobado. Chris creó la **versión 381** enseguida
+  (verificado: v381 = pos-real-381, corre con la cuenta de Chris). POS real Maldonado abre con modo claro y datos reales;
+  Facturas del correo lista las del Gestor real. Volver atrás: Chris elige la versión 380 en la implementación.
+  Falta (lo hace el cliente/usuario, no yo): venta con factura SRI, fiados + PDF, cierre, Tabiazo y Cusubamba, Firebase.
+  Después (otro día): pasar el POS a districauchos7 (12 hojas + carpetas Drive por nombre + activadores de Chris).
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
@@ -908,7 +913,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Sistema | Versión | Enlace |
 |---|---|---|
 | Gestor de pagos REAL | @50 (2026-12-06: + retenciones sin error; devoluciones + facturas XML del correo al POS + revisión de bodega + facturas grandes) | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
-| POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
+| POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
 | POS de PRUEBAS | @39 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
