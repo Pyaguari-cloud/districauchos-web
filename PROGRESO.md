@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-06 (pedidos del 06/12: puntos 3, 2 y 1 en pruebas — Gestor @60, POS @39; falta que el cliente pruebe y publicar en real)
+Última actualización: 2026-12-07 madrugada (Gestor real v50 y POS real v381 publicados con los pedidos del 05 y 06/12; lunes primer día de uso; pendiente migrar el POS a districauchos7)
 
 ---
 
@@ -196,6 +196,12 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   Facturas del correo lista las del Gestor real. Volver atrás: Chris elige la versión 380 en la implementación.
   Falta (lo hace el cliente/usuario, no yo): venta con factura SRI, fiados + PDF, cierre, Tabiazo y Cusubamba, Firebase.
   Después (otro día): pasar el POS a districauchos7 (12 hojas + carpetas Drive por nombre + activadores de Chris).
+  Revisado tras aviso de que Kike entró al editor: HEAD = pos-real-381, v381 = nuestro código, sin versiones extra; el
+  historial dice v381 creada por **Chris Vélez** 23:51 (sigue corriendo con su cuenta). Ejecuciones de la v381 completadas.
+  Mensaje a Kike enviado: pruebas del lunes (venta SRI, fiados PDF, 3 locales, recepción chica primero) + bandeja del Gestor;
+  no usar Implementar desde la cuenta de Chris (Kike a veces la usa).
+  **Cierre 2026-12-06/07:** Gestor real v50 y POS real v381 publicados. Mañana: atender lo que reporte el cliente en su
+  primer día; después, migrar el POS a districauchos7.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
