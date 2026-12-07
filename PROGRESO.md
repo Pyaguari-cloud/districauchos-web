@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 noche (pedidos del 07/12 PUBLICADOS: Gestor real v51; POS real 382 subido como borrador, falta que Chris cree la versión)
+Última actualización: 2026-12-07 noche (pedidos del 07/12 PUBLICADOS: Gestor real v51 y POS real v383, verificada igual a out/pos-real-382)
 
 ---
 
@@ -193,7 +193,7 @@ recordar "no es producto").
 - **PUBLICADO (07/12 noche, "publica" del usuario):** Gestor real **v51** = `out/gestor-real-51` (v50 + fix26; antes se bajó
   el real y era igual a v50, respaldo `out/respaldos-gestor-real/v50-2026-12-07`); abre bien con datos reales. POS real:
   HEAD era igual a 381 (respaldo `out/respaldos-pos-real/head-2026-12-07`); `out/pos-real-382` subido a HEAD y verificado;
-  **falta que Chris cree la versión** (implementación AKfycbw0ASa…). Volver atrás: Gestor deploy -V 50; POS Chris elige la 381.
+  Chris creó la **v383** (bajada y comparada: igual a pos-real-382; el POS real abre bien). Volver atrás: Gestor deploy -V 50; POS Chris elige la 381.
   - Para el real (solo con "publica", todo junto): POS = pos-real-381 → otro-proveedor → precio-oem → costo-iva →
     por-producto → categorias → en-vivo (copia verificada en el scratchpad r382; push a HEAD, Chris crea la versión);
     Gestor = gestor-real-50 → fix26 (districauchos7, push → pull y comparar → deploy).
