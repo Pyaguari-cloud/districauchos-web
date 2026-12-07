@@ -148,7 +148,9 @@ recordar "no es producto").
 - **Punto 1 HECHO en pruebas (POS @42 = `pos-39` = pos-38 + `precio-oem.js` con `precio-oem/servidor.js` y
   `precio-oem/cliente.html`; va después de otro-proveedor.js).** Respuesta del cliente (07/12): tomar el producto con el
   mismo OEM de precio MÁS ALTO y el costo más alto; costo nuevo ≤ → cerca de ese precio (ej. venta 10.10 / costo 5, llega a
-  2.50 → $8, no 5.10); costo nuevo mayor → costo × 2.1. Regla hecha: máx(costo × 2.1, precio − $2) sin pasar del precio,
+  2.50 → $8, no 5.10); costo nuevo mayor → costo × 2.1. 2.ª respuesta (07/12): × 4 solo cuando no hay con qué comparar
+  (así estaba); mismo proveedor + producto parecido + costo parecido → el MISMO precio; lo más importante, respetar los
+  precios que ya están. → **@43**: mismo OEM con costo hasta 10 % menor que el más alto → el mismo precio. Regla hecha: máx(costo × 2.1, precio − $2) sin pasar del precio,
   redondeado a $0.50; si cuesta más: máx(costo × 2.1 redondeado, precio). Con OEM siempre × 2.1 (con × 4 el ejemplo daba 10).
   Sin OEM igual: la regla anterior y por defecto **× 4 si el costo < $3** (`recepFactorDefecto_`). Costos raros de la col I
   (mayores que su venta: AM8431 "494", AM4588 "223") no cuentan. OEM buscado en código/auxiliar del proveedor (contra col F y
@@ -968,7 +970,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @42 (precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @43 (precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
