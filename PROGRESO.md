@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 tarde (pedidos del 07/12: puntos 7 y 4 en el POS de pruebas @41; faltan 1, 6+2, 5 y 3)
+Última actualización: 2026-12-07 tarde (pedidos del 07/12: puntos 7, 4 y 1 en el POS de pruebas @42; faltan 6+2, 5 y 3)
 
 ---
 
@@ -145,7 +145,21 @@ recordar "no es producto").
     el cliente ya creó a mano 96535146SAIKO). Y el SERV SEG quedó NO LLEGÓ → **crédito por faltante de $1.50 en el Gestor
     (AJU-FALT-1796656471064)** que no corresponde: avisar al cliente para anularlo y pasar esas 2 u del C8937 al
     96535146SAIKO (traslado/ajuste). No se tocó nada del real.
-  - Siguiente: punto 1 (precio por OEM) cuando respondan; luego 6+2, 5 y 3. Publicar al real solo con "publica" (Chris).
+- **Punto 1 HECHO en pruebas (POS @42 = `pos-39` = pos-38 + `precio-oem.js` con `precio-oem/servidor.js` y
+  `precio-oem/cliente.html`; va después de otro-proveedor.js).** Respuesta del cliente (07/12): tomar el producto con el
+  mismo OEM de precio MÁS ALTO y el costo más alto; costo nuevo ≤ → cerca de ese precio (ej. venta 10.10 / costo 5, llega a
+  2.50 → $8, no 5.10); costo nuevo mayor → costo × 2.1. Regla hecha: máx(costo × 2.1, precio − $2) sin pasar del precio,
+  redondeado a $0.50; si cuesta más: máx(costo × 2.1 redondeado, precio). Con OEM siempre × 2.1 (con × 4 el ejemplo daba 10).
+  Sin OEM igual: la regla anterior y por defecto **× 4 si el costo < $3** (`recepFactorDefecto_`). Costos raros de la col I
+  (mayores que su venta: AM8431 "494", AM4588 "223") no cuentan. OEM buscado en código/auxiliar del proveedor (contra col F y
+  código), palabras de la descripción (contra col F) y el OEM del producto encontrado/de otro proveedor. Cuadro "🔗 Mismo OEM
+  en el inventario" (código, proveedor, costo s/IVA, venta; el más alto en negrita) en la tarjeta de cada producto, en la
+  de "no está" y en la tabla de sin inventario. `test-precio-oem.js`: 52 + 14 + 11 bien; facturas-por-mes, ingresos-costo,
+  ingresos y traslados bien; se aplica limpio sobre pos-real-381. Simulación con facturas e inventario reales: 71 productos
+  sin inventario salen por OEM (ej. ECUAMANGUERA 40186 costo 3.86 → $8 porque el suyo está a $9). Visto en Chrome: el
+  96535146 de Sanautopartes sugiere $16.50 (el más alto es GAMA96535146 a $18.50, aunque los demás están a $15) → comentarlo.
+  - Siguiente: 6+2 (etiqueta con código J y por producto, reparto con stock por OEM, poner en 0 + WhatsApp), 5 y 3.
+    Publicar al real solo con "publica" (Chris): orden pos-real-381 → otro-proveedor.js → precio-oem.js → (pos-real-final ya va en 381).
 
 **2026-12-06 — Últimos pedidos antes de producción (`out/cliente/requisitos 2026-12-06.txt`, `612_req2a/b.jpeg`).**
 El cliente aprobó todo y quiere usarlo el **lunes 8-dic**. Pide: 1) **todo el sistema en modo claro con letras grandes**
@@ -954,7 +968,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @41 (otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @42 (precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
