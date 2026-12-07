@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-03 noche (pedido del cliente del 03/12: factura en el orden del PDF ✅ en pruebas; recepción de mercadería en el POS de pruebas, etapa A, publicada @9; falta probarla con una factura registrada)
+Última actualización: 2026-12-06 (pedidos del 06/12: puntos 3, 2 y 1 en pruebas — Gestor @60, POS @39; falta que el cliente pruebe y publicar en real)
 
 ---
 
@@ -148,7 +148,17 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   sin IVA de BD_Recepcion_Facturas col P, hasta 4 decimales, + con IVA), margen precio÷costo bajo el precio (rojo < 1.3 o
   > 6), costo también en la ventana de corregir; une por N° factura + código del inventario (o sin signos). Tope 300 → 2000
   productos, historial leído 8.000 → 40.000 filas. `test-ingresos-costo.js` 2 bien, `test-ingresos.js` 10 bien. Revisado en
-  la hoja de pruebas: las 5 facturas recibidas tienen costo en todas sus líneas. Falta verlo en pantalla.
+  la hoja de pruebas: las 5 facturas recibidas tienen costo en todas sus líneas. Visto en pantalla (POS @39) ✅.
+- **Punto 1 HECHO en pruebas (POS @39 = `pos-37` = pos-36 + `modo-claro-pos.js`, que inserta `modo-claro-pos/claro.html`
+  antes de </body> en ventas.html e index.html):** en vez de cientos de reglas, un ajustador que recorre lo que se dibuja
+  (MutationObserver): fondos oscuros (gris/azul noche) → claros, botones de color se respetan, texto ilegible → mismo tono
+  más oscuro (contraste ≥ 4.5), bordes oscuros → gris, letras chicas más grandes (9→12.5 … 15→17, solo las que tienen
+  tamaño propio). Guarda el style original para volver al oscuro sin recargar. Botón ☀️/🌙 abajo a la derecha,
+  localStorage "posModo", claro por defecto. No toca #vistaPublicidadTV / #vistaDatosCliente (pantalla del cliente).
+  Detalles: `.local-branding` (texto con degradado) con degradado oscuro; mientras mide, html.pos-midiendo quita las
+  transiciones (si no, medía colores a medio camino y los botones del menú quedaban sin letra). Revisado en Chrome: caja,
+  menú, movimientos, carrito, Facturas del correo (noviembre: ECUAMANGUERA 318 productos ✅), Llegadas y ajustes, inicio.
+  Falta: que el cliente lo pruebe; luego publicar todo en real (solo con "publica").
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
@@ -236,7 +246,7 @@ Orden acordado: 3 → 4 → 2 → 5 → 1.
     leer en silencio después de terminar factura, crear productos, llegó después, cargar en espera, corregir ingresos y
     confirmar llegadas. No pude leer el Consolidado de la copia (la cuenta de servicio no tiene acceso a las copias del POS):
     si después de F5 sigue mal, revisar si algo reescribe el Consolidado.
-- Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` → `node dev-otros.js` →
+- Para rearmar el POS de pruebas: copiar `base-pos-8` → `node recepcion.js` → `node traslados.js` → `node ingresos.js` → `node dev-otros.js` → `facturas-por-mes.js` → `ingresos-costo.js` → `productos-largos-pos.js` → `modo-claro-pos.js` →
   `npx @google/clasp push -f` y `deploy -i AKfycbyD87Nmjb9W…` (cuenta por defecto).
 
 **2026-12-04 (noche) — Pedidos del cliente del 04/12 (`out/cliente/requisitos 2026-12-04.txt`, `412_punto1-3.jpeg`), listos
@@ -869,7 +879,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @60 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @36 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @39 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
