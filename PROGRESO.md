@@ -172,8 +172,8 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   ✅ instalarCorreoAlPos corrido por el usuario (22:24): disparador cada 10 min, **20 facturas nuevas**, 2 ya estaban. Salieron
   como error 2 **retenciones** (`retenciones/001-014-…xml`): tienen clave, el lector las rechaza y con el fix24 se reintentaban
   cada 10 min con ⚠️. **fix25** (`fix25-no-factura-sin-error.js`, `test-fix25.js` 3 bien; sin el arreglo 2 mal): las cuenta
-  como noFactura, sin error ni reintento. En pruebas @61 (`gestor-pruebas-57`); `out/gestor-real-50` = real-48 + fix25 listo,
-  SIN publicar (falta "publica").
+  como noFactura, sin error ni reintento. En pruebas @61 (`gestor-pruebas-57`); `out/gestor-real-50` = real-48 + fix25,
+  **PUBLICADO v50** (verificado: push = HEAD antes del deploy; la v50 bajada trae fix25). Fuente del real ahora: `out/gestor-real-50`.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
@@ -890,7 +890,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 
 | Sistema | Versión | Enlace |
 |---|---|---|
-| Gestor de pagos REAL | @49 (2026-12-06: devoluciones + facturas XML del correo al POS + revisión de bodega + facturas grandes) | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
+| Gestor de pagos REAL | @50 (2026-12-06: + retenciones sin error; devoluciones + facturas XML del correo al POS + revisión de bodega + facturas grandes) | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
