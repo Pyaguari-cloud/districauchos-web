@@ -179,6 +179,14 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   (FAC-1796322664110) y DÁVILA 46903 (FAC-1796159831699); registrar JAROMA x2, CERON x4, MAGIATY x2 y la NC ECUAMANGUERA 1107;
   marcar "No es para registrar" lo que no es mercadería y las 2 retenciones; revisar plazo ECUAMANGUERA (Gestor 150 / XML 180).
   Lado Gestor TERMINADO. Sigue: POS real (Chris).
+- **Plan POS real (2026-12-06 noche):** POS real ahora @380 (Chris cambió fiados/PDF desde la @377; HEAD = @380). Las dos
+  cuentas lo pueden leer. executeAs USER_DEPLOYING → la versión la debe crear Chris (corre con su cuenta: hojas, Firebase, SRI).
+  Ensayo en scratchpad (`ensayo-pos-real`): los 12 parches (devolucion-proveedor-pos v1-v3, fix17, recepcion, traslados,
+  ingresos, dev-otros, facturas-por-mes, ingresos-costo, productos-largos-pos, modo-claro-pos) entran limpios sobre la @380 y
+  ya apuntan a hojas reales; solo hay que quitar el texto "Copia de pruebas" de recepcion/cliente.html. Plan: armar
+  out/pos-real-381 → push a HEAD (no cambia lo publicado) → Chris crea la versión en la implementación AKfycbw0ASa… →
+  pruebas en vivo (venta con SRI, fiados, facturas del correo) → volver = versión 380. Dudas para Chris: locales en Firebase
+  (en pruebas Firebase estaba apagado), límite fila 9894, que no edite mientras tanto.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
