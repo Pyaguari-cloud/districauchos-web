@@ -163,16 +163,16 @@ recordar "no es producto").
 - **Respuestas completas del cliente (07/12 noche):** (2) costo real = factura + IVA − descuentos; (3) poner en 0 → WhatsApp
   del local donde se hizo; (4) etiqueta con el código alterno (J); (5) subcategoría de marca según la descripción; (6) recordar
   "no es producto" (ya se marca solo); (7) Gestor: "No es para registrar" que recuerde la empresa (PayPhone, Datafast).
-- **Costo con IVA HECHO en pruebas (POS @44 =  = pos-39 + ).** La col I del inventario está CON IVA
+- **Costo con IVA HECHO en pruebas (POS @44 = `pos-40` = pos-39 + `costo-iva.js`).** La col I del inventario está CON IVA
   (ECUAMANGUERAS hoja ÷ factura sin IVA = 1.15 en 163 productos), pero el precio sugerido y el costo guardado al crear
   productos usaban el sin IVA. Ahora todo usa costoUnitIva del XML (precioTotalSinImpuesto ya trae el descuento + IVA);
-  margen de Ingresos sobre costo con IVA; cuadro mismo OEM dice "Costo". : 52+14+12+3 bien. 12 productos
+  margen de Ingresos sobre costo con IVA; cuadro mismo OEM dice "Costo". `test-costo-iva.js`: 52+14+12+3 bien. 12 productos
   del real tienen la col I igual al costo SIN IVA (ej. Sanautopartes 254112S100, 9033616, 9040408, 90799322, 90872178,
   96153879; Ecuamanguera 32339, 39076, 39464, 32444; Jaroma BPR6EY-SPT; Cerón 1880.07107'GMS) → avisar al cliente.
-- **Punto 7 HECHO en pruebas (Gestor @63 =  = 57 + ).** Casilla
+- **Punto 7 HECHO en pruebas (Gestor @63 = `out/gestor-pruebas-58` = 57 + `fix26-empresas-ocultas.js`).** Casilla
   "Recordar EMPRESA" (marcada) al confirmar "No es para registrar": guarda el RUC (dígitos 11-23 de la clave) en
   BD_Correo_XML_Empresas_Omitidas; sus facturas no salen en la bandeja ni pasan al POS; las que ya pasaron sin empezar se
-  ocultan. Botón "🙈 Empresas ocultas" para ver y volver a mostrar.  6 bien (sin el fix 4 mal); fix21/23/24/25
+  ocultan. Botón "🙈 Empresas ocultas" para ver y volver a mostrar. `test-fix26.js` 6 bien (sin el fix 4 mal); fix21/23/24/25
   bien. Se aplica limpio sobre gestor-real-50.
   - Siguiente: 6+2 (etiqueta con código J y por producto, reparto con stock por OEM, poner en 0 + WhatsApp del local), 5 y 3.
   - Para el real (solo con "publica"): POS = pos-real-381 → otro-proveedor → precio-oem → costo-iva (Chris crea la versión);
