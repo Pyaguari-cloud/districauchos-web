@@ -187,6 +187,10 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   out/pos-real-381 → push a HEAD (no cambia lo publicado) → Chris crea la versión en la implementación AKfycbw0ASa… →
   pruebas en vivo (venta con SRI, fiados, facturas del correo) → volver = versión 380. Dudas para Chris: locales en Firebase
   (en pruebas Firebase estaba apagado), límite fila 9894, que no edite mientras tanto.
+  Paso 1 ✅ `out/pos-real-381` = @380 (respaldo `out/respaldos-pos-real/v380-2026-12-06`) + los 12 parches +
+  `pos-real-final.js` (quita "Copia de pruebas"). recepcion 52, traslados 15, ingresos 10, ingresos-costo 2, facturas-por-mes
+  ok, fix17 14 (sobre la @380 a medio armar: test-fix17 no conoce devProvPendientesOtros). Sintaxis ok. Sin devoluciones+fix17,
+  las líneas agregadas son idénticas a pruebas (Código 1879, ventas 1332, index 210). Falta: respuesta de Chris → paso 3.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
