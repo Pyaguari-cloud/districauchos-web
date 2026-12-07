@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 madrugada (Gestor real v50 y POS real v381 publicados con los pedidos del 05 y 06/12; lunes primer día de uso; pendiente migrar el POS a districauchos7)
+Última actualización: 2026-12-07 tarde (pedidos del 07/12: puntos 7 y 4 en el POS de pruebas @41; faltan 1, 6+2, 5 y 3)
 
 ---
 
@@ -114,6 +114,38 @@ Probar con el simulador:
 `SITE_URL=http://localhost:3000 PAYMENTS_MODE=fake docker compose --profile web up -d --build api web`
 
 ## 6. Dónde nos quedamos (2026-11-25)
+
+**2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
+7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
+sin OEM: costo < $3 → × 4.0) y ventana con los productos del mismo OEM y sus costos; 2) por producto: reparto viendo el
+stock por local según el OEM (de cualquier proveedor), botón "poner en 0" a negativos + aviso por WhatsApp, imprimir la
+etiqueta de ese producto ya; 3) varias personas en la misma factura en tiempo real; 4) "TARIFA DE SERVICIO" no es
+producto; 5) llenar categoría/subcategoría (D/E; VCH = "Producto Importado"); 6) etiqueta con el código alterno J
+(C9xxx), por producto y también todas al final; 7) mismo código pero de otro proveedor → producto aparte.
+Orden acordado: 7 → 4 → 1 → 6+2 → 5 → 3. Preguntas enviadas al cliente (referencia con varios precios por OEM, ±$2 también
+hacia arriba, × 4 siempre o solo por defecto, WhatsApp del "poner en 0", código de barras con el alterno, subcategoría VCH,
+recordar "no es producto").
+- **Puntos 7 y 4 HECHOS en pruebas (POS @41 = `out/pos-pruebas-scripts/pos-38` = pos-37 + `otro-proveedor.js`, que usa
+  `otro-proveedor/servidor.js` y `otro-proveedor/cliente.html`; va después de modo-claro-pos.js y antes de pos-real-final.js).**
+  `test-otro-proveedor.js`: corre las 52 de test-recepcion con el parche (bien) + 14 nuevas (bien); facturas-por-mes,
+  ingresos-costo, ingresos y traslados bien sobre pos-38. Se aplica limpio sobre `pos-real-381` (ensayo en el scratchpad).
+  - 7: `recepEncontrar_` → `{ otroProv }` cuando la col H dice otro proveedor (`recepDeOtroProveedor_`; H vacía o "POR ASIGNAR"
+    = no se sabe → como antes; enlazado a mano en L/M o en "Codigos por proveedor" se respeta). Nombres: palabra igual o una
+    dentro de la otra con 5+ letras (SANAUTO = SANAUTOPARTES SA, DAVILA = IMPORTADORADAVILA S.A.S.). **Ojo:** el precio sugerido
+    (`recepMismoProveedor_`) no reconocía a Dávila real ("IMPORTADORADAVILA") → ahora sí. "Es este" y "guardar los iguales"
+    no enlazan a otro proveedor; las coincidencias muestran su proveedor. Producto nuevo: código propio (96535146SAN),
+    proveedor de la factura y el **OEM del otro** en col F (uno y en bloque, también Firebase). Visto en Chrome con la
+    Sanautopartes 3878 de pruebas: el 96535146 sale "⚠ otro proveedor" (VCH, OEM 96535146), sugerido 96535146SAN.
+  - 4: botón 🚫 No es producto (tarjeta y tabla de sin inventario). Fila Estado "NO ES PRODUCTO" con Cant_Llego =
+    Cant_Factura y sin reparto (el Gestor no lo ve como faltante; el POS fuerza ingresa = 0): sin stock, etiqueta ni crédito,
+    no cuenta como problema. "Recordar" → fila en "Codigos por proveedor" con Código inventario = NO ES PRODUCTO; la próxima
+    vez sale sugerido y "OK a toda"/"Terminar" lo marcan solos. Sugerencia por texto (TARIFA, SERVICIO, SEGURO, FLETE…):
+    en Jaroma 647996 de pruebas salió "SERVICIOS ECOVALOR ACEITE" (168 × $0.01). Probado en vivo y deshecho.
+  - **En el REAL (lectura 07/12):** la única mezcla fue el 96535146 de Sanautopartes 3878 (2 u a Tabiazo en el de VCH, C8937;
+    el cliente ya creó a mano 96535146SAIKO). Y el SERV SEG quedó NO LLEGÓ → **crédito por faltante de $1.50 en el Gestor
+    (AJU-FALT-1796656471064)** que no corresponde: avisar al cliente para anularlo y pasar esas 2 u del C8937 al
+    96535146SAIKO (traslado/ajuste). No se tocó nada del real.
+  - Siguiente: punto 1 (precio por OEM) cuando respondan; luego 6+2, 5 y 3. Publicar al real solo con "publica" (Chris).
 
 **2026-12-06 — Últimos pedidos antes de producción (`out/cliente/requisitos 2026-12-06.txt`, `612_req2a/b.jpeg`).**
 El cliente aprobó todo y quiere usarlo el **lunes 8-dic**. Pide: 1) **todo el sistema en modo claro con letras grandes**
@@ -922,7 +954,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @39 (@25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| POS de PRUEBAS | @41 (otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
