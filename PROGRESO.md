@@ -163,8 +163,12 @@ o **filtro por mes**. Orden acordado: 3 → 2 → 1 → publicar (con "publica")
   (bajado con districauchos7; idéntico a la versión 47 publicada). Paso 2 ✅ `out/gestor-real-48` = gestor-final + fix21 +
   fix22 + fix23 + fix24; fix21 12, fix23 5, fix24 6, fix15 16, fix16 21 bien (test-fix18/19 ya no corren ni sobre la copia
   de pruebas: su arnés no conoce las funciones del fix21). Diferencia con gestor-pruebas-56 = solo hojas reales, correo,
-  calendario y Firebase reales y sin franja roja. Falta: paso 3 push + deploy como v48 (-u districauchos7), instalarCorreoAlPos,
-  vincular la 8896.
+  calendario y Firebase reales y sin franja roja.
+  Paso 3 ✅ **PUBLICADO v49** (districauchos7, ~22:00). Ojo: el primer push falló ("Premature close") y el deploy creó igual
+  una **v48 idéntica a la v47** (sin daño). Desde ahora: push → bajar HEAD y comparar → recién ahí deploy. v49 verificada
+  (bajada = gestor-real-48) y la página abre con datos reales. Volver atrás: `deploy -i AKfycbwWw… -V 47`.
+  Falta (usuario, en el editor con districauchos7): correr `instalarCorreoAlPos` y `traerFacturasDesdeNoviembre`; luego
+  🔗 Vincular la 8896 de ECUAMANGUERA (FAC-1796143345124). `out/gestor-final` sigue sin fix21–24: la fuente ahora es `out/gestor-real-48`.
 
 **2026-12-05 (tarde) — Pedidos del cliente del 05/12 (`out/cliente/requisitos 2026-12-05.txt`, `512_*.jpeg`):**
 1) facturas del correo visibles en el POS sin esperar al Gestor y, al terminar, el Gestor las muestra "revisadas" con sus
@@ -881,7 +885,7 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 
 | Sistema | Versión | Enlace |
 |---|---|---|
-| Gestor de pagos REAL | @47 | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
+| Gestor de pagos REAL | @49 (2026-12-06: devoluciones + facturas XML del correo al POS + revisión de bodega + facturas grandes) | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @378 (antes @377: Chris lo actualizó) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
 | Gestor de PRUEBAS | @60 (corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
