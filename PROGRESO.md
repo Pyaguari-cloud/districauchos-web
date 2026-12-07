@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 tarde (pedidos del 07/12: puntos 7, 4 y 1 en el POS de pruebas @42; faltan 6+2, 5 y 3)
+Última actualización: 2026-12-07 noche (pedidos del 07/12: 7, 4, 1 y costo con IVA en POS pruebas @44; empresas ocultas en Gestor pruebas @63; faltan 6+2, 5 y 3)
 
 ---
 
@@ -160,7 +160,23 @@ recordar "no es producto").
   ingresos y traslados bien; se aplica limpio sobre pos-real-381. Simulación con facturas e inventario reales: 71 productos
   sin inventario salen por OEM (ej. ECUAMANGUERA 40186 costo 3.86 → $8 porque el suyo está a $9). Visto en Chrome: el
   96535146 de Sanautopartes sugiere $16.50 (el más alto es GAMA96535146 a $18.50, aunque los demás están a $15) → comentarlo.
-  - Siguiente: 6+2 (etiqueta con código J y por producto, reparto con stock por OEM, poner en 0 + WhatsApp), 5 y 3.
+- **Respuestas completas del cliente (07/12 noche):** (2) costo real = factura + IVA − descuentos; (3) poner en 0 → WhatsApp
+  del local donde se hizo; (4) etiqueta con el código alterno (J); (5) subcategoría de marca según la descripción; (6) recordar
+  "no es producto" (ya se marca solo); (7) Gestor: "No es para registrar" que recuerde la empresa (PayPhone, Datafast).
+- **Costo con IVA HECHO en pruebas (POS @44 =  = pos-39 + ).** La col I del inventario está CON IVA
+  (ECUAMANGUERAS hoja ÷ factura sin IVA = 1.15 en 163 productos), pero el precio sugerido y el costo guardado al crear
+  productos usaban el sin IVA. Ahora todo usa costoUnitIva del XML (precioTotalSinImpuesto ya trae el descuento + IVA);
+  margen de Ingresos sobre costo con IVA; cuadro mismo OEM dice "Costo". : 52+14+12+3 bien. 12 productos
+  del real tienen la col I igual al costo SIN IVA (ej. Sanautopartes 254112S100, 9033616, 9040408, 90799322, 90872178,
+  96153879; Ecuamanguera 32339, 39076, 39464, 32444; Jaroma BPR6EY-SPT; Cerón 1880.07107'GMS) → avisar al cliente.
+- **Punto 7 HECHO en pruebas (Gestor @63 =  = 57 + ).** Casilla
+  "Recordar EMPRESA" (marcada) al confirmar "No es para registrar": guarda el RUC (dígitos 11-23 de la clave) en
+  BD_Correo_XML_Empresas_Omitidas; sus facturas no salen en la bandeja ni pasan al POS; las que ya pasaron sin empezar se
+  ocultan. Botón "🙈 Empresas ocultas" para ver y volver a mostrar.  6 bien (sin el fix 4 mal); fix21/23/24/25
+  bien. Se aplica limpio sobre gestor-real-50.
+  - Siguiente: 6+2 (etiqueta con código J y por producto, reparto con stock por OEM, poner en 0 + WhatsApp del local), 5 y 3.
+  - Para el real (solo con "publica"): POS = pos-real-381 → otro-proveedor → precio-oem → costo-iva (Chris crea la versión);
+    Gestor = gestor-real-50 → fix26 (districauchos7).
     Publicar al real solo con "publica" (Chris): orden pos-real-381 → otro-proveedor.js → precio-oem.js → (pos-real-final ya va en 381).
 
 **2026-12-06 — Últimos pedidos antes de producción (`out/cliente/requisitos 2026-12-06.txt`, `612_req2a/b.jpeg`).**
@@ -969,8 +985,8 @@ Salen de Apps Script → Implementar → Gestionar implementaciones (no usar los
 | Gestor de pagos REAL | @50 (2026-12-06: + retenciones sin error; devoluciones + facturas XML del correo al POS + revisión de bodega + facturas grandes) | https://script.google.com/macros/s/AKfycbwWwM2zbMncj2EqxrexO66mxzpCnMYmA89-BhDRpY5hCsg6_gj4g6IMZJydBtgQr_ZB/exec |
 | POS / buscador REAL | @381 (2026-12-06: recepción, llegadas, devoluciones, últimos ingresos con costo, modo claro; publicada por Chris) | https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec (un local: `?page=ventas&local=Maldonado`) |
 | Etiquetas (del cliente) | — | https://script.google.com/macros/s/AKfycbx37wRyNcm8Y5jlFE8F4CGDWesP9f1vlSe2-ibJAVOs9Gk5nKBKafoTLsw6K5wPOqzB/exec |
-| Gestor de PRUEBAS | @61 (+ fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
-| POS de PRUEBAS | @43 (precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
+| Gestor de PRUEBAS | @63 (+ fix26 empresas ocultas; + fix25 retenciones sin error; corre con districauchos7; + facturas del correo al POS, revisión de bodega al pagar y fix23: todo el correo, no solo 80; fix24: facturas con muchos productos) | https://script.google.com/macros/s/AKfycbxuN57Q6uIU9RhibbghAxo0w1LHOoSLJ747vSRknV7b61yJMVi8ej_dmJlxfUNk3Za9/exec |
+| POS de PRUEBAS | @44 (costo con IVA + precio por OEM + otro proveedor + no es producto · @25 + apóstrofos = guiones + precio sugerido + últimos ingresos + etiquetas con logo B/N + facturas que llegan por correo + filtro por mes + costo y 2000 filas en últimos ingresos + facturas con muchos productos + modo claro con letras grandes) | https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec |
 
 ## 9. Cómo retomar en una terminal nueva
 
