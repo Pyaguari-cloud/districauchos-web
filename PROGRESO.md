@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @57 = `pos-48`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
+Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @58 = `pos-49`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
 
 ---
 
@@ -194,6 +194,14 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   G$1037:G$1037 a G$1037); cambios exactos: Tabiazo 46 filas +59 (45 productos +58; el código 50 está 2 veces en el
   inventario), Maldonado 39 filas −51 (38 productos −50, mismo motivo), Cusubamba 7 −8; nada más cambió, sin errores.
   1180.03115'MGP en Tabiazo: M = 2 (antes 1), W = 0. Punto 7 parte A cerrado.
+  **Revisión completa (08/12) antes de publicar, corregido en los parches:** (1) el reparto leía TODO el inventario de X Mayor
+  en Firebase en cada consulta → ahora pide solo sus productos (hasta 12) en paralelo (fetchAll); "poner en 0" no consulta
+  Firebase; (2) ajustes/correcciones cambiaban Firebase ANTES del historial → ahora después (si el historial falla no se suma);
+  (3) producto nuevo: proveedor en MAYÚSCULAS en Consolidado y Firebase, como antes. Comprobado sin cambios: columnas de "crear
+  producto" iguales al código original; Maestro Bodega C solo cuenta origen "BODEGA" → la migración deja H = 0 sin doble
+  conteo; "Solicitar a proveedor" (value BODEGA) sigue yendo a proveedores; las pantallas compilan. Pruebas: bodega 17,
+  seguridad 7 y todas las anteriores bien. **POS pruebas @58 = `pos-49`** (pos-45 + rapido + bodega + seguridad).
+  Pendiente menor: si Firebase falla, el stock de X Mayor no se suma y solo queda en el registro (no se avisa en pantalla).
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
