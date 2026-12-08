@@ -220,7 +220,17 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   seguridad): "Orden: como viene la factura | por código" guardado POR PROVEEDOR en Script Properties (RECEP_ORDEN_<prov>;
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
-  `pos-52`**. Candidato real `out/pos-real-386` = 385 + 0812d (falta "publica").
+  `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Círculos rojos (08/12)**: en vez del recuadro grande de abajo a la izquierda (trasAviso "📦 Llegó mercadería"), círculo rojo
+  como el de Reposición en "Facturas del correo" (facturas POR REVISAR, recepContarNuevas) y "Confirmar llegadas" (productos por
+  confirmar), y la suma en la pestaña MENÚ. `pedidos-0812e.js` (después de 0812d, antes de seguridad), 5 pruebas; visto en
+  pruebas @63 = `pos-53`. Candidato real `out/pos-real-386` = 385 + 0812d + 0812e (falta "publica").
+- **BPU9632 (08/12)**: el cliente lo recibió (factura ECUAMANGUERA 005-002-000008896, línea 219 BPU9632-NAR, 120 u, reparto
+  Tabiazo 16 / Cusubamba 16 / Bodega 88) pero el stock NO se cargó: (1) la factura sigue EN REVISIÓN (el stock se carga al
+  🏁 Terminar; solo 6 de 318 revisados) y (2) BPU9632-NAR no está enlazado a nuestro BPU9632 (mismo proveedor, otra
+  descripción) → al terminar quedaría en espera. Los negativos sí se pusieron en 0 al repartir (AJUSTE 16:02: Tabiazo -5,
+  Cusubamba -7). Igual: H3-404, BPU9719-NAR, BPU9644-NAR, BPU9804-NAR (no existe), AM4421 y Cerón 161550 (1240.09101-ISZ,
+  en revisión desde el 07/12). Las facturas TERMINADAS (Sanauto, Magiaty) sí cargaron todo.
 - **SUBIDO AL REAL (08/12)**: HEAD bajado (respaldo `out/respaldos-pos-real/head-2026-12-08`, igual a pos-real-384);
   `out/pos-real-385` = pos-real-384 + mejoras + rapido + bodega + 0812b + 0812c + seguridad subido con -u districauchos7 y
   verificado (pull = igual). **v385 ACTIVA (08/12, la creó el cliente con la cuenta de Chris; `pull --versionNumber 385` =
