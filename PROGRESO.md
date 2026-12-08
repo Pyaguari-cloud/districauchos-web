@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @60 = `pos-50`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
+Última actualización: 2026-12-08 (pedidos 08/12 1-12 en POS pruebas @61 = `pos-51`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
 
 ---
 
@@ -214,7 +214,13 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
      precio de venta 22 px; 11) "☑️ Ya revisado" (estado YA INGRESADO): recibido completo, sin stock, sin etiqueta, sin
      crédito; en la tarjeta, en la tabla de sin inventario y "Marcar varios como ya revisados" en la lista (todos/ninguno).
   Pruebas: `test-pedidos-0812b.js` 12 de pantalla (incl. decodificar el código de barras) + 7 del servidor + toda la cadena.
-  Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + seguridad (aplica limpio, todo bien).
+  Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + pedidos-0812c + seguridad (aplica limpio, todo bien).
+- **Punto 12 (08/12, foto 812_punto12)**: un producto con devolución no se podía editar (pusieron 6, ahora son 4; ni volver a
+  repartir tras una devolución parcial). `pedidos-0812c.js` (después de 0812b, antes de seguridad): botón ✏️ Editar en la
+  tarjeta ya revisada (factura sin terminar y stock sin cargar); corrige la MISMA fila de BD_Devoluciones_Proveedor si está
+  POR CONFIRMAR (cantidad, subtotal, IVA, total, motivo, nota "6 → 4"); con 0 queda SE QUEDA; si ya está DEVUELTA avisa y
+  se cambia en Devoluciones. ↩ Deshacer también anula la devolución por confirmar. 8 pruebas (`test-pedidos-0812c.js`, en
+  cadena con todas las anteriores). **POS pruebas @61 = `pos-51`** (pos-45 + rapido + bodega + 0812b + 0812c + seguridad).
 - **Análisis del emparejamiento factura → inventario (08/12, datos reales, solo lectura)**: `out/analisis/emparejamiento-analizar.js`
   corre el código del candidato real sobre las 15 facturas de mercadería (596 líneas, 6 proveedores) con hojas descargadas.
   Hoy enlaza solo 268 (45 %): Ecuamanguera 194/318, Magiaty 26/39, Sanauto 7/11, Cerón 38/79, Dávila 2/77, Jaroma 1/72.
