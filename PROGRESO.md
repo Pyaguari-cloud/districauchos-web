@@ -161,6 +161,16 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Cliente: "poner en 0" era para esto → no aplica: `trasRegistrarEnvio_` excluye PROVEEDOR→TABIAZO (la matriz no se pone
   en 0) y el −1 venía del doble conteo (en los otros 44 productos Tabiazo no está en negativo, solo con menos stock).
   Mensaje enviado 08/12 (quién llena W, ¿poner en 0 también en Tabiazo?, ¿cuántas hay en Cusubamba?). Esperando respuesta.
+  **Respuesta del cliente:** W la llena "el sistema de reposición del POS" → es W1 = IMPORTRANGE(archivo de reposiciones
+  1U7Q…, "Inventario Tabiazo!U:U"); U7 (igual en las 3 pestañas) = recibido − enviado del "Historico de reposiciones"
+  (col G, sin mirar estado). Desde la fila **1032** (18/09/2026) toda reposición enviada está también en el Historial de
+  transferencias (R) → doble conteo en los 3 locales: Tabiazo −60 u (46 productos), Maldonado +52 (39), Cusubamba +8 (7)
+  (incluye la fila 1037, REP-365D61F4 "EN CAMINO" desde 21/09). Arreglo: U7 solo hasta la fila 1031 →
+  `out/cliente/punto7-formulas-columna-W.txt`; lista por producto en `out/cliente/punto7-arreglo-columna-W.txt`. Lo cambia
+  el usuario/cliente (hoja del cliente). Ojo: no ordenar ni borrar filas de "Historico de reposiciones".
+  **Bodegas: OK del cliente** para dejar solo "Bodega (X Mayor)" (local de Firebase) y eliminar la Bodega Central.
+  Nota: "BODEGA" en reposiciones = "Solicitar a Bodega Central / Proveedor" (línea `destinoUpperCase !== "BODEGA"`): no
+  quitarla a ciegas. Otra función pública peligrosa: `ajustarStockProductoFirebase(local, código, delta)`.
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
