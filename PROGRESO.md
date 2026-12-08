@@ -221,6 +221,18 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Reparto con teclado + subir lo ya confirmado (08/12 tarde)**: `pedidos-0812g.js` (solo pantalla: cada sede tiene una
+  casilla para escribir; lo que va a una sucursal sale de / vuelve a la Matriz, nunca pasa del total; Enter pasa a la
+  siguiente y en la última confirma) y `pedidos-0812h.js` (aviso en la factura "N productos ya confirmados no están en el
+  stock" + botón 📦 Subir al stock ahora = `recepCargarConfirmadas`: carga esas líneas SIN terminar ni marcar lo demás como
+  no llegó). Orden: …0812f → 0812g → 0812h → seguridad. Tests: test-pedidos-0812g.js (7) y 2 más en 0812f.nuevas (10).
+  **Pruebas @66 = `pos-56`**; candidato `out/pos-real-386` = 385 + 0812d…h.
+  Revisado en el real (solo lectura, BD_Recepcion_Facturas + Historial): la factura Ecuamanguera 005-002-000008896 tiene 8
+  productos confirmados con su reparto (BPU9632-NAR→BPU9632 16/16/88, BPU9644-NAR, BPU9719-NAR, BPU9804-NAR, AM4421,
+  RE-0028, RE-0130, H3-404) y NINGUNO subió (no hay filas PROVEEDOR→; Stock_Aplicado vacío) porque en 385 solo sube al
+  Terminar y la factura tiene ~225 líneas sin revisar (terminar ahora las marcaría NO LLEGO + crédito). También
+  1240.09101-ISZ (otra factura, 2 u). La coincidencia BPU9632-NAR = BPU9632 sí la encontró (los negativos -5/-7 de BPU9632
+  se pusieron en 0 al repartir). Con 386: abrir la factura → Subir al stock ahora.
 - **Stock al confirmar cada producto (08/12, pedido tras lo del BPU9632)**: `pedidos-0812f.js` (después de 0812e, antes de
   seguridad). Al confirmar un producto que ya está en el inventario, la pantalla llama `recepCargarLinea` en segundo plano
   (Historial PROVEEDOR → local, Consolidado, X Mayor, por confirmar en sucursales, negativos a 0) y el buscador se actualiza
