@@ -215,6 +215,20 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
      crédito; en la tarjeta, en la tabla de sin inventario y "Marcar varios como ya revisados" en la lista (todos/ninguno).
   Pruebas: `test-pedidos-0812b.js` 12 de pantalla (incl. decodificar el código de barras) + 7 del servidor + toda la cadena.
   Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + seguridad (aplica limpio, todo bien).
+- **Análisis del emparejamiento factura → inventario (08/12, datos reales, solo lectura)**: `out/analisis/emparejamiento-analizar.js`
+  corre el código del candidato real sobre las 15 facturas de mercadería (596 líneas, 6 proveedores) con hojas descargadas.
+  Hoy enlaza solo 268 (45 %): Ecuamanguera 194/318, Magiaty 26/39, Sanauto 7/11, Cerón 38/79, Dávila 2/77, Jaroma 1/72.
+  Fallas medidas: (1) 48 líneas cuyo producto del MISMO proveedor tiene el código del proveedor en nuestra descripción (bandas de
+  Dávila guardadas con su código de barras 8808…, 7PK1790GATES, 96535146SAIKO) → solo se sugieren; (2) "H2-19" se parte en
+  "H2"+"19" al buscar en descripciones; (3) 25 auxiliares (OEM) con "(1)" al final: 0 se encuentran, 8 sin el "(1)";
+  (4) bug: el auxiliar exacto gana al código principal igual salvo signos (1910.02112-ONN cayó en otro proveedor);
+  (5) 13 "dudosos" con el mismo código del mismo proveedor y otra redacción (1 sí es otro: AM4588) + ~12 TC-3005/TC3005 sin
+  proveedor; (6) Jaroma: código = OEM + una letra (019334820J); (7) parecidos por descripción ignoran números y lado
+  (MAZDA 3 vs 6, DEL/TRAS); (8) OEM escrito en la descripción ("OEM UP20-34-156", "T21-1001510") no se usa para enlazar
+  ni se guarda en la col F al crear. De 13 productos creados desde la recepción, 2 son DUPLICADOS del mismo proveedor
+  (01023 = T211001510; 7PK1790 = 7PK1790GATES). Inventario: 9.324 productos, 3.178 sin proveedor, 4.680 sin OEM,
+  194 códigos repetidos salvo signos. Propuesta en orden: reglas automáticas seguras (mismo proveedor y único), confirmación
+  de un clic, freno antes de "Crear producto nuevo", mejor puntaje de parecidos, guardar OEM al crear, limpieza con el cliente.
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
