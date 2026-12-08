@@ -162,6 +162,17 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   en 0) y el −1 venía del doble conteo (en los otros 44 productos Tabiazo no está en negativo, solo con menos stock).
   Mensaje enviado 08/12 (quién llena W, ¿poner en 0 también en Tabiazo?, ¿cuántas hay en Cusubamba?). Esperando respuesta.
 
+**2026-12-08 — Revisión de calidad (mientras el cliente responde).**
+- **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
+  fbRequest/fbGet/fbPut/fbPatch/fbPost/fbDelete eran públicas (sin "_") → con el enlace del POS cualquiera podía leer o
+  borrar TODO Firebase desde la consola (google.script.run.fbDelete("")). La pantalla no las usa: renombradas a fb…_ (200
+  llamadas). `test-seguridad-0812.js` 7 bien sobre pos-46 y sobre pos-real-384 (carga el POS entero en vm). Va AL FINAL de
+  la cadena. **El Gestor tiene lo mismo** (fbAdminGet/Put/Patch públicas, ANYONE_ANONYMOUS): pendiente parche igual.
+- Pendientes propuestos: clave de Firebase y CLAVE_MAESTRA_BORRADO escritas en el código → Script Properties (lo configura
+  Chris); 3 funciones repetidas muertas en el POS (enviarCorreoFacturaElectronicaRIDE, guardarRespaldoFacturaEnDrive,
+  obtenerMapaTalleresFiadosPOS: gana la 2.ª, la 1.ª es código muerto); recepción: guardar en caché el índice del
+  inventario (recepContexto_ 2-3 s en cada abrir/buscar).
+
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
 sin OEM: costo < $3 → × 4.0) y ventana con los productos del mismo OEM y sus costos; 2) por producto: reparto viendo el
