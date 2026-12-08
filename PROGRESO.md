@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 noche (07/12 publicados: Gestor v51, POS v383; correcciones del cliente (2.ª parte) en POS pruebas @50, falta publicarlas)
+Última actualización: 2026-12-07 noche (07/12 publicados: Gestor v51, POS v383; correcciones 2.ª parte subidas al POS real como borrador `pos-real-384`, falta que Chris cree la versión)
 
 ---
 
@@ -207,6 +207,13 @@ recordar "no es producto").
   Cerón+Magiaty y Recalfreno+Prohinsa+Proverepuestos, confirmado por el cliente). `test-codigo-base.js` 10 bien + todas las
   anteriores. Visto en Chrome. POS pruebas @50. Para el real: pos-real-382 + codigo-base.js (copia r384
   en el scratchpad); push a HEAD y Chris crea la versión.
+- **Correcciones 2.ª parte PUBLICADAS ("publica" 07/12 noche):** HEAD del POS real era igual a v383 (respaldo
+  `out/respaldos-pos-real/head-2026-12-07b`); `out/pos-real-384` = pos-real-382 + codigo-base.js subido a HEAD y verificado;
+  **falta que Chris cree la versión**. Volver atrás: Chris elige la 383.
+- **Medición del reconocimiento con datos reales (solo lectura, 21 facturas del correo, 294 productos; Ecuamanguera 318 no se
+  pudo leer en la simulación):** 69 reconocidos solos (ninguno equivocado), 28 otro proveedor, 8 mismo código/otro producto
+  (bien rechazados), 189 no encontrados: 38 con el código del proveedor en nuestra descripción (35 con descripción parecida →
+  mejora propuesta: reconocerlos solos, subiría de 23 % a ~35 %), 3 por OEM exacto, ~148 a decidir a mano o nuevos.
   - Para el real (solo con "publica", todo junto): POS = pos-real-381 → otro-proveedor → precio-oem → costo-iva →
     por-producto → categorias → en-vivo (copia verificada en el scratchpad r382; push a HEAD, Chris crea la versión);
     Gestor = gestor-real-50 → fix26 (districauchos7, push → pull y comparar → deploy).
