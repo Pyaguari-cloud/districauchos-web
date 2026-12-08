@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12: puntos 1-6 en POS pruebas @55 = `pos-46`; fórmula K7 aplicada en el real; punto 7 diagnosticado, esperando respuestas)
+Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @57 = `pos-48`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
 
 ---
 
@@ -179,6 +179,17 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   pedir confirmación al cliente antes de mover. Plan del parche (pruebas): recepción/traslados/correcciones de "Bodega"
   → X Mayor (Historial + Firebase locales_data/{clave}/inventario), quitar "Bodega Central" de las listas, reposición
   "Solicitar a proveedor", migración solo desde el editor (Session.getActiveUser) y una sola vez.
+  **Cliente confirmó** pasar las 6.385 u (244 productos, inicial + traslados) a X Mayor: no están contadas allá.
+  **Hecho en pruebas @57 = `pos-48` = pos-46 + `bodega-xmayor.js` + `seguridad-0812.js`.** Recepción ("Bodega"), ajustes y
+  correcciones (trasMover_) → historial "BODEGA (X MAYOR)" + stock en Firebase (una sola escritura PATCH por llamada);
+  col O del Consolidado ya no se toca; "Últimos ingresos" muestra X Mayor en la columna BODEGA; el stock "Bodega" de la
+  recepción es el de X Mayor; sin "Bodega Central" en Traslados ni en la tarjeta; Reposición "Solicitar a proveedor".
+  Migración: `bodegaUnirVistaPrevia()` / `bodegaUnirAplicar()` solo desde el editor (getActiveUser = dueño), una vez
+  (Script Properties BODEGA_UNIDA_*), Firebase primero y luego historial BXM-… (BODEGA → X MAYOR, anota lo que X Mayor
+  tenía) y col O en 0. `test-bodega-xmayor.js` 12 bien (hojas y Firebase simulados).
+  **Candidato real** (`out/pos-pruebas-scripts/.real-cand`) = pos-real-384 + mejoras-0812 + rapido-0812 + bodega-xmayor +
+  seguridad-0812: aplica limpio; todas las pruebas bien. Al publicar: push a HEAD, Chris crea versión, y después alguien con
+  el editor del POS real corre bodegaUnirVistaPrevia → revisar → bodegaUnirAplicar.
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
