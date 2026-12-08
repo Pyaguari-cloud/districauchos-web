@@ -190,6 +190,10 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   **Candidato real** (`out/pos-pruebas-scripts/.real-cand`) = pos-real-384 + mejoras-0812 + rapido-0812 + bodega-xmayor +
   seguridad-0812: aplica limpio; todas las pruebas bien. Al publicar: push a HEAD, Chris crea versión, y después alguien con
   el editor del POS real corre bodegaUnirVistaPrevia → revisar → bodegaUnirAplicar.
+  **Fórmulas W aplicadas por el usuario (08/12) y verificadas en solo lectura:** las 3 U7 iguales a la guía (Sheets acorta
+  G$1037:G$1037 a G$1037); cambios exactos: Tabiazo 46 filas +59 (45 productos +58; el código 50 está 2 veces en el
+  inventario), Maldonado 39 filas −51 (38 productos −50, mismo motivo), Cusubamba 7 −8; nada más cambió, sin errores.
+  1180.03115'MGP en Tabiazo: M = 2 (antes 1), W = 0. Punto 7 parte A cerrado.
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
