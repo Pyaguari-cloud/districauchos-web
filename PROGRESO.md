@@ -218,7 +218,9 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
 - **SUBIDO AL REAL (08/12)**: HEAD bajado (respaldo `out/respaldos-pos-real/head-2026-12-08`, igual a pos-real-384);
   `out/pos-real-385` = pos-real-384 + mejoras + rapido + bodega + 0812b + 0812c + seguridad subido con -u districauchos7 y
   verificado (pull = igual). **v385 ACTIVA (08/12, la creó el cliente con la cuenta de Chris; `pull --versionNumber 385` =
-  pos-real-385).** Unión de bodega aún NO hecha (0 filas BXM- en el Historial al verificar); falta que el cliente corra, una sola vez desde el editor, bodegaUnirVistaPrevia
+  pos-real-385).** Unión de bodega aún NO hecha: el cliente dice que la corrió, pero al verificar 2 veces hay 0 filas BXM- en el
+  Historial, Maestro Bodega H sigue con 246 productos / 6.400 u y Firebase X Mayor sin sumar (varios en negativo, p. ej. "50" = -125).
+  Pedida captura de "Ejecuciones" del editor; falta que el cliente corra, una sola vez desde el editor, bodegaUnirVistaPrevia
   y bodegaUnirAplicar (pasa la bodega central a X Mayor). Volver atrás: Chris elige la 384.
 - **Punto 12 (08/12, foto 812_punto12)**: un producto con devolución no se podía editar (pusieron 6, ahora son 4; ni volver a
   repartir tras una devolución parcial). `pedidos-0812c.js` (después de 0812b, antes de seguridad): botón ✏️ Editar en la
