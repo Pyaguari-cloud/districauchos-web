@@ -215,6 +215,12 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
      crédito; en la tarjeta, en la tabla de sin inventario y "Marcar varios como ya revisados" en la lista (todos/ninguno).
   Pruebas: `test-pedidos-0812b.js` 12 de pantalla (incl. decodificar el código de barras) + 7 del servidor + toda la cadena.
   Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + pedidos-0812c + seguridad (aplica limpio, todo bien).
+- **Orden del PDF y totales (08/12, factura AUTORADIADOR 008-101-000168560, 74 productos)**: la recepción ordenaba siempre por
+  código (fix20, hecho para Dávila); el PDF de Autoradiador sigue el orden del XML. `pedidos-0812d.js` (después de 0812c, antes de
+  seguridad): "Orden: como viene la factura | por código" guardado POR PROVEEDOR en Script Properties (RECEP_ORDEN_<prov>;
+  Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
+  descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
+  `pos-52`**. Candidato real `out/pos-real-386` = 385 + 0812d (falta "publica").
 - **SUBIDO AL REAL (08/12)**: HEAD bajado (respaldo `out/respaldos-pos-real/head-2026-12-08`, igual a pos-real-384);
   `out/pos-real-385` = pos-real-384 + mejoras + rapido + bodega + 0812b + 0812c + seguridad subido con -u districauchos7 y
   verificado (pull = igual). **v385 ACTIVA (08/12, la creó el cliente con la cuenta de Chris; `pull --versionNumber 385` =
