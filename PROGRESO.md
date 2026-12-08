@@ -221,6 +221,15 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Stock al confirmar cada producto (08/12, pedido tras lo del BPU9632)**: `pedidos-0812f.js` (después de 0812e, antes de
+  seguridad). Al confirmar un producto que ya está en el inventario, la pantalla llama `recepCargarLinea` en segundo plano
+  (Historial PROVEEDOR → local, Consolidado, X Mayor, por confirmar en sucursales, negativos a 0) y el buscador se actualiza
+  solo (posRefrescarInventario con cola + espera de 2,5 s). "Es este"/crear durante la revisión y OK a toda también cargan.
+  ✏️ Editar algo ya cargado mueve solo la diferencia por local (baja = local → PROVEEDOR "corrección", prefijo RCC; ajusta o
+  ANULA el traslado por confirmar de esa sucursal); la línea se vuelve a marcar cargada ANTES de mover (nunca se carga 2 veces).
+  ↩ Deshacer de algo cargado: no (usar Editar). 🏁 Terminar: carga lo que falte y el resumen/etiquetas cuentan toda la factura.
+  Pruebas: `test-pedidos-0812f.js` (8, POS entero, real y pruebas) + `test-pedidos-0812f.cadena.js` (toda la recepción, 52+…).
+  **POS pruebas @64 = `pos-54`**; candidato real `out/pos-real-386` = 385 + 0812d + 0812e + 0812f (falta "publica").
 - **Círculos rojos (08/12)**: en vez del recuadro grande de abajo a la izquierda (trasAviso "📦 Llegó mercadería"), círculo rojo
   como el de Reposición en "Facturas del correo" (facturas POR REVISAR, recepContarNuevas) y "Confirmar llegadas" (productos por
   confirmar), y la suma en la pestaña MENÚ. `pedidos-0812e.js` (después de 0812d, antes de seguridad), 5 pruebas; visto en
