@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-07 noche (07/12 publicados: Gestor v51, POS v383; correcciones 2.ª parte subidas al POS real como borrador `pos-real-384`, falta que Chris cree la versión)
+Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: 1.ª tanda —puntos 1, 3, 4, 5 + arreglo de precio— en POS pruebas @51; faltan 2, 6 y 7)
 
 ---
 
@@ -115,6 +115,24 @@ Probar con el simulador:
 
 ## 6. Dónde nos quedamos (2026-11-25)
 
+**2026-12-08 — Pedidos del cliente (`out/cliente/requisitos 2026-12-08.txt`, `812_punto1-7.jpeg`).** POS real **v384** creada por
+Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
+1) etiqueta con el código largo en productos recién creados → `recepCrearProducto_` devolvía el producto sin su código corto
+   (col J de "Codigos existentes", la llena la hoja: C9336…); 2) crear un producto tarda ~15 s (registrarNuevoProductoGlobal
+   celda por celda + 2 libros + Consolidado + recarga de la factura; el masivo ya escribe en bloque); 3) WhatsApp de "poner en
+   0" más corto, solo con el código corto (respuesta del cliente); 4) precio sugerido al dólar de arriba (17.05/17.58 → 18);
+   5) el OEM no se pegaba: solo se copiaba del mismo producto de otro proveedor; el auxiliar de la factura es OEM de verdad en
+   Cerón y Magiaty (medido: 16 de 18 y 16 de 21 iguales al OEM del inventario), no en Jaroma (número interno) ni bandas;
+   6) "Terminar revisión" lento; 7) Tabiazo 1 en la barra con 2 repartidos: col W "Reposicion" de InventarioTabiazo = −1 en
+   1180.03115'MGP (M = J + W + X + R) — sospecha: la unidad repartida a Bodega se descuenta de Tabiazo; y dos "Bodega": el
+   cliente quiere solo "Bodega (X Mayor)" (unir con lista previa + respaldo, solo con su OK).
+- **1.ª tanda en POS pruebas @51 = `pos-45` = pos-44 + `mejoras-0812.js`:** puntos 4 (excepto cuando se copia el precio de
+  otro producto: "el mismo precio" por OEM o "como X"), 3, 1 y 5 (`RECEP_PROV_AUX_ES_OEM` = Cerón, Magiaty y su grupo).
+  **Arreglo:** codigo-base.js (ya en v384) declaró otra `recepMismoProveedor_(p, ctx)` con el mismo nombre y pisó la del
+  precio sugerido → en el real el precio "como el del mismo proveedor" y "margen del proveedor" no salen (cae a costo × 2.1);
+  renombrada a `recepEsDelProveedorFac_`. `test-mejoras-0812.js` 12 bien + todas las anteriores (recepción 52 de nuevo).
+  Pendiente: redondeo de productos de menos de $3 (preguntado al cliente); puntos 2, 6 y 7.
+
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
 sin OEM: costo < $3 → × 4.0) y ventana con los productos del mismo OEM y sus costos; 2) por producto: reparto viendo el
@@ -209,7 +227,7 @@ recordar "no es producto").
   en el scratchpad); push a HEAD y Chris crea la versión.
 - **Correcciones 2.ª parte PUBLICADAS ("publica" 07/12 noche):** HEAD del POS real era igual a v383 (respaldo
   `out/respaldos-pos-real/head-2026-12-07b`); `out/pos-real-384` = pos-real-382 + codigo-base.js subido a HEAD y verificado;
-  **falta que Chris cree la versión**. Volver atrás: Chris elige la 383.
+  Chris creó la **v384** (verificada 08/12: igual a pos-real-384). Volver atrás: Chris elige la 383.
 - **Medición del reconocimiento con datos reales (solo lectura, 21 facturas del correo, 294 productos; Ecuamanguera 318 no se
   pudo leer en la simulación):** 69 reconocidos solos (ninguno equivocado), 28 otro proveedor, 8 mismo código/otro producto
   (bien rechazados), 189 no encontrados: 38 con el código del proveedor en nuestra descripción (35 con descripción parecida →
