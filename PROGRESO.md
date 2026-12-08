@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @58 = `pos-49`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
+Última actualización: 2026-12-08 (pedidos 08/12 1-7 en POS pruebas @60 = `pos-50`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
 
 ---
 
@@ -200,8 +200,21 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   (3) producto nuevo: proveedor en MAYÚSCULAS en Consolidado y Firebase, como antes. Comprobado sin cambios: columnas de "crear
   producto" iguales al código original; Maestro Bodega C solo cuenta origen "BODEGA" → la migración deja H = 0 sin doble
   conteo; "Solicitar a proveedor" (value BODEGA) sigue yendo a proveedores; las pantallas compilan. Pruebas: bodega 17,
-  seguridad 7 y todas las anteriores bien. **POS pruebas @58 = `pos-49`** (pos-45 + rapido + bodega + seguridad).
+  seguridad 7 y todas las anteriores bien. **POS pruebas @60 = `pos-50`** (pos-45 + rapido + bodega + seguridad).
   Pendiente menor: si Firebase falla, el stock de X Mayor no se suma y solo queda en el registro (no se avisa en pantalla).
+- **Pedidos 08/12, 2.ª tanda (8-11)** (`out/cliente/requisitos 2026-12-08 dos.txt` + fotos 812_punto*): llegaron SIN haber
+  probado aún las etiquetas nuevas (el cliente imprime con SU app de Etiquetas, en el diálogo con escala personalizada 62 %,
+  que achica todo). **Hecho en POS pruebas @60 = `pos-50`** (pos-45 + rapido + bodega + `pedidos-0812b.js` + seguridad):
+  8) etiqueta: código de barras Code 128 propio en SVG nítido (sin quickchart; pares de números en modo C; margen de 10
+     módulos), barras 14 mm (antes 11) en la pequeña y 19 mm en la grande, código corto C#### en las barras, descripción
+     9.5-6.5 pt según largo (antes 6.5 fijo) y se achica sola al imprimir si no cabe; 9) "Unidades de este producto en cada
+     local": primero ESTE producto (si es nuevo, 0 en todos), los del mismo OEM aparte como "parecidos, no se suman", sin
+     Total; en el reparto solo "tiene N"; y al crear/enlazar el producto se vuelve a pedir su stock (antes quedaba el de antes:
+     por eso H3-404 no salía en la tabla); 10) producto nuevo: costo de la factura y precio sugerido en recuadros grandes,
+     precio de venta 22 px; 11) "☑️ Ya revisado" (estado YA INGRESADO): recibido completo, sin stock, sin etiqueta, sin
+     crédito; en la tarjeta, en la tabla de sin inventario y "Marcar varios como ya revisados" en la lista (todos/ninguno).
+  Pruebas: `test-pedidos-0812b.js` 12 de pantalla (incl. decodificar el código de barras) + 7 del servidor + toda la cadena.
+  Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + seguridad (aplica limpio, todo bien).
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
