@@ -158,6 +158,9 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   **Dos bodegas:** "BODEGA" = Bodega Central fija en el POS (stock en Maestro Bodega col C: 22 productos, 179 u; reparto de
   la recepción usa 'Bodega'); "BODEGA (X MAYOR)" = local de Firebase con su POS (4 movimientos). Plan: recepción y traslados
   a "Bodega (X Mayor)", pasar las 179 u con traslados registrados (lista + OK del cliente), quitar "Bodega Central".
+  Cliente: "poner en 0" era para esto → no aplica: `trasRegistrarEnvio_` excluye PROVEEDOR→TABIAZO (la matriz no se pone
+  en 0) y el −1 venía del doble conteo (en los otros 44 productos Tabiazo no está en negativo, solo con menos stock).
+  Mensaje enviado 08/12 (quién llena W, ¿poner en 0 también en Tabiazo?, ¿cuántas hay en Cusubamba?). Esperando respuesta.
 
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
