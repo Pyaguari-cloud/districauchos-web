@@ -171,6 +171,14 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   **Bodegas: OK del cliente** para dejar solo "Bodega (X Mayor)" (local de Firebase) y eliminar la Bodega Central.
   Nota: "BODEGA" en reposiciones = "Solicitar a Bodega Central / Proveedor" (línea `destinoUpperCase !== "BODEGA"`): no
   quitarla a ciegas. Otra función pública peligrosa: `ajustarStockProductoFirebase(local, código, delta)`.
+  **Cliente 08/12:** OK al arreglo de W; REP-365D61F4 (fila 1037, 2 × 23502M a Maldonado) SÍ llegó → la fórmula cuenta
+  filas 2-1031 + fila 1037 (`punto7-formulas-columna-W.txt`); cambio esperado: Tabiazo +58 (45), Maldonado −50 (38),
+  Cusubamba −8 (7). Foto de antes: scratchpad `lector/ru_antes_*.json`. Bodega: lo de la Bodega Central NO está contado
+  en X Mayor → hay que traspasarlo. **Corrección:** el stock real de la Bodega Central es Maestro Bodega col H = C (traslados)
+  + G (stock inicial) = **6.385 u en 244 productos** (no 179/22) → `out/cliente/punto7-bodega-central-a-xmayor.txt`,
+  pedir confirmación al cliente antes de mover. Plan del parche (pruebas): recepción/traslados/correcciones de "Bodega"
+  → X Mayor (Historial + Firebase locales_data/{clave}/inventario), quitar "Bodega Central" de las listas, reposición
+  "Solicitar a proveedor", migración solo desde el editor (Session.getActiveUser) y una sola vez.
 
 **2026-12-08 — Revisión de calidad (mientras el cliente responde).**
 - **Seguridad (crítico) → POS pruebas @56 = `pos-47` = pos-46 + `seguridad-0812.js`:** el POS es app web ANYONE_ANONYMOUS y
