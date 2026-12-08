@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: 1.ª tanda —puntos 1, 3, 4, 5 + arreglo de precio— en POS pruebas @51; faltan 2, 6 y 7)
+Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: 1.ª tanda —puntos 1, 3, 4, 5 + arreglo de precio— en POS pruebas @52; faltan 2, 6 y 7)
 
 ---
 
@@ -126,12 +126,13 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
    6) "Terminar revisión" lento; 7) Tabiazo 1 en la barra con 2 repartidos: col W "Reposicion" de InventarioTabiazo = −1 en
    1180.03115'MGP (M = J + W + X + R) — sospecha: la unidad repartida a Bodega se descuenta de Tabiazo; y dos "Bodega": el
    cliente quiere solo "Bodega (X Mayor)" (unir con lista previa + respaldo, solo con su OK).
-- **1.ª tanda en POS pruebas @51 = `pos-45` = pos-44 + `mejoras-0812.js`:** puntos 4 (excepto cuando se copia el precio de
-  otro producto: "el mismo precio" por OEM o "como X"), 3, 1 y 5 (`RECEP_PROV_AUX_ES_OEM` = Cerón, Magiaty y su grupo).
+- **1.ª tanda en POS pruebas @52 = `pos-45` = pos-44 + `mejoras-0812.js`:** puntos 4 (también menos de $3: 2.10 → 3, dicho
+  por el cliente; excepto cuando se copia el precio de otro producto: "el mismo precio" por OEM o "como X"), 3, 1 y 5 (el
+  auxiliar se guarda como OEM de **todos** los proveedores, pedido del cliente 08/12, salvo si es igual al código).
   **Arreglo:** codigo-base.js (ya en v384) declaró otra `recepMismoProveedor_(p, ctx)` con el mismo nombre y pisó la del
   precio sugerido → en el real el precio "como el del mismo proveedor" y "margen del proveedor" no salen (cae a costo × 2.1);
-  renombrada a `recepEsDelProveedorFac_`. `test-mejoras-0812.js` 12 bien + todas las anteriores (recepción 52 de nuevo).
-  Pendiente: redondeo de productos de menos de $3 (preguntado al cliente); puntos 2, 6 y 7.
+  renombrada a `recepEsDelProveedorFac_`. `test-mejoras-0812.js` 13 bien + todas las anteriores (recepción 52 de nuevo).
+  Pendiente: puntos 2, 6 y 7.
 
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
