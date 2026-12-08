@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12 1-12 en POS pruebas @61 = `pos-51`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
+Última actualización: 2026-12-08 (pedidos 08/12 1-12 SUBIDOS al POS real como borrador `pos-real-385`, falta que Chris cree la versión; pruebas @61 = `pos-51`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
 
 ---
 
@@ -215,6 +215,10 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
      crédito; en la tarjeta, en la tabla de sin inventario y "Marcar varios como ya revisados" en la lista (todos/ninguno).
   Pruebas: `test-pedidos-0812b.js` 12 de pantalla (incl. decodificar el código de barras) + 7 del servidor + toda la cadena.
   Candidato real = pos-real-384 + mejoras + rapido + bodega + pedidos-0812b + pedidos-0812c + seguridad (aplica limpio, todo bien).
+- **SUBIDO AL REAL (08/12)**: HEAD bajado (respaldo `out/respaldos-pos-real/head-2026-12-08`, igual a pos-real-384);
+  `out/pos-real-385` = pos-real-384 + mejoras + rapido + bodega + 0812b + 0812c + seguridad subido con -u districauchos7 y
+  verificado (pull = igual). **Falta: Chris crea la versión 385**; luego, una sola vez desde el editor, bodegaUnirVistaPrevia
+  y bodegaUnirAplicar (pasa la bodega central a X Mayor). Volver atrás: Chris elige la 384.
 - **Punto 12 (08/12, foto 812_punto12)**: un producto con devolución no se podía editar (pusieron 6, ahora son 4; ni volver a
   repartir tras una devolución parcial). `pedidos-0812c.js` (después de 0812b, antes de seguridad): botón ✏️ Editar en la
   tarjeta ya revisada (factura sin terminar y stock sin cargar); corrige la MISMA fila de BD_Devoluciones_Proveedor si está
