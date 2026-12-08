@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: 1.ª tanda —puntos 1, 3, 4, 5 + arreglo de precio— en POS pruebas @52; faltan 2, 6 y 7)
+Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: puntos 1-6 + arreglo de precio en POS pruebas @55 = `pos-46`; falta 7)
 
 ---
 
@@ -132,7 +132,19 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   **Arreglo:** codigo-base.js (ya en v384) declaró otra `recepMismoProveedor_(p, ctx)` con el mismo nombre y pisó la del
   precio sugerido → en el real el precio "como el del mismo proveedor" y "margen del proveedor" no salen (cae a costo × 2.1);
   renombrada a `recepEsDelProveedorFac_`. `test-mejoras-0812.js` 13 bien + todas las anteriores (recepción 52 de nuevo).
-  Pendiente: puntos 2, 6 y 7.
+- **Puntos 2 y 6 (velocidad) en POS pruebas @55 = `pos-46` = pos-45 + `rapido-0812.js`.** Medido con `tiempos-pruebas.js`
+  (SOLO pruebas: botón ⏱; build `pos-46t`, @54). Causa: cada lectura de "Codigos existentes" DESPUÉS de escribir espera que
+  la hoja recalcule (col K "códigos repetidos" = CONTAR.SI de ~9300 contra ~9300). Crear producto: **34 s (hasta 77 s) →
+  12.9 s**: se lee todo antes, se escribe la fila completa de una vez en los 2 archivos (sin registrarNuevoProductoGlobal),
+  enlace al proveedor antes de escribir, proveedor válido en caché 6 h, el código corto (C####) lo pide la pantalla aparte
+  (`recepAlternoDe`), la factura solo se recarga si ya estaba RECIBIDA; si el código ya está a medias en algún archivo usa
+  el camino anterior. Terminar: **11 s + 5.6 s de recarga → 10.5 s** y el resumen sale enseguida (la recarga va detrás);
+  Maestro Bodega se lee antes de escribir el historial; marcas Q:R por bloques; Consolidado leído de una vez (queda
+  ~4.5 s en sus escrituras celda por celda). `test-rapido-0812.js` 8 bien + todas las anteriores.
+  **Fórmula K más rápida** probada en la copia de pruebas (luego devuelta a la original para medir solo el código):
+  `=LET(q, QUERY(FILTER(TO_TEXT(A7:A13001), A7:A13001<>""), "select Col1, count(Col1) group by Col1 label count(Col1) ''", 0), FILTER(INDEX(q,,1), INDEX(q,,2)>1))`
+  — sugerirla al cliente/Chris para el real (nosotros no escribimos en sus hojas). Al publicar: pos-real-384 +
+  mejoras-0812.js + rapido-0812.js. Pendiente: punto 7.
 
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
