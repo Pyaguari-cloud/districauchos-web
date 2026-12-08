@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (POS real v384 verificado; pedidos 08/12: puntos 1-6 + arreglo de precio en POS pruebas @55 = `pos-46`; falta 7)
+Última actualización: 2026-12-08 (pedidos 08/12: puntos 1-6 en POS pruebas @55 = `pos-46`; fórmula K7 aplicada en el real; punto 7 diagnosticado, esperando respuestas)
 
 ---
 
@@ -148,7 +148,16 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Verificada en solo lectura: 58 repetidos (antes 53, con falsos como "nulo" y 74130790858/074130790858, y sin ver los que
   difieren por espacios: AM3825 ×3, 24180M, 54560'8H300). Fórmula vieja: `=UNIQUE(FILTER(A7:A13002, COUNTIF(A7:A13002,A7:A13002)>1))`.
   K6068 tiene una celda suelta con espacios (ya estaba antes). Al publicar: pos-real-384 +
-  mejoras-0812.js + rapido-0812.js. Pendiente: punto 7.
+  mejoras-0812.js + rapido-0812.js.
+- **Punto 7, diagnóstico (solo lectura, 08/12):** InventarioTabiazo M = J + W + X + R. **W "Reposicion"** (valores fijos, no
+  los escribe el POS; 440 de 514 coinciden con −(enviado por Tabiazo en "Historico de reposiciones", archivo 1U7Q…)) y
+  **R "TRANSFERENCIAS"** (Maestro Bodega "Neto Tabiazo", del "Historial de transferencias") cuentan **las mismas
+  reposiciones REP-…** desde sept. → se restan 2 veces: 45 envíos, 58 unidades (lista en `out/cliente/punto7-dobles-reposicion.txt`).
+  1180.03115'MGP: REP-AD91B473 (22/10, 1 a Cusubamba) en W y en R → Tabiazo 1 en vez de 2; además TR-291917 un minuto
+  después (otra unidad a Cusubamba: ¿duplicado?). Falta saber quién llena W (preguntar a Chris/cliente).
+  **Dos bodegas:** "BODEGA" = Bodega Central fija en el POS (stock en Maestro Bodega col C: 22 productos, 179 u; reparto de
+  la recepción usa 'Bodega'); "BODEGA (X MAYOR)" = local de Firebase con su POS (4 movimientos). Plan: recepción y traslados
+  a "Bodega (X Mayor)", pasar las 179 u con traslados registrados (lista + OK del cliente), quitar "Bodega Central".
 
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
 7 puntos: 1) precio sugerido por OEM (si el OEM ya existe con otro proveedor, cerca de su precio, máx. $2 de diferencia;
