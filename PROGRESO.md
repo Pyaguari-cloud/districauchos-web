@@ -221,6 +221,11 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **386 SUBIDA AL REAL (08/12 noche, push a HEAD verificado)**: `out/pos-real-386` = 385 + 0812d (orden PDF + totales) +
+  0812e (círculos rojos) + 0812f (stock al confirmar) + 0812g (reparto con teclado) + 0812h (Subir al stock ahora).
+  HEAD previo = 385 sin cambios (respaldo `out/respaldos-pos-real/head-2026-12-08-antes-386`). **Falta**: que el cliente cree
+  la versión (cuenta de Chris: Implementar > Gestionar implementaciones > editar > Nueva versión), verificar @386 y que abra
+  la factura Ecuamanguera y pulse Subir al stock ahora (8 productos). Sigue pendiente la unión de bodega.
 - **Reparto con teclado + subir lo ya confirmado (08/12 tarde)**: `pedidos-0812g.js` (solo pantalla: cada sede tiene una
   casilla para escribir; lo que va a una sucursal sale de / vuelve a la Matriz, nunca pasa del total; Enter pasa a la
   siguiente y en la última confirma) y `pedidos-0812h.js` (aviso en la factura "N productos ya confirmados no están en el
