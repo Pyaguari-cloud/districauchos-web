@@ -143,7 +143,11 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   ~4.5 s en sus escrituras celda por celda). `test-rapido-0812.js` 8 bien + todas las anteriores.
   **Fórmula K más rápida** probada en la copia de pruebas (luego devuelta a la original para medir solo el código):
   `=LET(q, QUERY(FILTER(TO_TEXT(A7:A13001), A7:A13001<>""), "select Col1, count(Col1) group by Col1 label count(Col1) ''", 0), FILTER(INDEX(q,,1), INDEX(q,,2)>1))`
-  — sugerirla al cliente/Chris para el real (nosotros no escribimos en sus hojas). Al publicar: pos-real-384 +
+  — **aplicada en el real el 08/12 por el usuario (con OK del cliente), versión que limpia espacios/mayúsculas:**
+  `=LET(q, QUERY(FILTER(UPPER(TRIM(TO_TEXT(A7:A13002))), TRIM(TO_TEXT(A7:A13002))<>""), "select Col1, count(Col1) group by Col1 label count(Col1) ''", 0), FILTER(INDEX(q,,1), INDEX(q,,2)>1))`
+  Verificada en solo lectura: 58 repetidos (antes 53, con falsos como "nulo" y 74130790858/074130790858, y sin ver los que
+  difieren por espacios: AM3825 ×3, 24180M, 54560'8H300). Fórmula vieja: `=UNIQUE(FILTER(A7:A13002, COUNTIF(A7:A13002,A7:A13002)>1))`.
+  K6068 tiene una celda suelta con espacios (ya estaba antes). Al publicar: pos-real-384 +
   mejoras-0812.js + rapido-0812.js. Pendiente: punto 7.
 
 **2026-12-07 — Pedidos del cliente tras el 1.er día de uso (`out/cliente/requisitos 2026-12-07.txt`, `712_imagenpunto4-6.jpeg`).**
