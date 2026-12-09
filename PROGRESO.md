@@ -221,6 +221,23 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Pedidos 12, 14 y 15 HECHOS en pruebas (08/12 noche) — POS pruebas @70 = `pos-59`; candidato `out/pos-real-387`**
+  (= 384 + mejoras + rapido + bodega-xmayor + 0812b…h + **0812i** + **0812j** + bodega-completar + seguridad; el usuario
+  pidió subir TODO junto, todavía sin publicar).
+  `pedidos-0812i.js`: 12a WhatsApp siempre en la misma pestaña de WhatsApp Web (window.open/enlaces wa.me → web.whatsapp.com
+  /send en ventana 'districauchos_whatsapp'; WhatsApp Web igual recarga unos segundos, no se puede evitar desde una web).
+  12b link: Poner en 0 y el nuevo botón 📲 (locales sin negativo) crean un pendiente CONTEO (0 u.) en Traslados por
+  confirmar y el WhatsApp lleva `URL_app?page=ventas&local=X&confirmar=COD`: abre el POS de esa sucursal en Confirmar
+  llegadas con el producto marcado (trasConfirmar de siempre: sistema, en camino, físico, ajuste al instante). Avisos de
+  negativos de envíos también llevan link. 14: ✏️ Corregir en "En el inventario" (descripción, precio, código alterno; en
+  Principal, Maldonado, Consolidado y Firebase; anota BD_Cambios_Producto; pide Cajero).
+  `pedidos-0812j.js` (15 duplicados): menú "Duplicados"; grupos = mismo código salvo signos (desc ≥50 % parecida) o mismo
+  OEM del MISMO proveedor (desc ≥80 %). Combinar: stock de cada local con movimientos CMB- (negativos incluidos, X Mayor
+  también), precio más alto, ubicación del que se queda (o la del duplicado si no tiene), códigos del duplicado → alternos
+  (col L/M; el resto por registro), duplicado OCULTO del buscador y de la recepción (BD_Combinados, no se borra la fila),
+  conteo pendiente + botones WhatsApp por local. "No son el mismo" los descarta. En datos reales (solo lectura): 126
+  pares por código (14 de otro proveedor) + 150 por OEM mismo proveedor.
+  Tests: test-pedidos-0812i.js (6), test-pedidos-0812j.js (4) + todas las anteriores bien.
 - **UNIÓN DE BODEGA A MEDIAS (08/12 22:00)**: el usuario corrió bodegaUnirAplicar con districauchos7 desde el editor.
   Firebase X Mayor SÍ sumó las 6.400 u (marca BODEGA_UNIDA_FIREBASE puesta) y la marca BODEGA_UNIDA_HISTORIAL quedó puesta,
   pero "Historial de transferencias" está PROTEGIDA para districauchos7: 0 filas BXM-, Maestro Bodega sigue en 6.400.
