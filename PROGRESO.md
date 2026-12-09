@@ -221,6 +221,17 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Emparejamiento más inteligente (09/12) — POS pruebas @71 = `pos-60`; candidato `out/pos-real-388`** (= 387 +
+  `pedidos-0912a.js`, que va después de 0812j y antes de bodega-completar/seguridad). Medido con 596 líneas de facturas
+  reales (solo lectura, `lector/fx/analizar.js`): se emparejan solos 268 → 321 (45 % → 54 %); Dávila 2 → 31; dudosos
+  26 → 6. Los 53 nuevos revisados uno a uno, sin errores. Reglas (siempre producto del MISMO proveedor o su grupo):
+  código de la factura dentro de nuestra descripción/OEM y uno solo; ceros adelante; mismo código exacto con descripción
+  abreviada (ECUAMANGUERA = ECUAMANGUERAS); mismo código salvo signos con las mismas medidas; auxiliar sin "(1)".
+  Pantalla: "Crear producto nuevo" pide un 2.º clic si hay un candidato fuerte ("parece que ya existe: X").
+  Tests: test-pedidos-0912a.js (5), test-pedidos-0912a.cadena.js (pruebas viejas de recepción con 0912a: 52 + 14 + resto
+  bien). test-seguridad-0812 da 6/1 también sin 0912a (compara con base vieja). Lo que queda sin emparejar: Jaroma (69,
+  casi todo producto nuevo), Ecuamanguera 103, Dávila 23 de otro proveedor (a propósito). **No subir hasta que el
+  cliente active la 387 y lo pruebe el usuario.**
 - **387 SUBIDA AL REAL (08/12 noche, push a HEAD verificado)**: `out/pos-real-387` (todo: orden PDF, totales, círculos, stock al
   confirmar, reparto con teclado, Subir al stock ahora, WhatsApp misma pestaña, link de confirmación, ✏️ Corregir, Duplicados,
   bodegaUnirCompletar). HEAD previo = 386b (respaldo `out/respaldos-pos-real/head-2026-12-08-antes-387`). **Falta**: el
