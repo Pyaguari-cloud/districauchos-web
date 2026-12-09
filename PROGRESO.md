@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-08 (pedidos 08/12 1-12 PUBLICADOS en el POS real v385 (verificada), falta la unión de bodega X Mayor; pruebas @61 = `pos-51`; candidato real listo en `.real-cand`; fórmulas W pendientes de aplicar por el usuario; esperando "publica")
+Última actualización: 2026-12-09 (POS real: el cliente activó la v388 = nuestra `pos-real-387`, verificada con pull; candidato siguiente `out/pos-real-389` = 387 + emparejamiento + rapidez; unión de bodega X Mayor sigue a medias; propuesta de base de datos: el cliente preguntó por SRI y costos)
 
 ---
 
@@ -226,7 +226,10 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   limpieza y tablero); (2) **migración a base de datos real** (PostgreSQL/Supabase, 5 etapas, 2-3 meses, $0-25/mes; PDF
   en `out/cliente/`); se pide aprobar etapas 0 y 1. Pendiente aparte: facturas que llegan solo en papel → probar
   la clave de acceso del SRI (49 dígitos) antes que IA con fotos.
-- **Emparejamiento más inteligente (09/12) — POS pruebas @71 = `pos-60`; candidato `out/pos-real-388`** (= 387 +
+- **POS real v388 ACTIVA (09/12)**: el cliente creó 386, 387 y 388 con la cuenta de Chris; `clasp pull --versionNumber 388` =
+  `out/pos-real-387` (los 4 archivos iguales). Los números de Google ya no coinciden con nuestras carpetas: el candidato
+  siguiente se renombró `out/pos-real-388` → `out/pos-real-389`. Sigue pendiente la unión de bodega (historial protegido).
+- **Emparejamiento más inteligente (09/12) — POS pruebas @71 = `pos-60`; candidato `out/pos-real-389`** (= 387 +
   `pedidos-0912a.js`, que va después de 0812j y antes de bodega-completar/seguridad). Medido con 596 líneas de facturas
   reales (solo lectura, `lector/fx/analizar.js`): se emparejan solos 268 → 321 (45 % → 54 %); Dávila 2 → 31; dudosos
   26 → 6. Los 53 nuevos revisados uno a uno, sin errores. Reglas (siempre producto del MISMO proveedor o su grupo):
