@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-389` (sin foto aún) y `out/gestor-real-52`; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-53`; Gestor pruebas @65 con documentos con foto; unión de bodega sigue a medias)
 
 ---
 
@@ -249,6 +249,13 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   con pensar bajo: igual de bien, 4-14 s, ~1 ¢/doc → ELEGIDO (FOTO_MODELO_DEFECTO = gemini-3.8-flash, thinkingLevel 'low';
   propiedades opcionales GEMINI_MODELO / GEMINI_PENSAR). Errores que quedan, todos visibles en la revisión: año a mano
   2026→2024 (Autovinchas), letra a mano de la proforma (marcada dudosa).
+  **Gestor para los documentos con foto (09/12 noche): Gestor pruebas @65 = `out/gestor-pruebas-60` (= 59 + `fix28-foto.js`).**
+  Salen en "📬 Facturas del correo" (📷, con enlaces a las fotos, armados como un XML). ➡️ Pasar al formulario → guardarFactura
+  (FAC si es FACTURA, DOC si nota de venta/orden/proforma; sin N° → S/N) por `registrarFacturaFoto` → completa la MISMA fila
+  (ID_Registro) + xmlLigarRecepcion_ (faltantes/devoluciones de bodega). 🔗 `vincularFotoAFactura` si ya estaba digitada.
+  🙈 `xmlOmitirFoto` → OCULTA (solo si la bodega no la trabajó). Tests `test-fix28-foto.js` (10).
+  Candidatos reales listos: `out/pos-real-390` (= 389 + foto-0912, SIN las funciones fotoPrueba*) y `out/gestor-real-53`
+  (= 52 + fix28). Al publicar el POS real: la GEMINI_API_KEY hay que ponerla también en Propiedades del script del POS REAL.
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
