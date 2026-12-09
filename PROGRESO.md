@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-53`; Gestor pruebas @65 con documentos con foto; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-53`; Gestor pruebas @65 con documentos con foto; unión de bodega sigue a medias)
 
 ---
 
