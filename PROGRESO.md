@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 (POS real: el cliente activó la v388 = nuestra `pos-real-387`, verificada con pull; candidato siguiente `out/pos-real-389` = 387 + emparejamiento + rapidez; unión de bodega X Mayor sigue a medias; propuesta de base de datos: el cliente preguntó por SRI y costos)
+Última actualización: 2026-12-09 tarde (FACTURAS EN PAPEL parte 1, por clave de acceso: POS pruebas @73 = `pos-61`, Gestor pruebas @64 = `gestor-pruebas-59`; candidatos reales `out/pos-real-389` (387 + 0912a + papel) y `out/gestor-real-52` (51 + fix27); falta que el usuario lo pruebe; unión de bodega sigue a medias)
 
 ---
 
@@ -229,6 +229,23 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
 - **POS real v388 ACTIVA (09/12)**: el cliente creó 386, 387 y 388 con la cuenta de Chris; `clasp pull --versionNumber 388` =
   `out/pos-real-387` (los 4 archivos iguales). Los números de Google ya no coinciden con nuestras carpetas: el candidato
   siguiente se renombró `out/pos-real-388` → `out/pos-real-389`. Sigue pendiente la unión de bodega (historial protegido).
+- **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
+  cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
+  5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
+  P&V 3565 del 17/08: el SRI responde 0 comprobantes) + 2 a mano (orden de trabajo Autovinchas, proforma). La clave de
+  ECUAMANGUERAS que se probó antes era una NOTA DE CRÉDITO (tipo 04).
+  - POS `papel-0912.js` (va después de 0912a; independiente de bodega-completar/seguridad): botón 🧾 Factura en papel en
+    Facturas del correo → escanear el código de barras o escribir la clave (49 números, dígito verificador) → si ya está, abrirla;
+    si no, servicio público del SRI `AutorizacionComprobantesOffline` (UrlFetchApp, sin permisos nuevos) → resumen → ✅ Ingresar:
+    fila en BD_Facturas_XML igual a una del correo (sin ID_Registro, POR REVISAR, Registrado_Por = PAPEL, nota con quién/local) +
+    XML del SRI en hoja nueva `BD_Facturas_Papel` (trozos desde la col E) → abre la revisión de siempre. Lista: "🧾 Llegó en papel".
+    Si el SRI no la tiene: aviso gris con RUC/N°/fecha de la clave. Notas de crédito/retenciones: rechazadas con su motivo.
+  - Gestor `fix27-papel.js` (después de fix26): `xmlBandejaCorreo` = la del correo (renombrada `xmlBandejaCorreoSoloCorreo_`) +
+    las de papel sin registrar (`xmlPapelPendientes_`, XML desde BD_Facturas_Papel, sin volver al SRI); una sola vez si también
+    llegó por correo; registrar/vincular/ocultar como siempre (completa la misma fila).
+  - Pruebas: `test-papel-0912.js` (12, con respuestas reales del SRI en `papel-fx/`) y `test-fix27-papel.js` (5, incluye el lector
+    de la pantalla del Gestor). Falta: probar en vivo (POS @73 / Gestor @64) que Apps Script llega al SRI; parte 2 = foto con IA
+    (Gemini, clave de API del cliente en Propiedades del script) para las de a mano y las que el SRI no tiene.
 - **bodegaUnirCompletar con la cuenta de Chris (09/12 12:27)**: falló en `bxmSoloEditor_` ("solo desde el editor") aunque
   la corrió desde el editor: con esa cuenta `getActiveUser()` sale vacío o distinto del efectivo. Salida propuesta: Chris da
   permiso a districauchos7 en la protección de "Historial de transferencias" y la corremos con districauchos7 (ahí la guarda
