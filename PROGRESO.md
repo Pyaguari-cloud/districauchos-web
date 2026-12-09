@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 tarde (FACTURAS EN PAPEL parte 1, por clave de acceso: POS pruebas @73 = `pos-61`, Gestor pruebas @64 = `gestor-pruebas-59`; candidatos reales `out/pos-real-389` (387 + 0912a + papel) y `out/gestor-real-52` (51 + fix27); falta que el usuario lo pruebe; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 pantalla de FOTO en POS pruebas @74 = `pos-62`, sin clave de Gemini todavía (sirve ✍️ Escribir a mano); falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-389` (sin foto aún) y `out/gestor-real-52`; unión de bodega sigue a medias)
 
 ---
 
@@ -229,6 +229,18 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
 - **POS real v388 ACTIVA (09/12)**: el cliente creó 386, 387 y 388 con la cuenta de Chris; `clasp pull --versionNumber 388` =
   `out/pos-real-387` (los 4 archivos iguales). Los números de Google ya no coinciden con nuestras carpetas: el candidato
   siguiente se renombró `out/pos-real-388` → `out/pos-real-389`. Sigue pendiente la unión de bodega (historial protegido).
+- **FACTURAS EN PAPEL, parte 2: FOTO (09/12 noche) — POS pruebas @74 = `pos-62` (= pos-61 + `foto-0912.js`, va después de papel)**.
+  📷 Ingresar con foto (desde 🧾 Factura en papel y desde el aviso "el SRI no la tiene"): hasta 6 fotos o PDF, achicadas en el
+  navegador (2000 px, JPEG 0,85) → 🤖 Leer con IA (`recepFotoLeer`: Gemini REST generateContent, clave `GEMINI_API_KEY` en
+  Propiedades y en cabecera x-goog-api-key, modelo `GEMINI_MODELO` o gemini-2.5-flash, temperatura 0, JSON con esquema fijo;
+  proveedor por RUC o nombre del Gestor; si lee una clave de acceso válida ofrece ir al SRI) o ✍️ Escribir a mano → revisión
+  (foto al lado, todo editable, dudosos en amarillo con 2.º clic, cant × precio, IVA 15 % opcional, cuadre con el total del papel o
+  "Revisé y está bien así") → `recepFotoGuardar`: fotos a Drive `Facturas_Papel_Fotos` (cuenta del POS), fila en BD_Facturas_XML
+  sin clave ni ID_Registro, POR REVISAR, Registrado_Por = FOTO, URL_XML = enlaces; sin número → SN-AAAAMMDD-xxxx; no duplica
+  mismo proveedor + número. `fotoProbarIA()` desde el editor revisa la clave y lista modelos flash. Sin permisos nuevos.
+  Tests `test-foto-0912.js` (13). **Falta:** clave de Gemini (la crea el usuario con districauchos7, el cliente pone la tarjeta;
+  alerta $5; clave limitada a Generative Language API), probar con fotos reales, y el Gestor para estos documentos (no tienen
+  XML: mostrarlos y registrarlos con guardarFactura ligando la fila).
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
