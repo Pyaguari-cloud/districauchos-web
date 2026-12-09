@@ -221,6 +221,16 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Pedidos 08/12 "tres" (out/cliente/requisitos 2026-12-08 tres.txt, 812_punto14/15.jpeg) — por planificar:**
+  12) WhatsApp de confirmar se abre en pestaña nueva cada vez + link en el mensaje para que la sucursal confirme físico
+  (0 o N), se actualice al instante y vea lo que va en camino; también para productos no negativos. 14) desde la tarjeta
+  de la recepción editar descripción/precio del producto del inventario y agregarle el código que llegó en la factura.
+  15) combinar productos duplicados (cantidades sumadas, ubicación la primera, precio el más alto) + WhatsApp para
+  confirmar. Conteo real (solo lectura): 9.322 productos; 164 grupos con el mismo código normalizado (360 filas, 90 por
+  apóstrofo tipo RE'0028/RE0028, 58 con código idéntico repetido) PERO muchos son productos distintos con el mismo
+  código corto (19, 20, 21…); 510 OEM compartidos por códigos distintos. => combinar siempre con confirmación humana.
+  **Unión de bodega revisada otra vez (08/12 noche): NO se hizo** (0 filas BXM-, Maestro H 246 productos / 6.400 u,
+  Firebase X Mayor sin cambios).
 - **Recuadro "Subir al stock ahora" corregido (08/12 noche)**: en `pedidos-0812h.js` el recuadro amarillo cuenta solo lo
   que está en el inventario (o ya enlazado); lo confirmado que no está sale aparte en gris, sin botón ("sube cuando lo
   enlaces con Es este o lo crees"). Solo pantalla; servidor igual a 386. Test `test-pedidos-0812h.js` (4).
