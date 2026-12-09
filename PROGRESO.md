@@ -229,6 +229,11 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
 - **POS real v388 ACTIVA (09/12)**: el cliente creó 386, 387 y 388 con la cuenta de Chris; `clasp pull --versionNumber 388` =
   `out/pos-real-387` (los 4 archivos iguales). Los números de Google ya no coinciden con nuestras carpetas: el candidato
   siguiente se renombró `out/pos-real-388` → `out/pos-real-389`. Sigue pendiente la unión de bodega (historial protegido).
+- **bodegaUnirCompletar con la cuenta de Chris (09/12 12:27)**: falló en `bxmSoloEditor_` ("solo desde el editor") aunque
+  la corrió desde el editor: con esa cuenta `getActiveUser()` sale vacío o distinto del efectivo. Salida propuesta: Chris da
+  permiso a districauchos7 en la protección de "Historial de transferencias" y la corremos con districauchos7 (ahí la guarda
+  ya pasó el 08/12). Ojo: la captura del cliente muestra FIREBASE_SECRET en la línea 5 del código. Pendiente: pasarlo a
+  Propiedades del script y, con calma, cambiar el secreto (afecta a POS y Gestor).
 - **Emparejamiento más inteligente (09/12) — POS pruebas @71 = `pos-60`; candidato `out/pos-real-389`** (= 387 +
   `pedidos-0912a.js`, que va después de 0812j y antes de bodega-completar/seguridad). Medido con 596 líneas de facturas
   reales (solo lectura, `lector/fx/analizar.js`): se emparejan solos 268 → 321 (45 % → 54 %); Dávila 2 → 31; dudosos
