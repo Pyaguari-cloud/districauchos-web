@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 pantalla de FOTO en POS pruebas @74 = `pos-62`, sin clave de Gemini todavía (sirve ✍️ Escribir a mano); falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-389` (sin foto aún) y `out/gestor-real-52`; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; falta la parte del Gestor para documentos sin XML; candidatos reales `out/pos-real-389` (sin foto aún) y `out/gestor-real-52`; unión de bodega sigue a medias)
 
 ---
 
@@ -241,6 +241,14 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Tests `test-foto-0912.js` (13). **Falta:** clave de Gemini (la crea el usuario con districauchos7, el cliente pone la tarjeta;
   alerta $5; clave limitada a Generative Language API), probar con fotos reales, y el Gestor para estos documentos (no tienen
   XML: mostrarlos y registrarlos con guardarFactura ligando la fila).
+  **09/12 18:20: clave de Gemini PUESTA** en POS pruebas (alerta de presupuesto $10, clave solo Gemini API). POS pruebas @77 =
+  `pos-63` (= pos-62 + `foto-ia-prueba.js`: funciones de editor `fotoPrueba*` que leen la carpeta de Drive `Pruebas_IA_Facturas`
+  y anotan lo leído + tokens; recepFotoLeer anota tokens en el registro). gemini-2.5-flash ya NO existe para cuentas nuevas.
+  Comparación con las 5 fotos (resultados en out/cliente/prueba *.txt): 3.5-flash-lite rápido pero INVENTÓ un total ($236,42 en
+  la GAMA 986 que no muestra totales) y no vio la clave → descartado. 3.8-flash normal: bien pero 8-45 s y ~2,6 ¢/doc. 3.8-flash
+  con pensar bajo: igual de bien, 4-14 s, ~1 ¢/doc → ELEGIDO (FOTO_MODELO_DEFECTO = gemini-3.8-flash, thinkingLevel 'low';
+  propiedades opcionales GEMINI_MODELO / GEMINI_PENSAR). Errores que quedan, todos visibles en la revisión: año a mano
+  2026→2024 (Autovinchas), letra a mano de la proforma (marcada dudosa).
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
