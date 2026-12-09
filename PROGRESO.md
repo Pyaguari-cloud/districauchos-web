@@ -221,6 +221,11 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Recuadro "Subir al stock ahora" corregido (08/12 noche)**: en `pedidos-0812h.js` el recuadro amarillo cuenta solo lo
+  que está en el inventario (o ya enlazado); lo confirmado que no está sale aparte en gris, sin botón ("sube cuando lo
+  enlaces con Es este o lo crees"). Solo pantalla; servidor igual a 386. Test `test-pedidos-0812h.js` (4).
+  **Pruebas @67 = `pos-57`**; candidato `out/pos-real-387` (falta "publica"; si el cliente aún no creó la versión 386,
+  conviene subir 387 a HEAD antes y que cree una sola versión).
 - **386 SUBIDA AL REAL (08/12 noche, push a HEAD verificado)**: `out/pos-real-386` = 385 + 0812d (orden PDF + totales) +
   0812e (círculos rojos) + 0812f (stock al confirmar) + 0812g (reparto con teclado) + 0812h (Subir al stock ahora).
   HEAD previo = 385 sin cambios (respaldo `out/respaldos-pos-real/head-2026-12-08-antes-386`). **Falta**: que el cliente cree
