@@ -221,6 +221,14 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **387 SUBIDA AL REAL (08/12 noche, push a HEAD verificado)**: `out/pos-real-387` (todo: orden PDF, totales, círculos, stock al
+  confirmar, reparto con teclado, Subir al stock ahora, WhatsApp misma pestaña, link de confirmación, ✏️ Corregir, Duplicados,
+  bodegaUnirCompletar). HEAD previo = 386b (respaldo `out/respaldos-pos-real/head-2026-12-08-antes-387`). **Falta**: el
+  cliente crea la versión (cuenta de Chris, editar la implementación existente > Nueva versión) → verificar @387; abrir la
+  factura Ecuamanguera y pulsar Subir al stock ahora; permiso en la pestaña protegida y correr bodegaUnirCompletar;
+  configurar lectores de código de barras en español latinoamericano (causa probable del apóstrofo en vez de guion).
+  Siguiente propuesto: emparejamiento más inteligente (signos/apóstrofo/ceros/sufijos de marca, código en descripción/OEM,
+  aviso antes de crear producto, guardar OEM).
 - **Pedidos 12, 14 y 15 HECHOS en pruebas (08/12 noche) — POS pruebas @70 = `pos-59`; candidato `out/pos-real-387`**
   (= 384 + mejoras + rapido + bodega-xmayor + 0812b…h + **0812i** + **0812j** + bodega-completar + seguridad; el usuario
   pidió subir TODO junto, todavía sin publicar).
