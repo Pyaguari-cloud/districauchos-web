@@ -221,6 +221,14 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **UNIÓN DE BODEGA A MEDIAS (08/12 22:00)**: el usuario corrió bodegaUnirAplicar con districauchos7 desde el editor.
+  Firebase X Mayor SÍ sumó las 6.400 u (marca BODEGA_UNIDA_FIREBASE puesta) y la marca BODEGA_UNIDA_HISTORIAL quedó puesta,
+  pero "Historial de transferencias" está PROTEGIDA para districauchos7: 0 filas BXM-, Maestro Bodega sigue en 6.400.
+  Repetir Aplicar dice "ya se hizo". Rescate: `bodega-completar.js` (bodegaUnirCompletar escribe solo el historial, sin
+  tocar Firebase; Aplicar ahora guarda antes de marcar). Test `test-bodega-completar.js` (4). Listo para HEAD:
+  `out/pos-real-386b` = 386 + rescate (pantalla igual). Falta: OK del usuario para subirlo a HEAD + permiso de edición
+  de districauchos7 en la hoja protegida (o que el dueño corra bodegaUnirCompletar). En el POS no se ve doble (la
+  Central ya no sale), solo la hoja de bodega está desfasada. Cadena final: … 0812h → bodega-completar → seguridad.
 - **Pedidos 08/12 "tres" (out/cliente/requisitos 2026-12-08 tres.txt, 812_punto14/15.jpeg) — por planificar:**
   12) WhatsApp de confirmar se abre en pestaña nueva cada vez + link en el mensaje para que la sucursal confirme físico
   (0 o N), se actualice al instante y vea lo que va en camino; también para productos no negativos. 14) desde la tarjeta
