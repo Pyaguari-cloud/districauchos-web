@@ -228,6 +228,9 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   código de la factura dentro de nuestra descripción/OEM y uno solo; ceros adelante; mismo código exacto con descripción
   abreviada (ECUAMANGUERA = ECUAMANGUERAS); mismo código salvo signos con las mismas medidas; auxiliar sin "(1)".
   Pantalla: "Crear producto nuevo" pide un 2.º clic si hay un candidato fuerte ("parece que ya existe: X").
+  **Velocidad (09/12, POS pruebas @72):** "Productos sin inventario" se iba 90-95 % en recepParecidos_ (cada línea vs
+  ~9.300 productos recalculando signos/base/distancia por par). Ahora claves precalculadas por consulta + distancia 1 lineal:
+  ~5x más rápido (Ecuamanguera 8,2 s → 1,7 s en PC), resultados IDÉNTICOS en las 21 facturas reales (`fx/comparar.js`).
   Tests: test-pedidos-0912a.js (5), test-pedidos-0912a.cadena.js (pruebas viejas de recepción con 0912a: 52 + 14 + resto
   bien). test-seguridad-0812 da 6/1 también sin 0912a (compara con base vieja). Lo que queda sin emparejar: Jaroma (69,
   casi todo producto nuevo), Ecuamanguera 103, Dávila 23 de otro proveedor (a propósito). **No subir hasta que el
