@@ -221,6 +221,11 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   Dávila empieza por código, el resto como la factura) y al final de la tabla el bloque del Gestor: subtotal sin impuestos,
   descuento, IVA (= total − subtotal, cuadra con el PDF) y TOTAL. 6 pruebas (`test-pedidos-0812d.js`). **POS pruebas @62 =
   `pos-52`**. Candidato real: ver círculos rojos (386 = 385 + 0812d + 0812e).
+- **Propuestas enviadas al cliente (09/12):** (1) plan contra duplicados (control único al crear —
+  `registrarNuevoProductoGlobal` solo revisa el código exacto—, códigos conocidos, cola de revisión, IA de ayudante,
+  limpieza y tablero); (2) **migración a base de datos real** (PostgreSQL/Supabase, 5 etapas, 2-3 meses, $0-25/mes; PDF
+  en `out/cliente/`); se pide aprobar etapas 0 y 1. Pendiente aparte: facturas que llegan solo en papel → probar
+  la clave de acceso del SRI (49 dígitos) antes que IA con fotos.
 - **Emparejamiento más inteligente (09/12) — POS pruebas @71 = `pos-60`; candidato `out/pos-real-388`** (= 387 +
   `pedidos-0912a.js`, que va después de 0812j y antes de bodega-completar/seguridad). Medido con 596 líneas de facturas
   reales (solo lectura, `lector/fx/analizar.js`): se emparejan solos 268 → 321 (45 % → 54 %); Dávila 2 → 31; dudosos
