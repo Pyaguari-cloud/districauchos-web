@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-53`; Gestor pruebas @65 con documentos con foto; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-54`; Gestor pruebas @67 con documentos con foto + leer con IA en el Gestor; unión de bodega sigue a medias)
 
 ---
 
@@ -256,6 +256,13 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   🙈 `xmlOmitirFoto` → OCULTA (solo si la bodega no la trabajó). Tests `test-fix28-foto.js` (10).
   Candidatos reales listos: `out/pos-real-390` (= 389 + foto-0912, SIN las funciones fotoPrueba*) y `out/gestor-real-53`
   (= 52 + fix28). Al publicar el POS real: la GEMINI_API_KEY hay que ponerla también en Propiedades del script del POS REAL.
+  **Leer con IA también en el Gestor (pedido del cliente, 09/12 noche): Gestor pruebas @67 = `out/gestor-pruebas-61` (= 60 +
+  `fix29-gestor-ia.js`).** Botón "📷 Leer factura en papel con IA" en INGRESAR NUEVA FACTURA → fotos → Gemini (mismas instrucciones
+  y esquema que el POS, copiados de foto-0912.js al armar) → revisión (foto al lado, editable, cuadre) → ➡️ formulario de siempre →
+  💾 `registrarFacturaFotoNueva`: factura con las fotos como evidencia + fila `XML-…-G` en BD_Facturas_XML YA registrada, POR
+  REVISAR, con productos → la bodega la ve en la recepción. Bloquea duplicados (en el POS/correo, registrada o digitada a mano).
+  Tests `test-fix29-gestor-ia.js` (8). Necesita GEMINI_API_KEY en Propiedades del script DEL GESTOR (pruebas y, al publicar, real).
+  Candidato real: `out/gestor-real-54` (= 53 + fix29).
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
