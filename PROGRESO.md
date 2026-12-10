@@ -263,6 +263,12 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   REVISAR, con productos → la bodega la ve en la recepción. Bloquea duplicados (en el POS/correo, registrada o digitada a mano).
   Tests `test-fix29-gestor-ia.js` (8). Necesita GEMINI_API_KEY en Propiedades del script DEL GESTOR (pruebas y, al publicar, real).
   Candidato real: `out/gestor-real-54` (= 53 + fix29).
+  **PUBLICADO 09/12 ~20:20 (el usuario dijo "vamos subiendo"):** Gestor real **v52** = `out/gestor-real-54` (51 + fix27 + fix28
+  + fix29; HEAD era = v51, respaldo `out/respaldos-gestor-real/head-2026-12-09`). POS real: la activa era **v389 HECHA POR EL
+  CLIENTE/CHRIS** (cambios propios: créditos/fiados, fbGet públicos, idTransaccion; respaldo `out/respaldos-pos-real/v389` y
+  `head-2026-12-09`). `out/pos-real-390` se rehízo = v389 + pedidos-0912a + papel-0912 + foto-0912 (mismos cambios que antes,
+  sobre la base de ellos) y se subió a HEAD (verificado). FALTA: que el cliente cree la versión (será la 390) y verificarla;
+  GEMINI_API_KEY en Propiedades del script del POS real y del Gestor real (puede hacerlo el usuario con districauchos7).
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
