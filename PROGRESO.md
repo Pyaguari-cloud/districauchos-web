@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; candidatos reales `out/pos-real-390` (papel + foto) y `out/gestor-real-54`; Gestor pruebas @67 con documentos con foto + leer con IA en el Gestor; unión de bodega sigue a medias)
+Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; PUBLICADO: Gestor real v52 (= gestor-real-54); POS real `out/pos-real-390` (sobre la v389 del cliente) en HEAD, falta que el cliente cree la versión 390 y verificarla; claves de Gemini puestas en los 4 proyectos; unión de bodega sigue a medias)
 
 ---
 
@@ -268,7 +268,7 @@ Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
   CLIENTE/CHRIS** (cambios propios: créditos/fiados, fbGet públicos, idTransaccion; respaldo `out/respaldos-pos-real/v389` y
   `head-2026-12-09`). `out/pos-real-390` se rehízo = v389 + pedidos-0912a + papel-0912 + foto-0912 (mismos cambios que antes,
   sobre la base de ellos) y se subió a HEAD (verificado). FALTA: que el cliente cree la versión (será la 390) y verificarla;
-  GEMINI_API_KEY en Propiedades del script del POS real y del Gestor real (puede hacerlo el usuario con districauchos7).
+  GEMINI_API_KEY: YA PUESTA por el usuario en POS y Gestor (pruebas y reales), 09/12 noche.
 - **FACTURAS EN PAPEL, parte 1: clave de acceso (09/12 tarde)**. Pedido del cliente antes de la migración a BD. Decisión del
   cliente: todo documento que llega con la mercadería cuenta como factura; lo del SRI lo ve otro departamento (sin alerta roja).
   5 fotos de ejemplo (`out/cliente/912_ejfactura1-5.jpeg`): 3 RIDE con clave (Gama 994 sí está en el SRI; Gama 986 del 01/10 y
