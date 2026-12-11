@@ -31,5 +31,18 @@
 		file_server
 	}
 
+	# Bodega desde el celular (escáner de etiquetas). Páginas estáticas de ./bodega; es la ÚNICA ruta con permiso
+	# de cámara (el resto del sitio la bloquea). No se indexa.
+	redir /bodega /bodega/ permanent
+	handle_path /bodega/* {
+		root * /srv/bodega
+		header {
+			Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+			X-Robots-Tag "noindex, nofollow"
+			Cache-Control "no-cache"
+		}
+		file_server
+	}
+
 	reverse_proxy web:3000
 }

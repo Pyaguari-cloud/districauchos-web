@@ -29,7 +29,7 @@ fi
 echo "Publicando $(git log --oneline -1)"
 
 # 1) Archivos versionados que necesita el servidor (sin código fuente: va dentro de las imágenes)
-git archive HEAD docker-compose.yml docker-compose.prod.yml Caddyfile data db \
+git archive HEAD docker-compose.yml docker-compose.prod.yml Caddyfile data db bodega \
   | "${SSH[@]}" "mkdir -p $DIR/media && tar -x -C $DIR"
 
 if [[ "${1:-}" != "--files" ]]; then
