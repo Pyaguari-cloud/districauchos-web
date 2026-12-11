@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
+<link rel="stylesheet" href="/bodega/app.css?v=1">
+<script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
+<script src="/bodega/lib/html5-qrcode.min.js"></script>
+</head><body>
+<header><div class="t">Bodega · Districauchos</div><div class="q" id="quien"></div></header>
+<div class="prueba">SISTEMA DE PRUEBAS</div>
+
+<div id="vEntrar" style="display:none">
+  <div class="caja"><h2>Entrar</h2>
+    <div class="fdet">Escanea el código de tu credencial (la misma de la caja) o escríbelo.</div>
+    <button class="btn azul" id="bCredCam">Escanear mi credencial</button>
+    <div id="lectorCred"></div>
+    <input id="cred" type="text" autocomplete="off" placeholder="CREDENCIAL">
+    <button class="btn verde" id="bCred">Entrar</button>
+    <div id="entrarMsg" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="vLista" style="display:none">
+  <div class="caja"><h2>Facturas por revisar</h2>
+    <input id="buscarFac" type="search" placeholder="Buscar proveedor o número">
+    <button class="btn gris" id="bRecargarLista">Actualizar</button>
+  </div>
+  <div id="listaFacturas"></div>
+</div>
+
+<div id="vFactura" style="display:none">
+  <div class="caja"><div id="facCab"></div>
+    <div class="fila2"><button class="btn gris" id="bVolver">← Facturas</button><button class="btn gris" id="bActualizar">Actualizar</button></div>
+  </div>
+  <div class="caja" id="zonaCamara">
+    <button class="btn azul" id="bCam">Abrir cámara para escanear</button>
+    <div id="lector"></div>
+    <div class="fila2" style="margin-top:8px"><input id="codManual" type="text" autocomplete="off" placeholder="O ESCRIBE EL CÓDIGO" style="flex:2; margin:0"><button class="btn verde" id="bEscribir" style="flex:1; margin:0">Contar</button></div>
+    <div id="resultado"></div>
+  </div>
+  <div id="extras"></div>
+  <div class="tabs"><div class="tab on" data-f="faltan">Faltan</div><div class="tab" data-f="todos">Todos</div><div class="tab" data-f="listos">Completos</div></div>
+  <div style="margin:8px 10px 0"><input id="buscarItem" type="search" placeholder="Buscar en la factura"></div>
+  <div id="items"></div>
+  <div class="fdet" style="padding:10px 14px">Cuando termines de contar, en la computadora se abre la misma factura: cada producto ya trae lo que contaste y ahí se confirma.</div>
+  <div class="guardado ok" id="guardado">✔ Todo guardado</div>
+</div>
+
+<div id="editor"></div>
+<div class="aviso" id="aviso"></div>
+<script src="/bodega/app.js?v=1"></script>
+</body></html>
