@@ -291,6 +291,30 @@
     var z = $('zonaCamara'); if (z) z.classList.toggle('multi', S.de > 1);
     var t = $('deTxt'); if (t) t.innerHTML = S.de > 1 ? '<b>Cada lectura suma ' + S.de + '.</b> Vuelve a 1 cuando termines con las cajas.' : '';
   }
+  // "Otro": panel grande para elegir de a cuánto se cuenta
+  function pedirDe() {
+    var rapidos = [2, 3, 4, 5, 8, 10, 20, 24, 50, 100];
+    $('editor').innerHTML = '<div class="ecaja"><h2>¿Cuántas unidades suma cada lectura?</h2>' +
+      '<div class="fdet">Para cajas o bolsas con una sola etiqueta: pon cuántas unidades trae cada una. Desde ahora, cada vez que escanees se suma esa cantidad (el cuadro se pone naranja). Cuando termines con las cajas, vuelve a <b>1</b>.</div>' +
+      '<div class="rapidos">' + rapidos.map(function (n) { return '<span data-n="' + n + '"' + (n === S.de ? ' class="on"' : '') + '>' + n + '</span>'; }).join('') + '</div>' +
+      '<div class="pasos"><button class="btn gris grande" id="dMenos">−</button><input id="dNum" type="number" inputmode="numeric" min="1" value="' + (S.de > 1 ? S.de : '') + '" placeholder="?"><button class="btn azul grande" id="dMas">+</button></div>' +
+      '<div class="fila2"><button class="btn gris" id="dCancel">Cancelar</button><button class="btn verde" id="dOk">Contar de a este número</button></div></div>';
+    $('editor').style.display = 'block';
+    var num = $('dNum');
+    var marcar = function () { Array.prototype.forEach.call(document.querySelectorAll('.rapidos span'), function (b) { b.classList.toggle('on', b.getAttribute('data-n') === String(num.value)); }); };
+    Array.prototype.forEach.call(document.querySelectorAll('.rapidos span'), function (b) { b.onclick = function () { num.value = b.getAttribute('data-n'); marcar(); }; });
+    num.oninput = marcar;
+    $('dMenos').onclick = function () { num.value = Math.max(1, (parseInt(num.value, 10) || 1) - 1); marcar(); };
+    $('dMas').onclick = function () { num.value = (parseInt(num.value, 10) || 0) + 1; marcar(); };
+    $('dCancel').onclick = function () { $('editor').style.display = 'none'; $('editor').innerHTML = ''; };
+    $('dOk').onclick = function () {
+      var n = parseInt(num.value, 10);
+      if (!(n >= 1)) return aviso('Escribe cuántas unidades.', 'mal');
+      $('editor').style.display = 'none'; $('editor').innerHTML = '';
+      ponerDe(Math.min(n, 1000));
+      aviso('Cada lectura suma ' + Math.min(n, 1000) + '.');
+    };
+  }
   // "Es este": el código no está en la factura; se elige el producto en la lista y se recuerda para este proveedor
   function empezarElegir(txt) {
     S.elegir = txt;
@@ -526,8 +550,7 @@
       b.onclick = function () {
         var v = b.getAttribute('data-d');
         if (v !== 'otro') return ponerDe(v);
-        var n = prompt('¿Cuántas unidades suma cada lectura? (lo que trae la caja o bolsa)', S.de > 1 ? S.de : '');
-        if (n !== null) ponerDe(n);
+        pedirDe();
       };
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { S.filtro = t.getAttribute('data-f'); pintarItems(); }; });
