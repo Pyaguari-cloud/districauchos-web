@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-09 noche (FACTURAS EN PAPEL: parte 1 por clave en POS pruebas @73/Gestor @64; parte 2 FOTO en POS pruebas @77 = `pos-63` con Gemini 3.8-flash (pensar bajo) ya funcionando; PUBLICADO: Gestor real v52 (= gestor-real-54); POS real `out/pos-real-390` (sobre la v389 del cliente) en HEAD, falta que el cliente cree la versión 390 y verificarla; claves de Gemini puestas en los 4 proyectos; unión de bodega sigue a medias)
+Última actualización: 2026-12-11 (POS real HEAD = `out/pos-real-398` = cupo sin doble conteo + marca según proveedor, verificado; implementación activa sigue @394: el cliente debe crear la v395; Gestor real v55 = `gestor-real-57`; POS pruebas @89 = `pos-75`, Gestor pruebas @72 = `gestor-pruebas-66`. Historial anterior en §6 y §7)
 
 ---
 
@@ -114,6 +114,103 @@ Probar con el simulador:
 `SITE_URL=http://localhost:3000 PAYMENTS_MODE=fake docker compose --profile web up -d --build api web`
 
 ## 6. Dónde nos quedamos (2026-11-25)
+
+**2026-12-10 — Cupo de compras (pedido del cliente, confirmado 10/12) — POS pruebas @80 = `pos-66` (= pos-65 + `cupo-1012.js`),
+Gestor pruebas @68 = `gestor-pruebas-62` (= 61 + `fix30-cupo.js`); candidatos `out/pos-real-391` y `out/gestor-real-55`.** Cálculo común en
+`cupo-comun.js` (`cupoMovimientosExtra_(idBd)`, solo lee la BD del Gestor); tests `test-cupo-1012.js [POS] [Gestor]` (8).
+- Antes: cupo = 45 % de ventas del mes anterior − BD_Facturas del mes (solo lo REGISTRADO en el Gestor); devoluciones no restaban en ningún lado.
+- Ahora (mes de la factura = emisión): + BD_Facturas_XML tipo FACTURA sin ID_Registro, no OCULTA y no digitada a mano (secuencial + proveedor o total);
+  − BD_Devoluciones_Proveedor en POR CONFIRMAR o DEVUELTA (Total con IVA; mes por ID_Factura → BD_Facturas, o por la recepción
+  ID_Devolucion → ID_XML, o Fecha_Registro); − Credito_Faltante de BD_Recepcion_Facturas (se crea al ✅ Terminar; exacto con IVA).
+  Notas de crédito del correo NO (van a BD_Ajustes como crédito). Decisiones del cliente: mes de la factura, por confirmar resta, igual en el Gestor.
+- POS: `obtenerPresupuestoComprasPOS` devuelve `extra` {correo, devoluciones, faltantes, pendientes} y el modal muestra "El gasto del mes ya incluye…".
+  Gestor: `construirMapaCuposUnificados45` recibe facturas + extras y `cupoUnificado45.extrasCupo`; `calcularEstadoCupo45PorMes` (pantalla) los suma
+  y "🛒 Compras" dice "incluye 📬 … · 🔙 … · 📦 …". Pagos, deuda y cheques NO cambian.
+- Publicar TODO junto (pedido del usuario): POS 391 (llegadas + etiquetas + cupo) y Gestor 55, cuando el cliente apruebe en pruebas.
+
+**2026-12-10 noche — reclamo 2: "Ecuamangueras y otras no se reflejan en diciembre"** (datos reales leídos 17:53): FALSO para Ecuamangueras: $9,099.43 + $74.71 registradas DICIEMBRE y cuentan; diciembre = 13 registradas $14,478.30 + correo llegadas $1,107.03 (Jaroma 647996, Ecua 9114 y 9174) − devoluciones $111.80 − faltante $1.50 = $15,472.03 contra cupo $11,415.11. Pendiente: pedir captura de qué pantalla ven. BUG encontrado: Autoradiador se digita en el Gestor con el número de su papel (0010215079) y no el del SRI (008-101-000168560) → al revisarla la bodega se iba a contar 2 veces. Corregido en cupo-comun.js: si el número no coincide, misma = mismo proveedor (sin signos) + mismo total + fechas ≤ 20 días, uno a uno. Tests cupo 11. Pruebas: POS @88 `pos-74`, Gestor @72 `gestor-pruebas-66` (verificados). PUBLICADO: Gestor real **v55** = `out/gestor-real-57` (verificada; volver atrás -V 54). POS: `out/pos-real-397` (= v391 + 4 parches) SUBIDO al HEAD y verificado; falta la versión del cliente (será 395) y verificarla.
+
+**2026-12-11 — marca según el proveedor** (pedido del cliente con captura `out/cliente/1112_punto1.jpeg`: hoy escriben la marca a mano al inicio de cada descripción). Revisado 11/12: el cliente aún NO creó la v395 (HEAD = pos-real-397 sin cambios). Parche `marcas-1112.js` (va después de etiquetas-inicio-1012): etiqueta 🏭 MARCA al lado de "Clase X" en el buscador y búsqueda por marca ("banda dayco"); marcas desde la columna H PROVEEDOR de 'Codigos Existentes' (leída al momento) + 'Codigos por proveedor' (si se compró a 2 proveedores salen las 2); tabla en hoja nueva del POS "Marcas por proveedor" (parte del nombre → marca; se crea sola con DAVIL→DONGIL, REMICA→DAYCO, ECUAMANGUERA→INR; el cliente puede agregar filas). Con datos reales: 2.330 productos con marca (INR 1.580, DONGIL 483, DAYCO 240); 863 descripciones ya traen la marca escrita. POS pruebas **@89** = `pos-75` (verificado). SUBIDO al HEAD del POS real junto con la corrección del cupo: `out/pos-real-398` = pos-real-397 + marcas-1112 (verificado igual; implementación activa sigue @394). Falta: la versión del cliente (será 395, trae cupo + marca) y verificarla contra pos-real-398.
+
+**2026-12-10 noche — etiquetas en el ORDEN DE LA FACTURA** (pedido del cliente): rcEtqOrdenFactura() en etiquetas-inicio-1012.js ordena las 3 listas (toda la factura, nuevos y Etiquetas Districauchos) como se ve la factura en pantalla (rcItemsEnOrden: XML o por código según el proveedor); lo que no está en la factura va al final. Tests 16. POS pruebas @87 = `pos-73`; `out/pos-real-396` (= 395 + orden; Código.js igual) cliente creó la **v394** = pos-real-396, VERIFICADA.
+
+**2026-12-10 noche — etiquetas de los productos NUEVOS** (cliente: "plantilla con todos los nuevos, abajo las coincidencias, y imprimir las etiquetas de todos los nuevos"): la plantilla YA existía (📋 Productos sin inventario: coincidencias + Es este + crear marcados). Se agregó en etiquetas-inicio-1012.js: al crear ahí, arriba sale "🏷️ Imprimir sus etiquetas" solo con los recién creados (cantidad de la factura). Tests 13. POS pruebas @86 = `pos-72`; `out/pos-real-395` = 393 + etiquetas-inicio completo, SUBIDO al HEAD del POS real y verificado (reemplaza a 394). El cliente creó la **v393** = `out/pos-real-395`, VERIFICADA (10/12 noche). POS y Gestor (v54) ya cuentan el cupo igual (opción B).
+
+**2026-12-10 noche — 2 pedidos de etiquetas** (`etiquetas-inicio-1012.js`, va después de ocultar-1012; tests `test-etiquetas-inicio-1012.js` 9):
+1) botón "🏷️ Etiquetas de toda la factura (antes de revisar)" en la factura abierta sin terminar: todos los productos que ya están en el
+inventario con la cantidad de la factura (junta líneas repetidas, omite "no es producto", avisa los que faltan en el inventario y los sin precio);
+2) etiqueta 38x25 con descripción larga (C6093 = 8808988918933 BANDA 17370 DONGIL…): antes se cortaba la primera línea; ahora queda arriba y
+termina en "…". POS pruebas @85 = `pos-71`, verificado. `out/pos-real-394` = pos-real-393 + este parche, SUBIDO al HEAD del POS real y verificado (reemplaza al 393, que el cliente nunca versionó). Falta que el cliente cree la versión (será la 393 en número) y verificarla contra pos-real-394.
+OJO: al 10/12 el cliente todavía NO creó la versión 393 (activa sigue 392; HEAD tiene la 393).
+
+**2026-12-10 noche — SUBIDO al HEAD del POS real `out/pos-real-393`** (HEAD antes = 392 sin cambios del cliente; verificado). Falta que el cliente cree la versión (será 393) y verificarla. Gestor real **v54** = `out/gestor-real-56` (opción B + campo "📦 Llegó la mercadería") PUBLICADO y verificado (volver atrás: deploy -V 53).
+
+**2026-12-10 noche — "🙈 No es mercadería" también desde el POS** (pedido del usuario: cuando la persona del Gestor tiene días libres, el
+del POS lo hace). `ocultar-1012.js` (va después de cupo-1012): en la lista de 📬 Recepción cada factura del correo/papel que la bodega no
+empezó y no está registrada tiene 🙈 → "Ocultar solo esta" / "Ocultar esta y las siguientes de esta empresa"; botón "🙈 Ocultas" para volver
+a mostrar (también la empresa). Escribe en las MISMAS hojas que el Gestor: BD_Facturas_XML estado "OCULTA (no es mercadería)" + nota con el
+cajero; clave a BD_Correo_XML_Omitidos (sale de la bandeja del Gestor); RUC a BD_Correo_XML_Empresas_Omitidas (las nuevas no entran).
+No deja si la bodega ya empezó o si ya está en el Gestor; pide nombre de cajero. Además: chip "¿servicio?" si todos los productos parecen
+servicios, y "📭 Cuenta en el cupo desde que la empiecen a revisar" en las del correo (no en papel/foto). Tests `test-ocultar-1012.js` (7).
+POS pruebas @84 = `pos-70` (= pos-63 + pedidos-1012 + cupo-1012 + ocultar-1012), verificado. Candidato real `out/pos-real-393` = v391 del
+cliente + los 3 parches (el Gestor no cambia: `out/gestor-real-56`). `test-facturas-por-mes.js` fallaba por la PRUEBA, no por el código: desde la v389 del cliente recepItemsDeFila_ llama a recepItemsDeFilaSinLimpiar_ y la prueba no la cargaba; corregida, pasa en 392, 393 y pos-70.
+
+**2026-12-10 noche — OPCIÓN B del cliente: cupo y plazo de crédito desde que LLEGA LA MERCADERÍA.** Respuesta del cliente: "cuenta en la
+fecha que llega la mercadería… a veces la mandan por correo antes, pero se empieza a contar tanto el tiempo de crédito como en el cupo apenas
+llegue". Llegada = primer día en que la bodega revisó la factura en el POS (BD_Recepcion_Facturas col I); papel/foto = día en que se ingresó
+(BD_Facturas_XML N, con O = PAPEL/FOTO). Del correo sin revisar = **POR_LLEGAR**: se muestra aparte ("📭 por llegar") y NO cuenta.
+Gestor: campo nuevo **"📦 Llegó la mercadería"** en el formulario; al pasar del correo/papel/foto se llena solo (`xmlLlegadaMercaderia`), el
+vencimiento = llegada + plazo (proveedor o XML) y el mes/año guardados = los de la llegada; si la bodega no la revisó, avisa y queda vacío
+(como antes: emisión). Pruebas: POS @83 = `pos-69`, Gestor @71 = `gestor-pruebas-65` (verificados); tests `test-cupo-1012.js` (10) y
+`test-fix30-form.js` (6). Candidatos SIN subir: `out/pos-real-393` (v391 del cliente + pedidos-1012 + cupo-1012) y `out/gestor-real-56`.
+Real de hoy con la regla B: gastado dic $15.472,03 (antes $16.444,69); Autoradiador $972,66 queda "por llegar". ACONTPLUS y PARRA CORREA
+(servicios, POR REVISAR desde nov) también salen "por llegar": conviene ocultarlas en el Gestor (🙈). Riesgo avisado: si la bodega tarda en
+revisar, el cupo y el plazo se atrasan con ella.
+
+**2026-12-10 noche — Reclamo del cliente "la Ecuamanguera de 9000 es de diciembre".** Revisado en solo lectura (cuenta de servicio, scope readonly):
+FAC-1796143345124 Ecuamanguera 005-002-000008896, $9.099,43, emitida 30/11, registrada en BD_Facturas como **DICIEMBRE**, así que SÍ cuenta en el
+cupo de diciembre. Cupo dic = 45 % × nov $25.366,91 = $11.415,11; gastado $16.444,69 (registradas $14.478,30 + correo sin registrar $2.079,69
+− devoluciones $111,80 − faltantes $1,50) → **excedido $5.029,58**. Regla aclarada por el cliente: "todas las facturas que ENTRAN en un mes" →
+`cupo-comun.js` ahora usa el mes en que llegó el correo (Nota "Llegó por correo el …") o el día en que se ingresó (papel/foto), no la emisión.
+En pruebas: POS @82 = `pos-68`, Gestor @70 = `gestor-pruebas-64`; candidatos `out/pos-real-393` (v391 + parches = 392 + esta regla) y
+`out/gestor-real-56`, SIN subir (esperan "publica"). Con los datos de hoy no cambia ningún número.
+
+**2026-12-10 noche — PUBLICADO (con "publica" del usuario).** Gestor real **v53** = `out/gestor-real-55` (54 + fix30), verificado con pull.
+POS real: el cliente había creado una **v391 propia** (fiados/trazabilidad, solo ventas.html; respaldo `out/respaldos-pos-real/v391`), así que se
+rearmó `out/pos-real-392` = v391 + pedidos-1012 + cupo-1012 y se subió a HEAD (verificado). El cliente creó la **v392** y se verificó igual
+a `out/pos-real-392` (los 4 archivos). Al crearla, el cupo del POS y del Gestor ya calcula igual.
+
+**2026-12-10 tarde — Refinado (pedido del usuario: pantallas lentas, valores que no se actualizan, correos que no son factura).**
+Cambios dentro de los mismos parches (aún no publicados en real): POS @81, Gestor @69; candidatos rearmados `pos-real-391` y `gestor-real-55`.
+- Llegadas: al ✔ la tarjeta se cierra al instante y se sigue escaneando; lo confirmado se guarda en cola (fila amarilla "⏳ guardando",
+  varios en un solo envío; si el grupo falla, se reintenta de uno en uno y solo el que falla vuelve a quedar editable).
+- Cupo POS: ventas del mes anterior en caché 30 min (antes cada carga cambiaba Totales!B2 y esperaba 2 recálculos); se refresca solo
+  al abrir el detalle, al cerrar Recepción o Devoluciones, al volver a la pestaña (>5 min) y cada 10 min; aviso si falla lo del correo.
+- Cupo común: fechas que la hoja convirtió en fecha se leen en la zona de la hoja (el día 1 podía caer en el mes anterior).
+- Correo: retenciones, guías y NOTAS DE CRÉDITO no entran (se cuentan como "no es factura"; la NC se registra a mano con Subir XML).
+  Facturas de servicios (luz, internet, Datafast) SÍ entran y cuentan en el cupo hasta marcarlas 🙈 en el Gestor; ocultar la empresa
+  evita las siguientes. El modal del cupo lo explica.
+
+**2026-12-10 — Pedidos del cliente (`out/cliente/requisitos 2026-12-10.txt`, `1012_punto1/2/2A/2B.jpeg`) + etiquetas — POS pruebas @78 = `pos-64`
+(= pos-63 + `pedidos-1012.js`); candidato real `out/pos-real-391` (= v390 + pedidos-1012).** Tests `test-pedidos-1012.js <carpeta> <jsdom>`
+(9 servidor + 11 pantalla con jsdom instalado en el scratchpad `domlib`).
+- 1) Llegadas: se confirma SIN ubicación (antes la pedían la pantalla y `trasConfirmar`). Lo confirmado sin ubicación sale en
+  "📍 Ubicaciones pendientes (N)" (`trasUbicPendientes`, 120 días, solo si el inventario del local sigue sin ubicación) →
+  `trasGuardarUbicaciones` (col G del inventario + Consolidado + columna Ubicacion del historial).
+- 2) Cada ✔ hacía `trasVerPendientes()` (leer todo y redibujar). Ahora solo esa fila se pone verde; la orden completa muestra
+  "✅ Completa"; contador "Revisados N de M"; `posRefrescarInventario` una vez, 6 s después del último ✔; ↻ Actualizar a mano.
+- 2A/2B) Barra de escanear como en la recepción (código, alternos J/L/M de "Codigos existentes" que ahora trae
+  `trasPendientes`, sin signos, o descripción) → tarjeta con "¿Cuántas llegaron?" (Enter) "¿Cuántas había antes?" (Enter =
+  confirmar) y ubicación opcional. **Opción A elegida por el cliente:** dos cantidades. Lo que llegó distinto de lo enviado
+  ajusta solo con motivo LLEGÓ INCOMPLETO / LLEGÓ DE MÁS y nota "Envío: mandaron X, llegaron Y"; solo el descuadre de lo que
+  ya había pide motivo. La pantalla vieja (solo `fisico`) sigue aceptada por el servidor.
+- **@79 = `pos-65` (= pos-63 + pedidos-1012 nuevo):** etiqueta 38 × 25 con **logo completo arriba** (opción B, elegida 10/12; la del cliente, logo entre código y precio, dejaba solo el carrito y cortaba los códigos largos: `out/capturas/1012-etiquetas-38x25-opciones.png`). `RC_ETQ3825_LOGO` = 'ARRIBA' | 'MEDIO' | 'SIN'. El ajuste en la ventana mide el código (ancho) y la descripción (hasta 3 líneas, mín. 6 pt). Barras de 6,4 mm de alto. Vista previa: scratchpad `vista-etq.js` + Chrome headless (sin `zoom` de CSS: altera las medidas).
+- 3) Etiquetas (pedido por WhatsApp, no en el txt): el rollo es **38 × 25 mm (P1604I)** y la "pequeña" era 50 × 40 → la
+  impresora la achicaba. Nuevo tamaño 38 × 25 (por defecto, se recuerda en localStorage `dcEtqTam`): sin logo, código corto
+  y precio en clave arriba (hasta 15 pt), descripción 2 líneas, barras con módulo exacto 0,375/0,25 mm (3/2 puntos a 203 ppp).
+  Al imprimir: papel 38 × 25, márgenes Ninguno, escala 100 %. Falta: foto de una etiqueta impresa para ajustar.
+- Pendiente propuesto (sin respuesta): "Subir XML" en Factura en papel + aviso cuando la clave tiene más de ~50 días.
+- Armar el POS de pruebas desde el real ya NO funciona con `armar-pos-pruebas.js` (el cliente cambió fbRequest en la v389).
 
 **2026-12-08 — Pedidos del cliente (`out/cliente/requisitos 2026-12-08.txt`, `812_punto1-7.jpeg`).** POS real **v384** creada por
 Chris: bajada y comparada, igual a `out/pos-real-384`. Los 7 puntos y su causa:
@@ -1029,6 +1126,14 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 - Subido el 2026-11-19. El `git push` lo hace el usuario con `! git push`.
 
 ## 7. Pendientes
+
+**Para el 12/12 (primero)**
+- [ ] Verificar que el cliente creó la **v395 del POS real**: `clasp -u districauchos7 deployments` (desde una carpeta con
+  `.clasp.json.NO-PUSH` copiado) debe mostrar @395, y `pull --versionNumber 395` debe ser igual a `out/pos-real-398` (4
+  archivos, sin ``). Si sigue en @394, recordarle el paso "Nueva versión". Trae: cupo sin doble conteo (Autoradiador) +
+  marca según proveedor (DONGIL/DAYCO/INR, hoja "Marcas por proveedor", `marcas-1112.js`).
+- [ ] Después: preguntar si la marca se ve bien en los locales; que oculten ACONTPLUS y PARRA CORREA (🙈); que la bodega
+  revise la de Autoradiador; que usen Duplicados.
 
 **Del cliente**
 - [ ] **Correos de las cuentas de los vendedores** para `PLATE_STAFF_EMAILS` en el `.env` del servidor (150 consultas de
