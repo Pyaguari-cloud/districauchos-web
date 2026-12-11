@@ -49,3 +49,7 @@ input[type=text], input[type=search], input[type=number] { width: 100%; font-siz
 .rmas { font-size: 22px; font-weight: 900; text-align: center; color: #c2410c; }
 .elegir-bar { background: #e0f2fe; border: 2px solid #0284c7; position: sticky; top: 54px; z-index: 4; }
 #items.eligiendo .item { outline: 2px dashed #0284c7; }
+.rapidos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rapidos span { padding: 10px 14px; border-radius: 9px; background: #e2e8f0; font-weight: bold; font-size: 17px; cursor: pointer; }
+.rapidos span.on { background: #0e7490; color: #fff; }
+.paq { margin-top: 6px; font-size: 15px; } .paq a { color: #0369a1; font-weight: bold; }

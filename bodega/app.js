@@ -304,13 +304,43 @@
     var txt = S.elegir, x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0];
     terminarElegir();
     if (!x || !txt) return;
+    pedirUnidades(x, txt, 1, true, function (n) {
+      recordar(x, txt, n);
+      contarUno(x, txt);
+      window.scrollTo(0, 0);
+    });
+  }
+  // Guarda (en el celular y en el POS) que el código escaneado es este producto y cuántas unidades suma cada lectura
+  function recordar(x, txt, n) {
     S.fac.aprendidos = (S.fac.aprendidos || []).filter(function (a) { return norm(a.escaneado) !== norm(txt); })
-      .concat([{ escaneado: txt, codigoFactura: x.codigo, codigoInventario: x.inv ? x.inv.codigo : '', unidades: 1 }]);
-    contarUno(x);
-    window.scrollTo(0, 0);
-    api({ accion: 'aprender', id: S.fac.factura.id, escaneado: txt, linea: x.linea })
-      .then(function (r) { if (S.fac) S.fac.aprendidos = r.aprendidos; aviso('Aprendido: ' + esc(txt) + ' = ' + esc(codigoMostrar(x))); })
+      .concat([{ escaneado: txt, codigoFactura: x.codigo, codigoInventario: x.inv ? x.inv.codigo : '', unidades: n }]);
+    api({ accion: 'aprender', id: S.fac.factura.id, escaneado: txt, linea: x.linea, unidades: n })
+      .then(function (r) { if (S.fac) S.fac.aprendidos = r.aprendidos; aviso('Aprendido: ' + esc(txt) + ' = ' + esc(codigoMostrar(x)) + (n > 1 ? ' (paquete de ' + n + ')' : '')); })
       .catch(function (e) { aviso('Se contó, pero no se pudo recordar el código: ' + esc(e.message), 'mal'); });
+  }
+  // ¿Cuántas unidades suma cada lectura de este código? (1 = una unidad; paquete de 12 = 12)
+  function pedirUnidades(x, txt, actual, nuevo, listo) {
+    var rapidos = [1, 6, 10, 12, 20, 24, 50];
+    $('editor').innerHTML = '<div class="ecaja"><div class="fdet">Código escaneado</div><div class="rgrande" style="font-size:24px">' + esc(txt) + '</div>' +
+      '<div class="fdet" style="margin-top:6px">es el producto</div><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+      '<h2 style="margin-top:14px">¿Este código es de una unidad o de un paquete?</h2>' +
+      '<div class="fdet">Si es el código del paquete o la bolsa, pon cuántas unidades trae. Cada vez que lo escaneen sumará esa cantidad.</div>' +
+      '<div class="rapidos">' + rapidos.map(function (n) { return '<span data-n="' + n + '"' + (n === actual ? ' class="on"' : '') + '>' + (n === 1 ? '1 (unidad)' : n) + '</span>'; }).join('') + '</div>' +
+      '<div class="pasos"><button class="btn gris grande" id="uMenos">−</button><input id="uNum" type="number" inputmode="numeric" min="1" value="' + actual + '"><button class="btn azul grande" id="uMas">+</button></div>' +
+      '<div class="fila2"><button class="btn gris" id="uCancel">Cancelar</button><button class="btn verde" id="uOk">' + (nuevo ? 'Guardar y contar' : 'Guardar') + '</button></div></div>';
+    $('editor').style.display = 'block';
+    var num = $('uNum');
+    var marcar = function () { Array.prototype.forEach.call(document.querySelectorAll('.rapidos span'), function (b) { b.classList.toggle('on', b.getAttribute('data-n') === String(num.value)); }); };
+    Array.prototype.forEach.call(document.querySelectorAll('.rapidos span'), function (b) { b.onclick = function () { num.value = b.getAttribute('data-n'); marcar(); }; });
+    num.oninput = marcar;
+    $('uMenos').onclick = function () { num.value = Math.max(1, (parseInt(num.value, 10) || 1) - 1); marcar(); };
+    $('uMas').onclick = function () { num.value = (parseInt(num.value, 10) || 0) + 1; marcar(); };
+    $('uCancel').onclick = function () { cerrarEditor(); };
+    $('uOk').onclick = function () {
+      var n = Math.max(1, Math.min(parseInt(num.value, 10) || 1, 1000));
+      $('editor').style.display = 'none'; $('editor').innerHTML = '';
+      listo(n);
+    };
   }
   function leido(txt) {
     if (!S.fac || S.fac.factura.terminada) return;
@@ -334,16 +364,27 @@
     $('bEsEste').onclick = function () { empezarElegir(txt); };
     $('bExtra').onclick = function () { sumarExtra(txt); $('resultado').innerHTML = '<div class="res dudoso">Anotado: <b>' + esc(txt) + '</b> (no está en la factura).</div>'; };
   }
-  function contarUno(x, cod) {
+  function contarUno(x, cod, soloPintar) {
     var ap = cod ? aprendido(cod) : null, cuanto = ap && ap.unidades > 1 ? ap.unidades : S.de;
+    if (soloPintar) { pintarFactura(); aviso('Paquete actualizado.'); var r0 = $('resultado').querySelector('.rgrande'); if (r0) r0.textContent = contado(x.linea) + ' de ' + x.cantidad; return; }
     sumar(x.linea, cuanto);
     pito(true);
     var c = contado(x.linea), e = c === x.cantidad ? 'ok' : c < x.cantidad ? 'faltan' : 'demas';
     $('resultado').innerHTML = '<div class="res ' + e + '">' + (cuanto > 1 ? '<div class="rmas">+' + cuanto + '</div>' : '') + '<div class="rgrande">' + c + ' de ' + x.cantidad + '</div>' +
       '<div><b>' + esc(codigoMostrar(x)) + '</b> · ' + esc(x.descripcion) + '</div>' +
       '<div>' + (e === 'ok' ? '✔ Completo' : e === 'faltan' ? 'Faltan ' + (x.cantidad - c) : '⚠ Llegaron de más (' + (c - x.cantidad) + ')') + '</div>' +
+      (ap ? '<div class="paq">' + (ap.unidades > 1 ? '📦 Paquete de <b>' + ap.unidades + '</b> unidades' : 'Este código cuenta 1 unidad') + ' <a href="#" id="bPaq">cambiar</a></div>' : '') +
       '<div class="fila2"><button class="btn gris" id="bMenos">−' + cuanto + ' (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div></div>';
     $('bMenos').onclick = function () { sumar(x.linea, -cuanto); contarUnoRefrescar(x); this.disabled = true; };
+    if (ap) $('bPaq').onclick = function (ev) {
+      ev.preventDefault();
+      pedirUnidades(x, cod, ap.unidades, false, function (n) {
+        // La lectura que se acaba de hacer se corrige con el nuevo tamaño del paquete
+        if (n !== cuanto) sumar(x.linea, n - cuanto);
+        recordar(x, cod, n);
+        contarUno(x, null, true);
+      });
+    };
     $('bCant').onclick = function () { editar(x.linea); };
     pintarFactura();
   }
