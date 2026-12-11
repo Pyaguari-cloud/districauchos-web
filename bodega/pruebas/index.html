@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
-<link rel="stylesheet" href="/bodega/app.css?v=3">
+<link rel="stylesheet" href="/bodega/app.css?v=4">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 </head><body>
@@ -30,6 +30,7 @@
 <div id="vFactura" style="display:none">
   <div class="caja"><div id="facCab"></div>
     <div class="fila2"><button class="btn gris" id="bVolver">← Facturas</button><button class="btn gris" id="bActualizar">Actualizar</button></div>
+    <button class="btn naranja" id="bNuevos" style="display:none"></button>
   </div>
   <div class="caja" id="zonaCamara">
     <div id="deSel" class="de">Contando de a: <span data-d="1" class="on">1</span><span data-d="6">6</span><span data-d="12">12</span><span data-d="otro">Otro</span></div>
@@ -48,7 +49,14 @@
   <div class="guardado ok" id="guardado">✔ Todo guardado</div>
 </div>
 
+<div id="vNuevos" style="display:none">
+  <div class="caja"><div id="nuevosCab"></div>
+    <div class="fdet" style="margin-top:6px">Primero mira si ya existe (coincidencias). Si no, créalo: el precio sugerido se puede cambiar.</div>
+    <button class="btn gris" id="bNuevosVolver">← Volver a la factura</button></div>
+  <div id="nuevosLista"></div>
+</div>
+
 <div id="editor"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/app.js?v=3"></script>
+<script src="/bodega/app.js?v=4"></script>
 </body></html>

@@ -53,3 +53,9 @@ input[type=text], input[type=search], input[type=number] { width: 100%; font-siz
 .rapidos span { padding: 10px 14px; border-radius: 9px; background: #e2e8f0; font-weight: bold; font-size: 17px; cursor: pointer; }
 .rapidos span.on { background: #0e7490; color: #fff; }
 .paq { margin-top: 6px; font-size: 15px; } .paq a { color: #0369a1; font-weight: bold; }
+.nuevo .idesc.grande { font-size: 18px; color: #111; font-weight: bold; margin-top: 2px; }
+.nuevo.hecho { background: #f0fdf4; border: 2px solid #16a34a; }
+.cand { border: 2px solid #cbd5e1; border-radius: 10px; padding: 10px; margin-top: 8px; background: #f8fafc; }
+.cand.otro { opacity: .7; } .cand .btn { padding: 11px; font-size: 16px; }
+textarea { width: 100%; font-size: 19px; padding: 10px; border: 2px solid #94a3b8; border-radius: 10px; font-family: inherit; text-transform: uppercase; }
+input.precio { font-size: 32px; font-weight: 900; text-align: center; color: #166534; border-color: #16a34a; }
