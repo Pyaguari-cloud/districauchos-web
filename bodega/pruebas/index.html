@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
-<link rel="stylesheet" href="/bodega/app.css?v=1">
+<link rel="stylesheet" href="/bodega/app.css?v=2">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 </head><body>
@@ -32,11 +32,14 @@
     <div class="fila2"><button class="btn gris" id="bVolver">← Facturas</button><button class="btn gris" id="bActualizar">Actualizar</button></div>
   </div>
   <div class="caja" id="zonaCamara">
+    <div id="deSel" class="de">Contando de a: <span data-d="1" class="on">1</span><span data-d="6">6</span><span data-d="12">12</span><span data-d="otro">Otro</span></div>
+    <div id="deTxt" class="fdet"></div>
     <button class="btn azul" id="bCam">Abrir cámara para escanear</button>
     <div id="lector"></div>
     <div class="fila2" style="margin-top:8px"><input id="codManual" type="text" autocomplete="off" placeholder="O ESCRIBE EL CÓDIGO" style="flex:2; margin:0"><button class="btn verde" id="bEscribir" style="flex:1; margin:0">Contar</button></div>
     <div id="resultado"></div>
   </div>
+  <div id="elegirBar" style="display:none"></div>
   <div id="extras"></div>
   <div class="tabs"><div class="tab on" data-f="faltan">Faltan</div><div class="tab" data-f="todos">Todos</div><div class="tab" data-f="listos">Completos</div></div>
   <div style="margin:8px 10px 0"><input id="buscarItem" type="search" placeholder="Buscar en la factura"></div>
@@ -47,5 +50,5 @@
 
 <div id="editor"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/app.js?v=1"></script>
+<script src="/bodega/app.js?v=2"></script>
 </body></html>

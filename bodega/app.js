@@ -9,7 +9,8 @@
   var S = {
     token: LS.getItem('bod_token') || '', nombre: LS.getItem('bod_nombre') || '',
     vista: '', facturas: [], fac: null, filtro: 'faltan', q: '', lector: null, lectorCred: null,
-    ultimo: { txt: '', t: 0 }, enviando: false, pendiente: null, timer: null, avisoT: null
+    ultimo: { txt: '', t: 0 }, enviando: false, pendiente: null, timer: null, avisoT: null,
+    de: 1, elegir: null
   };
 
   // ---------- utilidades ----------
@@ -128,6 +129,7 @@
   function guardarCola(id, c) { if (Object.keys(c).length) LS.setItem(colaKey(id), JSON.stringify(c)); else LS.removeItem(colaKey(id)); }
   function abrirFactura(id) {
     mostrar('vFactura');
+    S.elegir = null; ponerDe(1);
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?f=' + encodeURIComponent(id));
     $('facCab').innerHTML = '<div class="gris">Abriendo la factura…</div>';
     $('items').innerHTML = ''; $('resultado').innerHTML = '';
@@ -182,7 +184,8 @@
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…)</div>' : '') + '</div>' +
         '<div class="icant"><div class="inum">' + c + '</div><div class="ide">de ' + x.cantidad + '</div></div></div>';
     }).join('') : '<div class="gris" style="padding:14px;">' + (S.filtro === 'faltan' ? 'No falta nada por contar. Revisa la pestaña "Todos".' : 'Nada con esa búsqueda.') + '</div>';
-    Array.prototype.forEach.call(document.querySelectorAll('.item'), function (d) { d.onclick = function () { editar(d.getAttribute('data-l')); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.item'), function (d) { d.onclick = function () { if (S.elegir) elegido(d.getAttribute('data-l')); else editar(d.getAttribute('data-l')); }; });
+    $('items').classList.toggle('eligiendo', !!S.elegir);
   }
   function pintarExtras() {
     var ex = (S.fac.extras || []).filter(function (x) { return x.contado > 0; });
@@ -259,10 +262,55 @@
       return [x.codigo, x.auxiliar, x.inv && x.inv.codigo, x.inv && x.inv.alterno].some(function (c) { return c && norm(c) === n; });
     });
     if (ex.length) return ex;
+    var ap = aprendido(cod);
+    if (ap) {
+      var na = norm(ap.codigoFactura), ni = norm(ap.codigoInventario);
+      var porAp = S.fac.items.filter(function (x) { return (na && norm(x.codigo) === na) || (ni && x.inv && norm(x.inv.codigo) === ni); });
+      if (porAp.length) return porAp;
+    }
     if (n.length < 4) return [];
     return S.fac.items.filter(function (x) {
       return [x.codigo, x.auxiliar, x.inv && x.inv.codigo].some(function (c) { var m = norm(c); return m.length >= 4 && (m.indexOf(n) !== -1 || n.indexOf(m) !== -1); });
     });
+  }
+  function aprendido(cod) {
+    var n = norm(cod);
+    return (S.fac.aprendidos || []).filter(function (a) { return norm(a.escaneado) === n; })[0] || null;
+  }
+  // "Contando de a": cada lectura suma esta cantidad (cajas o bolsas con una sola etiqueta)
+  function ponerDe(n) {
+    S.de = Math.max(1, parseInt(n, 10) || 1);
+    Array.prototype.forEach.call(document.querySelectorAll('#deSel [data-d]'), function (b) {
+      var v = b.getAttribute('data-d');
+      b.classList.toggle('on', v === String(S.de) || (v === 'otro' && ['1', '6', '12'].indexOf(String(S.de)) === -1));
+      if (v === 'otro') b.textContent = ['1', '6', '12'].indexOf(String(S.de)) === -1 ? 'De a ' + S.de : 'Otro';
+    });
+    var z = $('zonaCamara'); if (z) z.classList.toggle('multi', S.de > 1);
+    var t = $('deTxt'); if (t) t.innerHTML = S.de > 1 ? '<b>Cada lectura suma ' + S.de + '.</b> Vuelve a 1 cuando termines con las cajas.' : '';
+  }
+  // "Es este": el código no está en la factura; se elige el producto en la lista y se recuerda para este proveedor
+  function empezarElegir(txt) {
+    S.elegir = txt;
+    S.filtro = 'todos'; S.q = ''; $('buscarItem').value = '';
+    pintarItems();
+    $('elegirBar').innerHTML = '<div class="caja elegir-bar">Toca en la lista el producto que es <b>' + esc(txt) + '</b>. Se va a contar y la próxima vez se reconoce solo.' +
+      '<button class="btn gris" id="bElegirNo">Cancelar</button></div>';
+    $('elegirBar').style.display = 'block';
+    $('bElegirNo').onclick = terminarElegir;
+    $('elegirBar').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  function terminarElegir() { S.elegir = null; $('elegirBar').style.display = 'none'; $('elegirBar').innerHTML = ''; }
+  function elegido(linea) {
+    var txt = S.elegir, x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0];
+    terminarElegir();
+    if (!x || !txt) return;
+    S.fac.aprendidos = (S.fac.aprendidos || []).filter(function (a) { return norm(a.escaneado) !== norm(txt); })
+      .concat([{ escaneado: txt, codigoFactura: x.codigo, codigoInventario: x.inv ? x.inv.codigo : '', unidades: 1 }]);
+    contarUno(x);
+    window.scrollTo(0, 0);
+    api({ accion: 'aprender', id: S.fac.factura.id, escaneado: txt, linea: x.linea })
+      .then(function (r) { if (S.fac) S.fac.aprendidos = r.aprendidos; aviso('Aprendido: ' + esc(txt) + ' = ' + esc(codigoMostrar(x))); })
+      .catch(function (e) { aviso('Se contó, pero no se pudo recordar el código: ' + esc(e.message), 'mal'); });
   }
   function leido(txt) {
     if (!S.fac || S.fac.factura.terminada) return;
@@ -270,29 +318,32 @@
     var ahora = Date.now();
     if (txt === S.ultimo.txt && ahora - S.ultimo.t < 1500) return; // la misma etiqueta sigue frente a la cámara
     S.ultimo = { txt: txt, t: ahora };
+    if (S.elegir) terminarElegir();
     var c = buscar(txt);
-    if (c.length === 1) return contarUno(c[0]);
+    if (c.length === 1) return contarUno(c[0], txt);
     pito(false);
     if (c.length > 1) {
       $('resultado').innerHTML = '<div class="res dudoso"><b>' + esc(txt) + '</b>: hay ' + c.length + ' productos parecidos. Toca el que es:' +
         c.map(function (x) { return '<div class="elegir" data-l="' + x.linea + '"><b>' + esc(codigoMostrar(x)) + '</b> · ' + esc(x.descripcion) + '</div>'; }).join('') + '</div>';
-      Array.prototype.forEach.call(document.querySelectorAll('.elegir'), function (d) { d.onclick = function () { contarUno(S.fac.items.filter(function (x) { return x.linea === d.getAttribute('data-l'); })[0]); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('.elegir'), function (d) { d.onclick = function () { contarUno(S.fac.items.filter(function (x) { return x.linea === d.getAttribute('data-l'); })[0], txt); }; });
       return;
     }
     $('resultado').innerHTML = '<div class="res malo"><div class="rgrande">' + esc(txt) + '</div>No está en esta factura.' +
-      '<div class="fila2"><button class="btn naranja" id="bExtra">Anotar: llegó y no está (+1)</button><button class="btn gris" id="bBuscarLo">Buscar en la lista</button></div></div>';
+      '<button class="btn azul" id="bEsEste">Es un producto de esta factura: elegirlo</button>' +
+      '<button class="btn naranja" id="bExtra">No está en la factura: anotarlo (+1)</button></div>';
+    $('bEsEste').onclick = function () { empezarElegir(txt); };
     $('bExtra').onclick = function () { sumarExtra(txt); $('resultado').innerHTML = '<div class="res dudoso">Anotado: <b>' + esc(txt) + '</b> (no está en la factura).</div>'; };
-    $('bBuscarLo').onclick = function () { S.filtro = 'todos'; $('buscarItem').value = ''; S.q = ''; pintarItems(); $('buscarItem').focus(); };
   }
-  function contarUno(x) {
-    sumar(x.linea, 1);
+  function contarUno(x, cod) {
+    var ap = cod ? aprendido(cod) : null, cuanto = ap && ap.unidades > 1 ? ap.unidades : S.de;
+    sumar(x.linea, cuanto);
     pito(true);
     var c = contado(x.linea), e = c === x.cantidad ? 'ok' : c < x.cantidad ? 'faltan' : 'demas';
-    $('resultado').innerHTML = '<div class="res ' + e + '"><div class="rgrande">' + c + ' de ' + x.cantidad + '</div>' +
+    $('resultado').innerHTML = '<div class="res ' + e + '">' + (cuanto > 1 ? '<div class="rmas">+' + cuanto + '</div>' : '') + '<div class="rgrande">' + c + ' de ' + x.cantidad + '</div>' +
       '<div><b>' + esc(codigoMostrar(x)) + '</b> · ' + esc(x.descripcion) + '</div>' +
       '<div>' + (e === 'ok' ? '✔ Completo' : e === 'faltan' ? 'Faltan ' + (x.cantidad - c) : '⚠ Llegaron de más (' + (c - x.cantidad) + ')') + '</div>' +
-      '<div class="fila2"><button class="btn gris" id="bMenos">−1 (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div></div>';
-    $('bMenos').onclick = function () { sumar(x.linea, -1); contarUnoRefrescar(x); };
+      '<div class="fila2"><button class="btn gris" id="bMenos">−' + cuanto + ' (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div></div>';
+    $('bMenos').onclick = function () { sumar(x.linea, -cuanto); contarUnoRefrescar(x); this.disabled = true; };
     $('bCant').onclick = function () { editar(x.linea); };
     pintarFactura();
   }
@@ -355,6 +406,14 @@
     $('bEscribir').onclick = function () { var v = $('codManual').value; $('codManual').value = ''; S.ultimo = { txt: '', t: 0 }; leido(v); };
     $('codManual').onkeydown = function (e) { if (e.key === 'Enter') $('bEscribir').click(); };
     $('buscarItem').oninput = function () { S.q = this.value; pintarItems(); };
+    Array.prototype.forEach.call(document.querySelectorAll('#deSel [data-d]'), function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute('data-d');
+        if (v !== 'otro') return ponerDe(v);
+        var n = prompt('¿Cuántas unidades suma cada lectura? (lo que trae la caja o bolsa)', S.de > 1 ? S.de : '');
+        if (n !== null) ponerDe(n);
+      };
+    });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { S.filtro = t.getAttribute('data-f'); pintarItems(); }; });
     window.addEventListener('online', enviar);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') enviar(); });
