@@ -24,3 +24,6 @@ web/out/
 
 # Lo genera `next dev` automáticamente
 web/AGENTS.md
+
+# Programa de etiquetas: configuración con la clave
+agente-etiquetas/config.json
