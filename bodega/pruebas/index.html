@@ -10,11 +10,20 @@
 
 <div id="vEntrar" style="display:none">
   <div class="caja"><h2>Entrar</h2>
+    <div id="entrarNombre" style="display:none">
+      <div class="fdet">Escribe tu nombre (solo la primera vez), para saber quién contó.</div>
+      <input id="miNombre" type="text" autocomplete="name" maxlength="40" placeholder="TU NOMBRE">
+      <button class="btn verde" id="bNombre">Entrar</button>
+      <button class="btn gris" id="bConCred">Entrar con credencial</button>
+    </div>
+    <div id="entrarCred">
+    <div class="fdet" id="sinEnlace">Abre el enlace de la bodega que te mandaron por WhatsApp, o entra con tu credencial.</div>
     <div class="fdet">Escanea el código de tu credencial (la misma de la caja) o escríbelo.</div>
     <button class="btn azul" id="bCredCam">Escanear mi credencial</button>
     <div id="lectorCred"></div>
     <input id="cred" type="text" autocomplete="off" placeholder="CREDENCIAL">
     <button class="btn verde" id="bCred">Entrar</button>
+    </div>
     <div id="entrarMsg" style="margin-top:8px"></div>
   </div>
 </div>
@@ -69,5 +78,5 @@
 
 <div id="editor"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/app.js?v=7"></script>
+<script src="/bodega/app.js?v=8"></script>
 </body></html>

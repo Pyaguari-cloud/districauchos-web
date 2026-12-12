@@ -7,7 +7,7 @@
   var LS = window.localStorage;
   var $ = function (id) { return document.getElementById(id); };
   var S = {
-    token: LS.getItem('bod_token') || '', nombre: LS.getItem('bod_nombre') || '',
+    token: LS.getItem('bod_token') || '', nombre: LS.getItem('bod_nombre') || '', llave: LS.getItem('bod_llave') || '', autoIntento: false,
     vista: '', facturas: [], fac: null, filtro: 'faltan', q: '', lector: null, lectorCred: null,
     ultimo: { txt: '', t: 0 }, enviando: false, pendiente: null, timer: null, avisoT: null,
     de: 1, elegir: null
@@ -136,10 +136,29 @@
   }
 
   // ---------- entrar ----------
+  // Sin credencial (pedido del cliente 12/12): el enlace de la bodega trae una llave (?k=); con ella se entra solo con el
+  // nombre, y el celular lo recuerda. Sin llave, se entra con la credencial como antes.
   function vistaEntrar(msg) {
     mostrar('vEntrar');
     $('entrarMsg').innerHTML = msg ? '<span class="mal">' + esc(msg) + '</span>' : '';
     $('cred').value = '';
+    $('entrarNombre').style.display = S.llave ? 'block' : 'none';
+    $('entrarCred').style.display = S.llave ? 'none' : 'block';
+    $('sinEnlace').style.display = S.llave ? 'none' : 'block';
+    if (S.llave && !$('miNombre').value) $('miNombre').value = LS.getItem('bod_minombre') || '';
+  }
+  function entrarConNombre(auto) {
+    var n = String($('miNombre').value || '').trim();
+    if (n.length < 2) { if (!auto) $('entrarMsg').innerHTML = '<span class="mal">Escribe tu nombre.</span>'; return; }
+    $('entrarMsg').innerHTML = 'Entrando…';
+    api({ accion: 'entrar', llave: S.llave, nombre: n }).then(function (r) {
+      S.token = r.token; S.nombre = r.nombre;
+      LS.setItem('bod_token', r.token); LS.setItem('bod_nombre', r.nombre); LS.setItem('bod_minombre', n);
+      inicio();
+    }).catch(function (e) {
+      if (/enlace no sirve/.test(e.message)) { S.llave = ''; LS.removeItem('bod_llave'); vistaEntrar(e.message); return; }
+      $('entrarMsg').innerHTML = '<span class="mal">' + esc(e.message) + '</span>';
+    });
   }
   function entrar(cod) {
     cod = String(cod || '').trim();
@@ -161,6 +180,8 @@
   function salir(msg) {
     cerrarLector(S.lector); S.lector = null;
     S.token = ''; S.nombre = ''; LS.removeItem('bod_token'); LS.removeItem('bod_nombre');
+    // Con el enlace y el nombre guardado, se vuelve a entrar solo (la sesión dura 24 h)
+    if (S.llave && LS.getItem('bod_minombre')) { S.autoIntento = false; return inicio(); }
     vistaEntrar(msg || '');
   }
 
@@ -647,12 +668,19 @@
 
   // ---------- arranque ----------
   function inicio() {
-    if (!S.token) return vistaEntrar();
+    if (!S.token) {
+      vistaEntrar();
+      if (S.llave && LS.getItem('bod_minombre') && !S.autoIntento) { S.autoIntento = true; entrarConNombre(true); }
+      return;
+    }
     var f = parametro('f');
     if (f) abrirFactura(f); else vistaLista();
   }
   function enlazar() {
     $('bCredCam').onclick = credCamara;
+    $('bNombre').onclick = function () { entrarConNombre(false); };
+    $('miNombre').onkeydown = function (e) { if (e.key === 'Enter') entrarConNombre(false); };
+    $('bConCred').onclick = function () { $('entrarNombre').style.display = 'none'; $('entrarCred').style.display = 'block'; };
     $('bCred').onclick = function () { entrar($('cred').value); };
     $('cred').onkeydown = function (e) { if (e.key === 'Enter') entrar($('cred').value); };
     $('buscarFac').oninput = pintarLista;
@@ -682,6 +710,13 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') enviar(); });
   }
   if (!API) { document.body.innerHTML = '<p style="padding:20px">Falta configurar la dirección del sistema.</p>'; return; }
+  // La llave del enlace se guarda en el celular y se quita de la barra de direcciones
+  var llave = parametro('k');
+  if (llave) {
+    S.llave = llave; LS.setItem('bod_llave', llave);
+    var fq = parametro('f');
+    if (history.replaceState) history.replaceState(null, '', location.pathname + (fq ? '?f=' + encodeURIComponent(fq) : ''));
+  }
   enlazar();
   inicio();
 })();
