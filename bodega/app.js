@@ -52,19 +52,83 @@
   function parametro(n) { var m = location.search.match(new RegExp('[?&]' + n + '=([^&]+)')); return m ? decodeURIComponent(m[1]) : ''; }
 
   // ---------- lector de códigos ----------
+  // 12/12: solo los formatos que usan en etiquetas (Codabar y Code 93 daban lecturas falsas)
   function formatos() {
     var F = Html5QrcodeSupportedFormats;
-    return [F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR, F.QR_CODE];
+    return [F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.QR_CODE];
+  }
+  // Visor compacto: la cámara se ve en una franja con el recuadro donde se pone el código (no la cámara entera).
+  // Lectura segura: un código cuenta cuando se lee 2 veces seguidas igual; mientras la MISMA etiqueta siga frente
+  // a la cámara no se vuelve a contar (antes se contaba de nuevo cada 1,5 s si se quedaba quieta). Para contar otra
+  // etiqueta igual, se aparta la cámara un momento (el recuadro vuelve de verde a blanco = listo para la siguiente).
+  function visorDe(div) {
+    var v = div.parentNode;
+    if (v.classList && v.classList.contains('visor')) return v;
+    v = document.createElement('div'); v.className = 'visor';
+    div.parentNode.insertBefore(v, div); v.appendChild(div);
+    var g = document.createElement('div'); g.className = 'guia'; g.innerHTML = '<i></i>'; v.appendChild(g);
+    var c = document.createElement('div'); c.className = 'ctrl'; v.parentNode.insertBefore(c, v.nextSibling);
+    return v;
   }
   function abrirLector(divId, alLeer) {
+    var div = $(divId), visor = visorDe(div), ctrl = visor.nextSibling;
+    visor.style.display = 'block'; visor.classList.remove('vista'); ctrl.innerHTML = '';
     var l = new Html5Qrcode(divId, { formatsToSupport: formatos(), experimentalFeatures: { useBarCodeDetectorIfSupported: true }, useBarCodeDetectorIfSupported: true, verbose: false });
-    var ancho = Math.min(window.innerWidth - 40, 380);
+    var st = { cand: '', n: 0, tCand: 0, acc: '', tAcc: 0 }, verdeT = null;
+    var alLeerSeguro = function (txt) {
+      txt = String(txt || '').trim();
+      if (!txt) return;
+      var ahora = Date.now();
+      if (txt === st.acc && ahora - st.tAcc < 1000) { st.tAcc = ahora; marcar(); return; }   // la misma etiqueta sigue ahí
+      if (txt === st.cand && ahora - st.tCand < 800) st.n++; else { st.cand = txt; st.n = 1; }
+      st.tCand = ahora;
+      if (st.n < 2) return;
+      st.acc = txt; st.tAcc = ahora; st.cand = ''; st.n = 0;
+      marcar();
+      alLeer(txt);
+    };
+    function marcar() {
+      visor.classList.add('vista');
+      clearTimeout(verdeT); verdeT = setTimeout(function () { visor.classList.remove('vista'); }, 1000);
+    }
+    var caja = function (w, h) { var bw = Math.floor(w * 0.9); return { width: bw, height: Math.max(60, Math.min(Math.floor(bw * 0.4), 150)) }; };
     return l.start({ facingMode: 'environment' }, {
-      fps: 15, qrbox: { width: ancho, height: Math.round(ancho * 0.45) },
+      fps: 20, qrbox: caja, disableFlip: true,
       videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }
-    }, alLeer, function () {}).then(function () { return l; });
+    }, alLeerSeguro, function () {}).then(function () { controles(l, visor, ctrl); return l; });
   }
-  function cerrarLector(l) { if (!l) return Promise.resolve(); return l.stop().then(function () { l.clear(); }).catch(function () {}); }
+  // Zoom y linterna (si el celular los tiene). Tocar el visor vuelve a enfocar.
+  function controles(l, visor, ctrl) {
+    var cap = null;
+    try { cap = l.getRunningTrackCameraCapabilities(); } catch (e) {}
+    var h = '';
+    var z = cap && cap.zoomFeature && cap.zoomFeature();
+    if (z && z.isSupported() && z.max() >= 1.5) {
+      var pasos = [1, 1.5, 2, 3].filter(function (x) { return x >= z.min() && x <= z.max(); });
+      var elegido = parseFloat(LS.getItem('bod_zoom') || '1.5');
+      if (pasos.indexOf(elegido) === -1) elegido = pasos[0];
+      h += '<span class="t">Zoom</span>' + pasos.map(function (x) { return '<span data-z="' + x + '"' + (x === elegido ? ' class="on"' : '') + '>' + x + 'x</span>'; }).join('');
+      try { z.apply(elegido); } catch (e) {}
+    }
+    var t = cap && cap.torchFeature && cap.torchFeature();
+    if (t && t.isSupported()) h += '<span data-t="1">🔦 Luz</span>';
+    ctrl.innerHTML = h ? '<div class="de">' + h + '</div>' : '';
+    Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (b) {
+      b.onclick = function () {
+        var v = parseFloat(b.getAttribute('data-z'));
+        try { z.apply(v); LS.setItem('bod_zoom', String(v)); } catch (e) {}
+        Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (o) { o.classList.toggle('on', o === b); });
+      };
+    });
+    var bt = ctrl.querySelector('[data-t]');
+    if (bt) bt.onclick = function () { var on = !bt.classList.contains('on'); try { t.apply(on); bt.classList.toggle('on', on); } catch (e) {} };
+    visor.onclick = function () { try { l.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {} };
+  }
+  function cerrarLector(l) {
+    Array.prototype.forEach.call(document.querySelectorAll('.visor'), function (v) { v.style.display = 'none'; if (v.nextSibling && v.nextSibling.classList) v.nextSibling.innerHTML = ''; });
+    if (!l) return Promise.resolve();
+    return l.stop().then(function () { l.clear(); }).catch(function () {});
+  }
   function errorCamara(e) {
     var m = String((e && (e.name || e.message)) || e);
     if (/NotAllowed|Permission/i.test(m)) return 'El celular no dio permiso para la cámara. Toca el candado de la barra de direcciones y permite la cámara.';
@@ -374,7 +438,7 @@
     if (!S.fac || S.fac.factura.terminada) return;
     txt = String(txt || '').trim();
     var ahora = Date.now();
-    if (txt === S.ultimo.txt && ahora - S.ultimo.t < 1500) return; // la misma etiqueta sigue frente a la cámara
+    if (txt === S.ultimo.txt && ahora - S.ultimo.t < 300) return; // doble disparo (la misma etiqueta quieta la frena el lector)
     S.ultimo = { txt: txt, t: ahora };
     if (S.elegir) terminarElegir();
     var c = buscar(txt);
