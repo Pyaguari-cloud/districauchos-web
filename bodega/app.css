@@ -59,3 +59,10 @@ input[type=text], input[type=search], input[type=number] { width: 100%; font-siz
 .cand.otro { opacity: .7; } .cand .btn { padding: 11px; font-size: 16px; }
 textarea { width: 100%; font-size: 19px; padding: 10px; border: 2px solid #94a3b8; border-radius: 10px; font-family: inherit; text-transform: uppercase; }
 input.precio { font-size: 32px; font-weight: 900; text-align: center; color: #166534; border-color: #16a34a; }
+/* 12/12: imprimir etiquetas */
+.item.etq { cursor: default; } .item.etq input[type=checkbox] { width: 26px; height: 26px; flex: none; }
+.item.etq.apagada { opacity: .5; }
+.etqn { display: flex; align-items: center; gap: 4px; } .etqn .btn { width: 38px; margin: 0; padding: 8px 0; font-size: 20px; }
+.etqn input { width: 62px; text-align: center; font-weight: 900; font-size: 20px; padding: 6px 2px; margin: 0; }
+#etqLocal span { flex: 1; }
+.btn:disabled { opacity: .5; }

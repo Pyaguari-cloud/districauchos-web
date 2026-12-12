@@ -44,7 +44,7 @@
   }
   function mostrar(v) {
     S.vista = v;
-    ['vEntrar', 'vLista', 'vFactura', 'vNuevos'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
+    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
     var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); salir(); };
     window.scrollTo(0, 0);
@@ -157,6 +157,7 @@
     var sinInv = items.filter(function (x) { return !x.inv && !x.noProducto; }).length;
     $('bNuevos').style.display = sinInv && !f.terminada ? 'block' : 'none';
     $('bNuevos').textContent = '🆕 Productos nuevos: no están en el inventario (' + sinInv + ')';
+    $('bEtiquetas').style.display = items.some(function (x) { return x.inv; }) ? 'block' : 'none';
     pintarItems();
     pintarExtras();
   }
@@ -514,6 +515,60 @@
     };
   }
 
+  // ---------- imprimir etiquetas (12/12) ----------
+  // El celular no imprime directo: manda el pedido a la computadora del local elegido, que lo imprime en su impresora.
+  // Cantidad por defecto: lo contado (si ya se contó) o lo de la factura.
+  var LOCALES = [['TABIAZO', 'Matriz Tabiazo'], ['CUSUBAMBA', 'Cusubamba'], ['MALDONADO', 'Maldonado']];
+  function vistaEtiquetas() {
+    cerrarLector(S.lector); S.lector = null; $('bCam').textContent = 'Abrir cámara para escanear'; $('bCam').className = 'btn azul';
+    var por = {}, orden = [], sin = 0;
+    S.fac.items.forEach(function (x) {
+      if (x.noProducto) return;
+      if (!x.inv) { sin++; return; }
+      var k = x.inv.codigo;
+      if (!por[k]) { por[k] = { codigo: k, alterno: x.inv.alterno || '', descripcion: x.inv.descripcion, n: 0, marcada: true }; orden.push(k); }
+      var c = contado(x.linea);
+      por[k].n += c > 0 ? c : x.cantidad;
+    });
+    S.etq = { items: orden.map(function (k) { return por[k]; }), sin: sin, local: LS.getItem('bod_local') || 'TABIAZO' };
+    mostrar('vEtiquetas');
+    $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>';
+    pintarEtiquetas();
+  }
+  function totalEtq() { return S.etq.items.reduce(function (a, x) { return a + (x.marcada ? x.n : 0); }, 0); }
+  function pintarEtiquetas() {
+    var e = S.etq;
+    $('etqLocal').innerHTML = LOCALES.map(function (l) { return '<span data-l="' + l[0] + '"' + (e.local === l[0] ? ' class="on"' : '') + '>' + l[1] + '</span>'; }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#etqLocal span'), function (b) {
+      b.onclick = function () { e.local = b.getAttribute('data-l'); LS.setItem('bod_local', e.local); pintarEtiquetas(); };
+    });
+    $('etqLista').innerHTML = (e.sin ? '<div class="caja aviso-amarillo">' + e.sin + ' producto(s) de la factura todavía no están en el inventario: créalos primero en "Productos nuevos" para poder imprimir su etiqueta.</div>' : '') +
+      e.items.map(function (x, i) {
+        return '<div class="item etq' + (x.marcada ? '' : ' apagada') + '"><input type="checkbox" data-c="' + i + '"' + (x.marcada ? ' checked' : '') + '>' +
+          '<div class="itxt" data-c2="' + i + '"><div class="icod">' + esc(x.alterno || x.codigo) + (x.alterno ? ' <span class="gris">(' + esc(x.codigo) + ')</span>' : '') + '</div><div class="idesc">' + esc(x.descripcion) + '</div></div>' +
+          '<div class="etqn"><button class="btn gris" data-m="' + i + '">−</button><input type="number" inputmode="numeric" min="0" max="500" value="' + x.n + '" data-n="' + i + '"><button class="btn gris" data-p="' + i + '">+</button></div></div>';
+      }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function (c) { c.onchange = function () { e.items[+c.getAttribute('data-c')].marcada = c.checked; pintarEtiquetas(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c2]'), function (c) { c.onclick = function () { var x = e.items[+c.getAttribute('data-c2')]; x.marcada = !x.marcada; pintarEtiquetas(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-n]'), function (c) { c.oninput = function () { e.items[+c.getAttribute('data-n')].n = Math.max(0, Math.min(500, parseInt(c.value, 10) || 0)); botonEtq(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-m]'), function (c) { c.onclick = function () { var x = e.items[+c.getAttribute('data-m')]; x.n = Math.max(0, x.n - 1); pintarEtiquetas(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-p]'), function (c) { c.onclick = function () { var x = e.items[+c.getAttribute('data-p')]; x.n = Math.min(500, x.n + 1); pintarEtiquetas(); }; });
+    botonEtq();
+  }
+  function botonEtq() {
+    var t = totalEtq(), l = LOCALES.filter(function (x) { return x[0] === S.etq.local; })[0];
+    $('bEtqMandar').textContent = 'Mandar ' + t + ' etiqueta(s) a ' + (l ? l[1] : '');
+    $('bEtqMandar').disabled = !t;
+  }
+  function mandarEtiquetas() {
+    var e = S.etq, items = e.items.filter(function (x) { return x.marcada && x.n > 0; }).map(function (x) { return { codigo: x.codigo, n: x.n }; });
+    if (!items.length) return aviso('Marca al menos un producto.', 'mal');
+    var b = $('bEtqMandar'); b.disabled = true; b.textContent = 'Enviando…';
+    api({ accion: 'imprimir', id: S.fac.factura.id, local: e.local, items: items })
+      .then(function (r) { pito(true); $('etqRes').innerHTML = '<div class="caja res ok">✔ ' + esc(r.mensaje) + '</div>'; botonEtq(); window.scrollTo(0, document.body.scrollHeight); })
+      .catch(function (err) { botonEtq(); aviso(esc(err.message), 'mal'); });
+  }
+
   // ---------- cámara de la factura ----------
   function camara() {
     if (S.lector) {
@@ -543,6 +598,11 @@
     $('bCam').onclick = camara;
     $('bNuevos').onclick = vistaNuevos;
     $('bNuevosVolver').onclick = function () { mostrar('vFactura'); pintarFactura(); };
+    $('bEtiquetas').onclick = vistaEtiquetas;
+    $('bEtqVolver').onclick = function () { mostrar('vFactura'); pintarFactura(); };
+    $('bEtqMandar').onclick = mandarEtiquetas;
+    $('bEtqTodas').onclick = function () { S.etq.items.forEach(function (x) { x.marcada = true; }); pintarEtiquetas(); };
+    $('bEtqNinguna').onclick = function () { S.etq.items.forEach(function (x) { x.marcada = false; }); pintarEtiquetas(); };
     $('bEscribir').onclick = function () { var v = $('codManual').value; $('codManual').value = ''; S.ultimo = { txt: '', t: 0 }; leido(v); };
     $('codManual').onkeydown = function (e) { if (e.key === 'Enter') $('bEscribir').click(); };
     $('buscarItem').oninput = function () { S.q = this.value; pintarItems(); };
