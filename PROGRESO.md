@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-14 (POS real activa @400 verificada; candidato real out/pos-real-404 listo; POS pruebas @109 = pos-95; 11 suites de tests 191 OK; parches 14/12 completados en §6 y §7. Gestor real v55 = gestor-real-57)
+Última actualización: 2026-12-14 (POS real HEAD = out/pos-real-404 verificado; bodega/ desplegada en vivo al VPS; falta que el cliente cree la v401; 11 suites de tests 191 OK. Gestor real v55 = gestor-real-57)
 
 ---
 
@@ -121,7 +121,7 @@ Probar con el simulador:
 - **Parche 2 (Punto 1):** `celular-vivo-1412.js` + `bodega/app.js` (acción `pulso` con local `'Celular'`, cachés ligeras `cel_v_<id>` y `fac_v_<id>`, endpoint `recepPulso` para la PC y refresco automático en `rcPulso`/PC sin recargar). Verificado en `pos-93` con `test-celular-vivo-1412.js` (12 OK).
 - **Parche 3 (Puntos 2 y 3):** `celular-completo-1412.js` + `bodega/` (stock por sucursal sin costos en tarjetas y editor, reparto por local +/- y novedades en el conteo, acción `terminar` para cerrar la factura y registrar faltantes en crédito, y filtro en etiquetas para imprimir solo lo revisado). Verificado en `pos-94` con `test-celular-completo-1412.js` (14 OK).
 - **Parche 4 (Punto 5):** `celular-sueltas-1412.js` + `bodega/` (barra inicial libre en `#vLista` para buscar/escanear/foto cualquier producto suelto, mostrar stock por local y precio sugerido, imprimir etiquetas sueltas con `id: 'LIBRE'`, y modal para crear producto nuevo rápido sin factura). Verificado en `pos-95` con `test-celular-sueltas-1412.js` (12 OK).
-- **Cierre y candidato real:** 11 suites de pruebas ejecutadas (191 pruebas OK sin ningún fallo). Candidato real **`out/pos-real-404`** armado sobre la versión activa verificada `v400` + parches del 14/12, verificado y listo para subir al script real cuando el usuario lo autorice. Programa de impresión `out/agente-etiquetas/publicado/EtiquetasDistricauchos.exe` (66 MB) listo para instalar y configurar por AnyDesk en las 3 PC. Pantalla de celular en `bodega/` lista para deploy al VPS (`./deploy.sh --files`).
+- **Cierre y candidato real PUBLICADO al HEAD:** 11 suites de pruebas ejecutadas (191 pruebas OK sin ningún fallo). Candidato real **`out/pos-real-404`** (= `v400` + parches 14/12) SUBIDO al HEAD del script real con `clasp push -f` y verificado (pull = 404 en los 4 archivos). Falta que el cliente cree la versión (será la **v401**). Pantalla del celular en `bodega/` DESPLEGADA en vivo al VPS con `deploy.sh --files` (commit `f05b840`). Programa de impresión `EtiquetasDistricauchos.exe` instalado en los locales.
 
 
 **2026-12-10 — Cupo de compras (pedido del cliente, confirmado 10/12) — POS pruebas @80 = `pos-66` (= pos-65 + `cupo-1012.js`),
@@ -1177,9 +1177,10 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 ## 7. Pendientes
 
 **Para el 14/12**
-- [ ] Probar en vivo en la bodega y sucursales la versión `pos-95` con `/bodega/pruebas/`.
-- [ ] Subir el candidato `out/pos-real-404` a producción cuando el usuario dé la orden ("publica") y desplegar `/bodega/` al VPS (`./deploy.sh --files`).
-- [ ] Configurar por AnyDesk el programa `out/agente-etiquetas/publicado/EtiquetasDistricauchos.exe` en las 3 computadoras de los locales (URL real `https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec` y seleccionar impresora Avicar).
+- [ ] Que el cliente cree la **v401 del POS real** desde la cuenta de Chris y verificarla contra `out/pos-real-404`.
+- [x] Subir el candidato `out/pos-real-404` al HEAD del script real con `clasp push -f` (verificado 100% igual con pull).
+- [x] Desplegar `/bodega/` en vivo al VPS con `./deploy.sh --files` (commit `f05b840`).
+- [x] Instalación de `EtiquetasDistricauchos.exe` en los locales por el usuario (13/12).
 
 **Del 12/12**
 - [x] Verificar que el cliente creó versiones del POS real: creó v398, v399 y v400 (activa @400). Verificada y respaldada en `out/respaldos-pos-real/v400`.
