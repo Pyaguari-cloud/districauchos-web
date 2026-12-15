@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-14 (POS real HEAD = out/pos-real-404 verificado; bodega/ desplegada en vivo al VPS; falta que el cliente cree la v401; 11 suites de tests 191 OK. Gestor real v55 = gestor-real-57)
+Última actualización: 2026-12-15 (POS real v402 activa = out/pos-real-405; pruebas @113 = pos-97 con devoluciones desde lo revisado y desde el celular; candidato real out/pos-real-406 sin subir. Gestor real v55 = gestor-real-57)
 
 ---
 
@@ -128,6 +128,8 @@ Probar con el simulador:
 - **Aviso rojo "No está en el inventario: falta crearlo" (15/12, pruebas @111):** sale en la fila de la PC apenas se confirma un producto que no está en el inventario, con botón "Crear o elegir Es este"; también en el celular (campo `espera` en revisadas). pos-real-405 rearmado con lo mismo, sin subir. 54 pruebas.
 - **PUBLICADO 15/12 13:36 (el usuario dijo "súbelo"):** HEAD del POS real = out/pos-real-405 (v401 del cliente + celular-1512), verificado bajándolo; respaldo del HEAD anterior en out/respaldos-pos-real/head-antes-405. Pantalla real `bodega/` = la de pruebas. Activa todavía v401: FALTA que el cliente cree la v402 (debe quedar igual a pos-real-405); hasta entonces la pantalla esconde los botones nuevos (cap < 2). Los 6 productos sin inventario del real los crea el cliente.
 - **v402 ACTIVA Y VERIFICADA (15/12):** el cliente la creó; los 4 archivos iguales a pos-real-405; el celular real ya recibe cap 2 (botones nuevos). Respaldo out/respaldos-pos-real/v402 = siguiente base. Pendiente del cliente: crear los 6 productos sin inventario (al verificar seguían sin crear).
+- **15/12 (tarde) — 3 pedidos, EN PRUEBAS @113 = pos-97 (falta probar el usuario y "publica"):** parche `devolucion-1512.js` sobre celular-1512. (1) PC: botón "Pasar a devolución" en lo ya revisado y repartido (todas o una parte, motivo obligatorio, conserva el reparto de las sucursales, baja el stock solo); también en facturas YA TERMINADAS (solo devolver, no cambia lo que llegó). (2) Celular: tocar un producto confirmado → "Corregir o devolver"; sin confirmar → "Devolver al proveedor"; acción `corregir`, CEL_CAP 3, con firma para no pisar a otra persona ni duplicar. Facturas terminadas: solo en la PC. (3) Celular: total $ en la lista y al abrir. Extra: avisa si un local queda en negativo. 39 pruebas nuevas + 54 + 3 suites OK, y probado en vivo en pruebas (stock vuelve exacto). Candidato real `out/pos-real-406` (= v402 + parche) SIN subir; al publicar: HEAD + copiar app.js/app.css a `bodega/` (subir ?v=). En pruebas Bodega sale 0 porque Firebase está apagado.
+- **15/12 14:16–14:40: corte de red del VPS (ffxf):** error 522/523, SSH sin respuesta; por dentro el servidor estaba sano (25 días encendido, sin carga). Volvió solo. Si se repite: ticket a ffxf y poner monitoreo externo.
 - Pendiente (ya hecho en pruebas): que el usuario pruebe en su celular; devoluciones y anotar novedades de códigos ajenos siguen solo en la PC; velocidad de la búsqueda; preguntar por el icono del programa de etiquetas (punto 4).
 
 **2026-12-15 — REVISIÓN del 14/12 (hecho con otra IA) + v401: HAY QUE CORREGIR ANTES DE PUBLICAR.**
