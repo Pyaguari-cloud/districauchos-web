@@ -89,3 +89,5 @@ input[type=text].nov { font-size: 17px; }
 .libimp { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .libimp input[type=number] { width: 84px; flex: none; margin: 0; text-align: center; font-weight: 900; } .libimp .btn { margin: 0; }
 #libLocal span { flex: 1; font-size: 14px; }
 .isininv { font-size: 13px; font-weight: bold; color: #fff; background: #b91c1c; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+.ftot { font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8; border-radius: 10px; margin-top: 6px; background: #fff; }
