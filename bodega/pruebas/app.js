@@ -897,12 +897,15 @@
       if (turno !== S.turnoLibre) return;   // ya se buscó otra cosa
       var items = r.items || [];
       div.innerHTML = (items.length ? items.map(function (p, i) {
-        return '<div class="cand"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc">' + esc(p.descripcion) + '</div>' + stockTxt(p.stock) +
+        return '<div class="cand"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc">' + esc(p.descripcion) + '</div><div data-stk="' + i + '"><div class="istk">Stock: consultando…</div></div>' +
           '<div class="fdet">Precio de venta: <b>' + money(p.precio) + '</b></div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" data-ln="' + i + '" value="1" min="1" max="500"><button class="btn azul" data-li="' + i + '">🏷️ Imprimir etiqueta</button></div></div>';
       }).join('') : '<div class="mal">No encontré "' + esc(q) + '" en el inventario.</div>') +
         '<button class="btn ' + (items.length ? 'gris' : 'verde') + '" id="bCrearLibre">' + (items.length ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button>';
       $('bCrearLibre').onclick = function () { crearLibre(q); };
+      if (items.length) api({ accion: 'stock', codigos: items.map(function (p) { return p.codigo; }) }).then(function (x) { return x.stock || {}; }, function () { return {}; }).then(function (st) {
+        if (turno === S.turnoLibre) items.forEach(function (p, i) { var z = div.querySelector('[data-stk="' + i + '"]'); if (z) z.innerHTML = stockTxt(st[p.codigo]); });
+      });
       Array.prototype.forEach.call(div.querySelectorAll('[data-li]'), function (b) {
         b.onclick = function () {
           var i = b.getAttribute('data-li'), p = items[+i], n = Math.max(1, Math.min(500, parseInt(div.querySelector('[data-ln="' + i + '"]').value, 10) || 1)), loc = localEtq();
