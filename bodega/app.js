@@ -18,7 +18,7 @@
   function norm(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, ''); }
   function api(datos) {
     datos.token = S.token;
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos), redirect: 'follow' })
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos), redirect: 'follow', keepalive: true })
       .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status); return r.json(); })
       .then(function (r) {
         if (r && r.sesion === false) { salir(r.error); throw new Error(r.error); }
@@ -218,11 +218,13 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?f=' + encodeURIComponent(id));
     $('facCab').innerHTML = '<div class="gris">Abriendo la factura…</div>';
     $('items').innerHTML = ''; $('resultado').innerHTML = '';
-    api({ accion: 'abrir', id: id }).then(function (r) {
+    return api({ accion: 'abrir', id: id }).then(function (r) {
       S.fac = r;
+      S.facVisto = r.v || '0';
       pintarFactura();
       if (Object.keys(leerCola(id)).length) enviar();
-    }).catch(function (e) { $('facCab').innerHTML = '<div class="mal">' + esc(e.message) + '</div><button class="btn gris" id="bVolverErr">← Facturas</button>'; $('bVolverErr').onclick = vistaLista; });
+      return r;
+    }).catch(function (e) { $('facCab').innerHTML = '<div class="mal">' + esc(e.message) + '</div><button class="btn gris" id="bVolverErr">← Facturas</button>'; $('bVolverErr').onclick = vistaLista; throw e; });
   }
   function contado(linea) {
     var k = String(linea), c = S.fac.conteo[k] ? S.fac.conteo[k].contado : 0, p = leerCola(S.fac.factura.id)[k];
@@ -231,14 +233,19 @@
   }
   function codigoMostrar(x) { return x.inv ? x.inv.codigo : x.codigo; }
   function pintarFactura() {
-    var f = S.fac.factura, items = S.fac.items;
-    var n = 0, completos = 0;
-    items.forEach(function (x) { var c = contado(x.linea); if (c > 0) n++; if (c === x.cantidad) completos++; });
+    var f = S.fac.factura, items = S.fac.items, rev = S.fac.revisadas || {};
+    var enPC = 0, enCelular = 0;
+    items.forEach(function (x) {
+      if (rev[x.linea]) enPC++;
+      else if (contado(x.linea) === x.cantidad) enCelular++;
+    });
+    var listos = enPC + enCelular;
     $('facCab').innerHTML = '<div class="fprov">' + esc(f.proveedor) + '</div><div class="fdet">Factura N° <b>' + esc(f.numero) + '</b> · ' + esc(f.fecha) + '</div>' +
-      '<div class="barra"><div style="width:' + (items.length ? Math.round(100 * completos / items.length) : 0) + '%"></div></div>' +
-      '<div class="fdet">Completos <b>' + completos + '</b> de <b>' + items.length + '</b> · con algo contado ' + n + '</div>' +
+      '<div class="barra"><div style="width:' + (items.length ? Math.round(100 * listos / items.length) : 0) + '%"></div></div>' +
+      '<div class="fdet">Listos <b>' + listos + '</b> de <b>' + items.length + '</b> · ' + enPC + ' en PC + ' + enCelular + ' aquí</div>' +
       (f.terminada ? '<div class="mal">Esta factura ya se terminó de revisar en la computadora: aquí solo se puede ver.</div>' : '');
     $('zonaCamara').style.display = f.terminada ? 'none' : 'block';
+    var bTerm = $('bTerminarFac'); if (bTerm) bTerm.style.display = f.terminada ? 'none' : 'block';
     var sinInv = items.filter(function (x) { return !x.inv && !x.noProducto; }).length;
     $('bNuevos').style.display = sinInv && !f.terminada ? 'block' : 'none';
     $('bNuevos').textContent = '🆕 Productos nuevos: no están en el inventario (' + sinInv + ')';
@@ -265,10 +272,12 @@
     if (S.fac.factura.orden && S.fac.factura.orden.length) { /* respeta el orden de la factura que ya trae el servidor */ }
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-f') === S.filtro); });
     $('items').innerHTML = lista.length ? lista.map(function (x) {
-      var c = contado(x.linea), e = estadoClase(x), rv = S.fac.revisadas[x.linea];
+      var c = contado(x.linea), e = estadoClase(x), rv = S.fac.revisadas[x.linea], stk = x.inv && x.inv.stock;
+      var stkTxt = stk ? '<div class="istk" style="font-size:11px; color:#0369a1; margin-top:2px;">Stock: Tabiazo ' + (stk.Tabiazo || 0) + ' · Cusubamba ' + (stk.Cusubamba || 0) + ' · Maldonado ' + (stk.Maldonado || 0) + ' · Bodega ' + (stk.Bodega || 0) + '</div>' : '';
       return '<div class="item ' + e + '" data-l="' + x.linea + '">' +
         '<div class="itxt"><div class="icod">' + esc(codigoMostrar(x)) + (x.inv && x.inv.codigo !== x.codigo ? ' <span class="gris">· prov. ' + esc(x.codigo) + '</span>' : '') + '</div>' +
         '<div class="idesc">' + esc(x.descripcion) + '</div>' +
+        stkTxt +
         (rv ? '<div class="ipc">Confirmado en la PC: llegó ' + rv.llego + ' (' + esc(rv.estado) + ')</div>' : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…)</div>' : '') + '</div>' +
         '<div class="icant"><div class="inum">' + c + '</div><div class="ide">de ' + x.cantidad + '</div></div></div>';
@@ -283,11 +292,13 @@
   }
 
   // ---------- contar ----------
-  function sumar(linea, cuanto, poner) {
+  function sumar(linea, cuanto, poner, reparto, novedad) {
     var id = S.fac.factura.id, c = leerCola(id), k = String(linea);
     var p = c[k] || {};
     if (poner !== undefined) { p = { poner: Math.max(0, poner) }; }
     else p.suma = (p.suma || 0) + cuanto;
+    if (reparto !== undefined) p.reparto = reparto;
+    if (novedad !== undefined) p.novedad = novedad;
     c[k] = p;
     guardarCola(id, c);
     programarEnvio();
@@ -309,16 +320,21 @@
     $('guardado').className = 'guardado ' + (txt ? 'mal' : n ? 'esperando' : 'ok');
   }
   function enviar() {
-    if (!S.fac || S.enviando) return;
+    if (!S.fac) return Promise.resolve();
+    if (S.enviando) return S.envioProm || Promise.resolve();
     var id = S.fac.factura.id, c = leerCola(id), ks = Object.keys(c);
-    if (!ks.length) return estadoEnvio();
+    if (!ks.length) { estadoEnvio(); return Promise.resolve(); }
+    clearTimeout(S.timer);
     S.enviando = true;
     var cambios = ks.map(function (k) {
       var p = c[k];
       if (k.indexOf('X:') === 0) return { codigo: p.codigo, suma: p.suma };
-      return p.poner !== undefined ? { linea: k, poner: p.poner + (p.suma || 0) } : { linea: k, suma: p.suma };
+      var out = p.poner !== undefined ? { linea: k, poner: p.poner + (p.suma || 0) } : { linea: k, suma: p.suma };
+      if (p.reparto) out.reparto = p.reparto;
+      if (p.novedad) out.novedad = p.novedad;
+      return out;
     });
-    api({ accion: 'contar', id: id, cambios: cambios }).then(function (r) {
+    S.envioProm = api({ accion: 'contar', id: id, cambios: cambios }).then(function (r) {
       // Se quita de la cola SOLO lo que se mandó (lo que se contó mientras tanto queda para el próximo envío)
       var ahora = leerCola(id);
       ks.forEach(function (k) {
@@ -331,16 +347,39 @@
       guardarCola(id, ahora);
       if (S.fac && S.fac.factura.id === id) {
         S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas;
+        if (r.v) S.facVisto = r.v;
         if (S.vista === 'vFactura' && !$('editor').style.display.match(/block/)) pintarFactura();
       }
       S.enviando = false;
+      S.envioProm = null;
       estadoEnvio();
       if (Object.keys(ahora).length) programarEnvio();
+      return r;
     }).catch(function (e) {
       S.enviando = false;
+      S.envioProm = null;
       estadoEnvio('Sin conexión: lo contado queda guardado en este celular y se manda solo. (' + esc(e.message) + ')');
       clearTimeout(S.timer); S.timer = setTimeout(enviar, 6000);
+      return null;
     });
+    return S.envioProm;
+  }
+
+  // ---------- pulso en vivo (actualizaciones desde la PC) ----------
+  function pulso() {
+    if (!S.fac || S.vista !== 'vFactura' || S.enviando || document.hidden) return;
+    var id = S.fac.factura.id;
+    api({ accion: 'pulso', id: id, v: S.facVisto || '0', local: 'Celular' }).then(function (r) {
+      if (!r || !r.cambio || !S.fac || S.fac.factura.id !== id) return;
+      S.facVisto = r.v;
+      if (r.revisadas) S.fac.revisadas = r.revisadas;
+      if (r.terminada) S.fac.factura.terminada = true;
+      if (r.conteo) S.fac.conteo = r.conteo;
+      if (r.extras) S.fac.extras = r.extras;
+      if (S.vista === 'vFactura' && !$('editor').style.display.match(/block/)) {
+        pintarFactura();
+      }
+    }).catch(function () {});
   }
 
   // ---------- leer un código ----------
@@ -507,13 +546,27 @@
   function editar(linea) {
     var x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0];
     if (!x) return;
-    var rv = S.fac.revisadas[x.linea];
+    var rv = S.fac.revisadas[x.linea], stk = (x.inv && x.inv.stock) || {};
+    var cAct = S.fac.conteo[x.linea] || {}, prevRep = cAct.reparto || {}, prevNov = cAct.novedad || '';
+    var stkHtml = x.inv ? '<div style="margin:8px 0; font-size:12px; background:#f0f9ff; border:1px solid #bae6fd; padding:6px 10px; border-radius:6px; color:#0369a1;">' +
+      '<b>Stock actual:</b> Tabiazo: <b>' + (stk.Tabiazo || 0) + '</b> · Cusubamba: <b>' + (stk.Cusubamba || 0) + '</b> · Maldonado: <b>' + (stk.Maldonado || 0) + '</b> · Bodega: <b>' + (stk.Bodega || 0) + '</b></div>' : '';
     $('editor').innerHTML = '<div class="ecaja"><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+      stkHtml +
       '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' +
       (rv ? '<div class="ipc">Ya se confirmó en la PC (llegó ' + rv.llego + '). Si cambias aquí, avisa a la computadora para corregirlo allá.</div>' : '') +
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
-      '<div class="fila2"><button class="btn gris" id="eCancel">Cancelar</button><button class="btn verde" id="eOk">Guardar</button></div></div>';
+      '<div style="margin-top:10px; font-size:12.5px; text-align:left;"><b>Sugerir reparto:</b>' +
+      '<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;">' +
+      '<div>Tabiazo: <input id="repTab" type="number" min="0" style="width:55px; padding:3px;" value="' + (prevRep.Tabiazo || '') + '"></div>' +
+      '<div>Cusubamba: <input id="repCus" type="number" min="0" style="width:55px; padding:3px;" value="' + (prevRep.Cusubamba || '') + '"></div>' +
+      '<div>Maldonado: <input id="repMal" type="number" min="0" style="width:55px; padding:3px;" value="' + (prevRep.Maldonado || '') + '"></div>' +
+      '<div>Bodega: <input id="repBod" type="number" min="0" style="width:55px; padding:3px;" value="' + (prevRep.Bodega || '') + '"></div>' +
+      '</div></div>' +
+      '<div style="margin-top:8px; text-align:left; font-size:12.5px;"><b>Novedad:</b>' +
+      '<input id="eNov" type="text" placeholder="Ej: Dañado, incompleto..." style="width:100%; padding:6px; box-sizing:border-box; margin-top:3px;" value="' + esc(prevNov) + '">' +
+      '</div>' +
+      '<div class="fila2" style="margin-top:12px;"><button class="btn gris" id="eCancel">Cancelar</button><button class="btn verde" id="eOk">Guardar</button></div></div>';
     $('editor').style.display = 'block';
     var num = $('eNum');
     $('eMenos').onclick = function () { num.value = Math.max(0, (parseInt(num.value, 10) || 0) - 1); };
@@ -523,7 +576,13 @@
     $('eCancel').onclick = cerrarEditor;
     $('eOk').onclick = function () {
       var v = Math.max(0, parseInt(num.value, 10) || 0);
-      if (v !== contado(x.linea) || !S.fac.conteo[x.linea]) sumar(x.linea, 0, v);
+      var rep = {};
+      var rTab = parseInt($('repTab').value, 10) || 0; if (rTab > 0) rep.Tabiazo = rTab;
+      var rCus = parseInt($('repCus').value, 10) || 0; if (rCus > 0) rep.Cusubamba = rCus;
+      var rMal = parseInt($('repMal').value, 10) || 0; if (rMal > 0) rep.Maldonado = rMal;
+      var rBod = parseInt($('repBod').value, 10) || 0; if (rBod > 0) rep.Bodega = rBod;
+      var nov = $('eNov') ? $('eNov').value.trim() : '';
+      sumar(x.linea, 0, v, rep, nov);
       cerrarEditor();
       aviso('Guardado: ' + esc(codigoMostrar(x)) + ' = ' + v);
     };
@@ -600,24 +659,67 @@
     };
   }
 
+  // ---------- terminar factura ----------
+  function terminarFactura() {
+    if (!S.fac || S.fac.factura.terminada) return;
+    var f = S.fac.factura, items = S.fac.items;
+    var incompletos = 0, noLlegaron = 0;
+    items.forEach(function (x) {
+      var c = contado(x.linea);
+      if (c === 0) noLlegaron++;
+      else if (c < x.cantidad) incompletos++;
+    });
+    var msg = '¿Terminar la revisión de la factura N° ' + f.numero + ' de ' + f.proveedor + '?' +
+      (noLlegaron ? '\n• ' + noLlegaron + ' producto(s) no llegaron.' : '') +
+      (incompletos ? '\n• ' + incompletos + ' producto(s) llegaron incompletos.' : '') +
+      '\nLos faltantes se registrarán como crédito y la factura quedará cerrada.';
+    if (!confirm(msg)) return;
+    var btn = $('bTerminarFac');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Terminando…'; }
+    var n = Object.keys(leerCola(f.id)).length;
+    var prom = n ? enviar() : Promise.resolve();
+    Promise.resolve(prom).then(function () {
+      return api({ accion: 'terminar', id: f.id, local: 'Celular' });
+    }).then(function (r) {
+      pito(true);
+      S.fac.factura.terminada = true;
+      pintarFactura();
+      aviso('✔ ' + (r.mensaje || 'Factura terminada correctamente.'));
+    }).catch(function (e) {
+      aviso('Error al terminar: ' + (e.message || e), 'mal');
+    }).finally(function () {
+      if (btn) { btn.disabled = false; btn.textContent = '🏁 Terminar revisión'; }
+    });
+  }
+
   // ---------- imprimir etiquetas (12/12) ----------
   // El celular no imprime directo: manda el pedido a la computadora del local elegido, que lo imprime en su impresora.
   // Cantidad por defecto: lo contado (si ya se contó) o lo de la factura.
   var LOCALES = [['TABIAZO', 'Matriz Tabiazo'], ['CUSUBAMBA', 'Cusubamba'], ['MALDONADO', 'Maldonado']];
-  function vistaEtiquetas() {
+  function vistaEtiquetas(filtro) {
+    if (typeof filtro !== 'string') filtro = null;
     cerrarLector(S.lector); S.lector = null; $('bCam').textContent = 'Abrir cámara para escanear'; $('bCam').className = 'btn azul';
+    S.etqFiltro = filtro || S.etqFiltro || 'todos';
     var por = {}, orden = [], sin = 0;
     S.fac.items.forEach(function (x) {
       if (x.noProducto) return;
       if (!x.inv) { sin++; return; }
+      var c = contado(x.linea);
+      var rv = S.fac.revisadas && S.fac.revisadas[x.linea];
+      var revCant = c > 0 ? c : (rv && rv.llego > 0 ? rv.llego : 0);
+      if (S.etqFiltro === 'revisados' && revCant <= 0) return;
       var k = x.inv.codigo;
       if (!por[k]) { por[k] = { codigo: k, alterno: x.inv.alterno || '', descripcion: x.inv.descripcion, n: 0, marcada: true }; orden.push(k); }
-      var c = contado(x.linea);
-      por[k].n += c > 0 ? c : x.cantidad;
+      por[k].n += revCant > 0 ? revCant : x.cantidad;
     });
     S.etq = { items: orden.map(function (k) { return por[k]; }), sin: sin, local: LS.getItem('bod_local') || 'TABIAZO' };
     mostrar('vEtiquetas');
-    $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>';
+    $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>' +
+      '<div style="display:flex; gap:8px; margin-top:8px;">' +
+      '<button class="btn ' + (S.etqFiltro === 'revisados' ? 'azul' : 'gris') + '" id="bEtqSoloRev" style="flex:1; padding:6px 8px; font-size:12.5px;">✔ Solo revisados</button>' +
+      '<button class="btn ' + (S.etqFiltro === 'todos' ? 'azul' : 'gris') + '" id="bEtqTodosFac" style="flex:1; padding:6px 8px; font-size:12.5px;">📋 Toda la factura</button></div>';
+    $('bEtqSoloRev').onclick = function () { vistaEtiquetas('revisados'); };
+    $('bEtqTodosFac').onclick = function () { vistaEtiquetas('todos'); };
     pintarEtiquetas();
   }
   function totalEtq() { return S.etq.items.reduce(function (a, x) { return a + (x.marcada ? x.n : 0); }, 0); }
@@ -666,6 +768,94 @@
     }).catch(function (e) { $('bCam').textContent = 'Abrir cámara para escanear'; aviso(errorCamara(e), 'mal'); });
   }
 
+  // ---------- búsqueda libre y etiquetas sueltas (14/12) ----------
+  function buscarLibre(q) {
+    q = String(q || '').trim();
+    if (!q) { if ($('resBuscarLibre')) $('resBuscarLibre').innerHTML = ''; return; }
+    if ($('resBuscarLibre')) $('resBuscarLibre').innerHTML = '<div class="caja gris">Buscando…</div>';
+    api({ accion: 'buscarLibre', q: q }).then(function (r) {
+      var items = (r && r.resultado && r.resultado.items) || [];
+      if (!items.length) {
+        $('resBuscarLibre').innerHTML = '<div class="caja mal" style="font-size:13px;">No se encontró "' + esc(q) + '" en el inventario.<br>' +
+          '<button class="btn verde" id="bCrearLibre" style="margin-top:6px;">➕ Crear producto nuevo rápido</button></div>';
+        $('bCrearLibre').onclick = function () { crearLibreModal(q); };
+        return;
+      }
+      $('resBuscarLibre').innerHTML = items.map(function (p, i) {
+        var stk = p.stock || {};
+        return '<div class="caja" style="margin-top:6px; border:1px solid #cbd5e1; text-align:left;">' +
+          '<div class="icod"><b>' + esc(p.codigo) + '</b>' + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div>' +
+          '<div class="idesc">' + esc(p.descripcion) + '</div>' +
+          '<div style="font-size:12px; color:#0369a1; margin:4px 0;">Stock: Tabiazo <b>' + (stk.Tabiazo || 0) + '</b> · Cusubamba <b>' + (stk.Cusubamba || 0) + '</b> · Maldonado <b>' + (stk.Maldonado || 0) + '</b> · Bodega <b>' + (stk.Bodega || 0) + '</b></div>' +
+          '<div class="fdet">Precio sugerido: <b>$' + (Number(p.precio) || 0).toFixed(2) + '</b></div>' +
+          '<div class="fila2" style="margin-top:8px;">' +
+          '<input type="number" id="cantLibre_' + i + '" value="1" min="1" max="100" style="width:60px; margin:0;">' +
+          '<button class="btn azul" id="bImprLibre_' + i + '" style="margin:0;">🏷️ Imprimir etiqueta</button>' +
+          '</div></div>';
+      }).join('');
+      items.forEach(function (p, i) {
+        var btn = $('bImprLibre_' + i);
+        if (btn) btn.onclick = function () {
+          var cant = Math.max(1, parseInt($('cantLibre_' + i).value, 10) || 1);
+          btn.disabled = true; btn.textContent = 'Enviando…';
+          api({ accion: 'imprimir', id: 'LIBRE', local: LS.getItem('bod_local') || 'TABIAZO', items: [{ codigo: p.codigo, n: cant }] }).then(function (res) {
+            pito(true); aviso('✔ ' + (res.mensaje || 'Etiqueta enviada a impresión.'));
+          }).catch(function (e) {
+            aviso('Error: ' + (e.message || e), 'mal');
+          }).finally(function () {
+            btn.disabled = false; btn.textContent = '🏷️ Imprimir etiqueta';
+          });
+        };
+      });
+    }).catch(function (e) {
+      if ($('resBuscarLibre')) $('resBuscarLibre').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>';
+    });
+  }
+
+  function crearLibreModal(cod) {
+    $('editor').innerHTML = '<div class="ecaja"><div style="font-weight:900; font-size:16px; margin-bottom:8px;">➕ Crear nuevo producto rápido</div>' +
+      '<div style="text-align:left; font-size:13px;">Código:<br><input id="cLibreCod" type="text" value="' + esc(cod) + '" style="width:100%; box-sizing:border-box; margin-top:3px;"></div>' +
+      '<div style="text-align:left; font-size:13px; margin-top:6px;">Descripción:<br><input id="cLibreDesc" type="text" placeholder="DESCRIPCIÓN DEL REPUESTO" style="width:100%; box-sizing:border-box; margin-top:3px;"></div>' +
+      '<div style="text-align:left; font-size:13px; margin-top:6px;">Precio de venta sugerido:<br><input id="cLibrePVP" type="number" step="0.5" placeholder="0.00" style="width:100%; box-sizing:border-box; margin-top:3px;"></div>' +
+      '<div class="fila2" style="margin-top:12px;"><button class="btn gris" id="cLibreCancel">Cancelar</button><button class="btn verde" id="cLibreGuardar">Crear producto</button></div>' +
+      '</div>';
+    $('editor').style.display = 'block';
+    $('cLibreCancel').onclick = cerrarEditor;
+    $('cLibreGuardar').onclick = function () {
+      var c = $('cLibreCod').value.trim().toUpperCase();
+      var d = $('cLibreDesc').value.trim().toUpperCase();
+      var p = parseFloat($('cLibrePVP').value) || 0;
+      if (!c) return aviso('Escribe el código.', 'mal');
+      if (!d) return aviso('Escribe la descripción.', 'mal');
+      if (p <= 0) return aviso('Escribe el precio de venta.', 'mal');
+      var b = $('cLibreGuardar'); b.disabled = true; b.textContent = 'Creando…';
+      api({ accion: 'crear', id: 'LIBRE', codigo: c, descripcion: d, precio: p }).then(function (r) {
+        pito(true); cerrarEditor(); aviso('✔ ' + (r.mensaje || 'Producto creado.'));
+        buscarLibre(c);
+      }).catch(function (e) {
+        b.disabled = false; b.textContent = 'Crear producto'; aviso('Error: ' + (e.message || e), 'mal');
+      });
+    };
+  }
+
+  function camaraLibre() {
+    if (S.lectorLibre) {
+      cerrarLector(S.lectorLibre); S.lectorLibre = null;
+      $('bCamLibre').textContent = '📷 Escanear'; $('bCamLibre').className = 'btn azul';
+      return;
+    }
+    $('bCamLibre').textContent = 'Abriendo…';
+    abrirLector('lectorLibre', function (cod) {
+      cerrarLector(S.lectorLibre); S.lectorLibre = null;
+      $('bCamLibre').textContent = '📷 Escanear'; $('bCamLibre').className = 'btn azul';
+      pito(true); $('inBuscarLibre').value = cod; buscarLibre(cod);
+    }).then(function (l) {
+      S.lectorLibre = l; $('bCamLibre').textContent = 'Cerrar cámara'; $('bCamLibre').className = 'btn gris';
+    }).catch(function (e) {
+      $('bCamLibre').textContent = '📷 Escanear'; aviso(errorCamara(e), 'mal');
+    });
+  }
+
   // ---------- arranque ----------
   function inicio() {
     if (!S.token) {
@@ -685,8 +875,25 @@
     $('cred').onkeydown = function (e) { if (e.key === 'Enter') entrar($('cred').value); };
     $('buscarFac').oninput = pintarLista;
     $('bRecargarLista').onclick = vistaLista;
+    if ($('inBuscarLibre')) {
+      $('inBuscarLibre').onsearch = function () { buscarLibre(this.value); };
+      $('inBuscarLibre').onkeydown = function (e) { if (e.key === 'Enter') buscarLibre(this.value); };
+    }
+    if ($('bCamLibre')) $('bCamLibre').onclick = camaraLibre;
     $('bVolver').onclick = function () { enviar(); vistaLista(); };
-    $('bActualizar').onclick = function () { if (S.fac) abrirFactura(S.fac.factura.id); };
+    $('bActualizar').onclick = function () {
+      if (!S.fac) return;
+      var id = S.fac.factura.id, btn = $('bActualizar'), n = Object.keys(leerCola(id)).length;
+      if (btn) { btn.disabled = true; btn.textContent = n ? '⏳ Guardando…' : '⏳ Actualizando…'; }
+      var p = (n || S.enviando) ? enviar() : Promise.resolve();
+      Promise.resolve(p).catch(function () {}).then(function () {
+        if (btn) btn.textContent = '⏳ Actualizando…';
+        return abrirFactura(id);
+      }).catch(function () {}).finally(function () {
+        if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; }
+      });
+    };
+    var bTerm = $('bTerminarFac'); if (bTerm) bTerm.onclick = terminarFactura;
     $('bCam').onclick = camara;
     $('bNuevos').onclick = vistaNuevos;
     $('bNuevosVolver').onclick = function () { mostrar('vFactura'); pintarFactura(); };
@@ -707,7 +914,11 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { S.filtro = t.getAttribute('data-f'); pintarItems(); }; });
     window.addEventListener('online', enviar);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') enviar(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') enviar();
+      else if (S.vista === 'vFactura') pulso();
+    });
+    setInterval(pulso, 12000);
   }
   if (!API) { document.body.innerHTML = '<p style="padding:20px">Falta configurar la dirección del sistema.</p>'; return; }
   // La llave del enlace se guarda en el celular y se quita de la barra de direcciones

@@ -27,3 +27,7 @@ web/AGENTS.md
 
 # Programa de etiquetas: configuración con la clave
 agente-etiquetas/config.json
+
+.agent/
+.clinerules
+

@@ -28,6 +28,12 @@
 </div>
 
 <div id="vLista" style="display:none">
+  <div class="caja" style="border-left:4px solid #0284c7;">
+    <div style="font-weight:bold; margin-bottom:6px; font-size:14px; color:#0369a1;">🔍 Buscar o escanear producto suelto</div>
+    <div class="fila2" style="margin:0;"><input id="inBuscarLibre" type="search" placeholder="Código, alterno o descripción" style="flex:2; margin:0;"><button class="btn azul" id="bCamLibre" style="flex:1; margin:0; padding:8px 10px;">📷 Escanear</button></div>
+    <div id="lectorLibre"></div>
+    <div id="resBuscarLibre" style="margin-top:8px;"></div>
+  </div>
   <div class="caja"><h2>Facturas por revisar</h2>
     <input id="buscarFac" type="search" placeholder="Buscar proveedor o número">
     <button class="btn gris" id="bRecargarLista">Actualizar</button>
@@ -55,6 +61,7 @@
   <div style="margin:8px 10px 0"><input id="buscarItem" type="search" placeholder="Buscar en la factura"></div>
   <div id="items"></div>
   <div class="fdet" style="padding:10px 14px">Cuando termines de contar, en la computadora se abre la misma factura: cada producto ya trae lo que contaste y ahí se confirma.</div>
+  <button class="btn verde grande" id="bTerminarFac" style="margin:10px 14px; width:calc(100% - 28px); font-size:15px; font-weight:bold; display:none;">🏁 Terminar revisión</button>
   <div class="guardado ok" id="guardado">✔ Todo guardado</div>
 </div>
 

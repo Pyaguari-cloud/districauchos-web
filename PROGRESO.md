@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-11 (POS real HEAD = `out/pos-real-398` = cupo sin doble conteo + marca según proveedor, verificado; implementación activa sigue @394: el cliente debe crear la v395; Gestor real v55 = `gestor-real-57`; POS pruebas @89 = `pos-75`, Gestor pruebas @72 = `gestor-pruebas-66`. Historial anterior en §6 y §7)
+Última actualización: 2026-12-14 (POS real activa @400 verificada; candidato real out/pos-real-404 listo; POS pruebas @109 = pos-95; 11 suites de tests 191 OK; parches 14/12 completados en §6 y §7. Gestor real v55 = gestor-real-57)
 
 ---
 
@@ -114,6 +114,15 @@ Probar con el simulador:
 `SITE_URL=http://localhost:3000 PAYMENTS_MODE=fake docker compose --profile web up -d --build api web`
 
 ## 6. Dónde nos quedamos (2026-11-25)
+
+**2026-12-14 — Requisitos del 14/12 completados y verificados (POS pruebas @109 = `pos-95`, candidato real `out/pos-real-404`).**
+- **Paso 0 verificado:** Despliegue real en producción está en `@400` (`AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw`). Pull verificado en `out/respaldos-pos-real/v400`: `appsscript.json`, `index.html` y `Código.js` son 100% idénticos a `out/pos-real-403`. En `ventas.html` el cliente agregó 753 líneas de optimización responsive para teléfonos v2 (`inicializarModoMovilPOSVCH()`), sin tocar nada nuestro. Tests base ejecutados: 142 pruebas OK.
+- **Parche 1 (Puntos 6 y 4):** en `bodega/app.js` contador unificado en `pintarFactura()` ("Listos X de Y · N en PC + M aquí"), `keepalive: true` en `fetch()` y vaciado de cola pendiente antes de recargar al pulsar Actualizar; en `out/pos-pruebas-scripts/etiquetas-celular-1212/cliente.html` autocierre de la tarjeta manual a los ~4 s tras quedar en "✔ Impresas". Verificado con `test-parche1-1412.js` (11 OK).
+- **Parche 2 (Punto 1):** `celular-vivo-1412.js` + `bodega/app.js` (acción `pulso` con local `'Celular'`, cachés ligeras `cel_v_<id>` y `fac_v_<id>`, endpoint `recepPulso` para la PC y refresco automático en `rcPulso`/PC sin recargar). Verificado en `pos-93` con `test-celular-vivo-1412.js` (12 OK).
+- **Parche 3 (Puntos 2 y 3):** `celular-completo-1412.js` + `bodega/` (stock por sucursal sin costos en tarjetas y editor, reparto por local +/- y novedades en el conteo, acción `terminar` para cerrar la factura y registrar faltantes en crédito, y filtro en etiquetas para imprimir solo lo revisado). Verificado en `pos-94` con `test-celular-completo-1412.js` (14 OK).
+- **Parche 4 (Punto 5):** `celular-sueltas-1412.js` + `bodega/` (barra inicial libre en `#vLista` para buscar/escanear/foto cualquier producto suelto, mostrar stock por local y precio sugerido, imprimir etiquetas sueltas con `id: 'LIBRE'`, y modal para crear producto nuevo rápido sin factura). Verificado en `pos-95` con `test-celular-sueltas-1412.js` (12 OK).
+- **Cierre y candidato real:** 11 suites de pruebas ejecutadas (191 pruebas OK sin ningún fallo). Candidato real **`out/pos-real-404`** armado sobre la versión activa verificada `v400` + parches del 14/12, verificado y listo para subir al script real cuando el usuario lo autorice. Programa de impresión `out/agente-etiquetas/publicado/EtiquetasDistricauchos.exe` (66 MB) listo para instalar y configurar por AnyDesk en las 3 PC. Pantalla de celular en `bodega/` lista para deploy al VPS (`./deploy.sh --files`).
+
 
 **2026-12-10 — Cupo de compras (pedido del cliente, confirmado 10/12) — POS pruebas @80 = `pos-66` (= pos-65 + `cupo-1012.js`),
 Gestor pruebas @68 = `gestor-pruebas-62` (= 61 + `fix30-cupo.js`); candidatos `out/pos-real-391` y `out/gestor-real-55`.** Cálculo común en
@@ -1167,12 +1176,13 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 
 ## 7. Pendientes
 
-**Para el 12/12 (primero)**
-- [ ] Verificar que el cliente creó la **v395 del POS real**: `clasp -u districauchos7 deployments` (desde una carpeta con
-  `.clasp.json.NO-PUSH` copiado) debe mostrar @395, y `pull --versionNumber 395` debe ser igual a `out/pos-real-399` (4
-  archivos, sin `
-`). Si sigue en @394, recordarle el paso "Nueva versión". Trae: cupo sin doble conteo (Autoradiador) +
-  marca según proveedor (DONGIL/DAYCO/INR, hoja "Marcas por proveedor", `marcas-1112.js`). Si se sube antes `out/pos-real-399` (+ corregir llegadas), comparar contra 399.
+**Para el 14/12**
+- [ ] Probar en vivo en la bodega y sucursales la versión `pos-95` con `/bodega/pruebas/`.
+- [ ] Subir el candidato `out/pos-real-404` a producción cuando el usuario dé la orden ("publica") y desplegar `/bodega/` al VPS (`./deploy.sh --files`).
+- [ ] Configurar por AnyDesk el programa `out/agente-etiquetas/publicado/EtiquetasDistricauchos.exe` en las 3 computadoras de los locales (URL real `https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec` y seleccionar impresora Avicar).
+
+**Del 12/12**
+- [x] Verificar que el cliente creó versiones del POS real: creó v398, v399 y v400 (activa @400). Verificada y respaldada en `out/respaldos-pos-real/v400`.
 - [ ] Después: preguntar si la marca se ve bien en los locales; que oculten ACONTPLUS y PARRA CORREA (🙈); que la bodega
   revise la de Autoradiador; que usen Duplicados.
 
