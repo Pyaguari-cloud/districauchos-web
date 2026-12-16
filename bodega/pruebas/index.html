@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
-<link rel="stylesheet" href="/bodega/pruebas/app.css?v=22">
+<link rel="stylesheet" href="/bodega/pruebas/app.css?v=23">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 </head><body>
@@ -30,6 +30,7 @@
 
 <div id="vLista" style="display:none">
   <div class="caja" id="cajaAud" style="display:none"><button class="btn azul" id="bIrAud" style="margin:0">Auditoría de inventario: contar lo que hay</button></div>
+  <div class="caja" id="cajaProv" style="display:none"><button class="btn azul" id="bIrProv" style="margin:0">Proveedores y grupos</button></div>
   <div class="caja" id="cajaLibre" style="display:none"><h2>Buscar un producto e imprimir su etiqueta</h2>
     <input id="inBuscarLibre" type="search" placeholder="Código o descripción">
     <div class="fila2"><button class="btn verde" id="bBuscarLibre">Buscar</button><button class="btn azul" id="bCamLibre">Escanear</button><button class="btn azul" id="bFotoLibre">Foto</button></div>
@@ -93,6 +94,16 @@
   <div id="audRes"></div><div id="audUlt"></div>
 </div>
 
+<div id="vProveedores" style="display:none">
+  <div class="caja"><h2>Proveedores</h2>
+    <div class="fila2"><button class="btn verde" id="bProvNuevo">Crear proveedor</button><button class="btn azul" id="bProvGrupo">Armar grupo</button></div>
+    <div class="fdet" id="provAyuda" style="margin-top:8px"></div>
+    <input id="inProv" type="search" placeholder="Buscar proveedor, grupo o RUC">
+    <div id="provBarra" style="display:none"><div class="fila2"><button class="btn gris" id="bProvCancela">Cancelar</button><button class="btn verde" id="bProvSigue">Continuar</button></div></div>
+    <div class="fila2"><button class="btn gris" id="bProvVolver">← Facturas</button><button class="btn gris" id="bProvActualizar">Actualizar</button></div></div>
+  <div id="provLista"></div>
+</div>
+
 <div id="vNuevos" style="display:none">
   <div class="caja"><div id="nuevosCab"></div>
     <div class="fdet" style="margin-top:6px">Primero mira si ya existe (coincidencias). Si no, créalo: el precio sugerido se puede cambiar.</div>
@@ -114,5 +125,5 @@
 <div id="editor"></div>
 <div id="lectorFoto" style="display:none"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/pruebas/app.js?v=22"></script>
+<script src="/bodega/pruebas/app.js?v=23"></script>
 </body></html>

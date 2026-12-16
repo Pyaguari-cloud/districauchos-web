@@ -53,7 +53,7 @@
   }
   function mostrar(v) {
     S.vista = v;
-    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
+    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
     var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); if (colaAud().some(function (x) { return !x.mal; })) { enviarAud(); return aviso('Espera: todavía se está guardando lo que contaste.', 'mal'); } salir(); };
     if (v !== 'vLista' && S.lectorLibre) cerrarLibre();
@@ -222,7 +222,7 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     mostrar('vLista');
     $('listaFacturas').innerHTML = '<div class="gris">Cargando facturas…</div>';
-    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
+    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
       .catch(function (e) { $('listaFacturas').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
   }
   function pintarLista() {
@@ -1086,6 +1086,106 @@
     return ps.length === 1 ? ps[0] : l.length === 1 ? l[0] : '';
   }
 
+  // ---------- proveedores (los mismos del Gestor) ----------
+  function provDe(n) { return S.prov.items.filter(function (p) { return p.nombre === n; })[0]; }
+  function provGrupos() { var g = {}; S.prov.items.forEach(function (p) { if (p.grupo) g[p.grupo] = (g[p.grupo] || 0) + 1; }); return Object.keys(g).sort().map(function (k) { return { g: k, n: g[k] }; }); }
+  function vistaProveedores() {
+    S.prov = { items: [], modo: '', sel: {}, turno: ((S.prov && S.prov.turno) || 0) + 1 };
+    $('inProv').value = ''; mostrar('vProveedores'); pintarProv(); traerProv();
+  }
+  function traerProv() {
+    var t = ++S.prov.turno;
+    if (!S.prov.items.length) $('provLista').innerHTML = '<div class="gris">Cargando proveedores…</div>';
+    return api({ accion: 'provLista' }).then(function (r) { if (t !== S.prov.turno) return; S.prov.items = r.items; pintarProv(); })
+      .catch(function (e) { if (t !== S.prov.turno) return; $('provLista').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
+  }
+  function pintarProv() {
+    var m = S.prov.modo === 'grupo', q = norm($('inProv').value), sel = Object.keys(S.prov.sel);
+    $('bProvNuevo').style.display = $('bProvGrupo').style.display = m ? 'none' : '';
+    $('provAyuda').innerHTML = m ? '<b>Marca los proveedores que son de la misma empresa o grupo</b> y toca Continuar.' : 'Toca un proveedor para ver o cambiar sus datos. Es la misma lista del Gestor.';
+    $('provBarra').style.display = m ? 'block' : 'none';
+    $('bProvSigue').textContent = 'Continuar (' + sel.length + ' marcados)'; $('bProvSigue').disabled = !sel.length;
+    var l = S.prov.items.filter(function (p) { return !q || norm(p.nombre + ' ' + p.grupo + ' ' + p.ruc).indexOf(q) !== -1; });
+    if (!S.prov.items.length) return;
+    $('provLista').innerHTML = l.length ? l.map(function (p) {
+      return '<div class="fac prov' + (S.prov.sel[p.nombre] ? ' marcado' : '') + '" data-p="' + esc(p.nombre) + '">' + (m ? '<input type="checkbox"' + (S.prov.sel[p.nombre] ? ' checked' : '') + ' tabindex="-1">' : '') +
+        '<div><div class="fprov">' + esc(p.nombre) + '</div><div class="fdet">' + (p.grupo ? '<span class="chip morado">' + esc(p.grupo) + '</span> ' : '') +
+        (p.plazo !== '' ? 'Plazo ' + esc(p.plazo) + ' días' : '<span class="mal">Sin plazo</span>') + (p.tipo ? ' · Tipo ' + esc(p.tipo) : '') + '</div></div></div>';
+    }).join('') : '<div class="gris">No hay proveedores con esa búsqueda.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#provLista .prov'), function (d) {
+      d.onclick = function () {
+        var n = d.getAttribute('data-p');
+        if (!m) return editarProv(provDe(n));
+        if (S.prov.sel[n]) delete S.prov.sel[n]; else S.prov.sel[n] = 1;
+        pintarProv();
+      };
+    });
+  }
+  function modoGrupo(si) { S.prov.modo = si ? 'grupo' : ''; S.prov.sel = {}; $('inProv').value = ''; pintarProv(); }
+  function selGrupo(actual) {
+    return '<select id="pGrupo"><option value="">Sin grupo</option>' + provGrupos().map(function (x) { return '<option value="' + esc(x.g) + '"' + (x.g === actual ? ' selected' : '') + '>' + esc(x.g) + ' (' + x.n + ')</option>'; }).join('') +
+      '<option value="*">Crear un grupo nuevo…</option></select><input id="pGrupoNuevo" type="text" class="nov" maxlength="80" placeholder="Nombre del grupo nuevo" style="display:none">';
+  }
+  function enlazarGrupo() { $('pGrupo').onchange = function () { $('pGrupoNuevo').style.display = this.value === '*' ? 'block' : 'none'; if (this.value === '*') $('pGrupoNuevo').focus(); }; }
+  // null = eligió grupo nuevo y no escribió el nombre
+  function grupoElegido() { return $('pGrupo').value === '*' ? $('pGrupoNuevo').value.trim().toUpperCase() || null : $('pGrupo').value; }
+  function cerrarEd() { $('editor').style.display = 'none'; $('editor').innerHTML = ''; }
+  function editarProv(p) {
+    var nuevo = !p; p = p || { nombre: '', grupo: '', plazo: '', tipo: '', nota: '', correo: '', ruc: '' };
+    var campo = function (t, id, v, mas) { return '<div class="fdet" style="margin-top:10px">' + t + '</div><input id="' + id + '" class="nov" value="' + esc(v) + '" ' + mas + '>'; };
+    $('editor').innerHTML = '<div class="ecaja"><h2>' + (nuevo ? 'Crear proveedor' : esc(p.nombre)) + '</h2>' +
+      (nuevo ? campo('Nombre (como sale en sus facturas)', 'pNombre', '', 'type="text" maxlength="120"') : '<div class="fdet">El nombre no se cambia aquí, porque une sus facturas.</div>') +
+      campo('Plazo de crédito en días', 'pPlazo', p.plazo, 'type="text" inputmode="numeric" maxlength="3" placeholder="Ej.: 90"') +
+      (nuevo ? '' : '<div class="fdet">El plazo nuevo no cambia el vencimiento de las facturas ya registradas.</div>') +
+      '<div class="fdet" style="margin-top:10px">Grupo (empresas que se pagan juntas)</div>' + selGrupo(p.grupo) +
+      campo('RUC (13 números)', 'pRuc', p.ruc, 'type="text" inputmode="numeric" maxlength="17"') +
+      '<div class="fdet" style="margin-top:10px">Tipo</div><select id="pTipo">' + [['', 'Sin tipo'], ['A', 'A: muy bueno, irreemplazable'], ['B', 'B: regular'], ['C', 'C: no tan bueno']].map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === p.tipo ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
+      campo('Correo', 'pCorreo', p.correo, 'type="text" inputmode="email" autocapitalize="off" maxlength="300"') + campo('Nota', 'pNota', p.nota, 'type="text" maxlength="500"') +
+      '<div id="pMsg"></div><div class="fila2"><button class="btn gris" id="pNo">Cancelar</button><button class="btn verde" id="pSi">' + (nuevo ? 'Crear' : 'Guardar') + '</button></div></div>';
+    $('editor').style.display = 'block'; $('editor').scrollTop = 0; enlazarGrupo();
+    $('pNo').onclick = cerrarEd;
+    $('pSi').onclick = function () { mandarProv(p, nuevo, false); };
+  }
+  function mandarProv(p, nuevo, seguro) {
+    var g = grupoElegido(), b = $('pSi'), txt = b.textContent;
+    if (nuevo && !$('pNombre').value.trim()) return aviso('Escribe el nombre del proveedor.', 'mal');
+    if (g === null) return aviso('Escribe el nombre del grupo nuevo.', 'mal');
+    b.disabled = true; b.textContent = 'Guardando…'; $('pMsg').innerHTML = '';
+    api({ accion: 'provGuardar', nuevo: nuevo, seguro: seguro, antes: nuevo ? null : p,
+      prov: { nombre: nuevo ? $('pNombre').value : p.nombre, grupo: g, plazo: $('pPlazo').value.trim(), tipo: $('pTipo').value, ruc: $('pRuc').value, correo: $('pCorreo').value, nota: $('pNota').value } }).then(function (r) {
+      if (!$('pSi')) return;
+      if (r.parecidos) {
+        b.disabled = false; b.textContent = txt;
+        $('pMsg').innerHTML = '<div class="otroprov">Ya hay parecidos: <b>' + r.parecidos.map(esc).join(', ') + '</b>. Si es uno de ellos, no lo crees otra vez.</div><button class="btn naranja" id="pIgual">Es otro: crearlo igual</button>';
+        $('pIgual').onclick = function () { mandarProv(p, nuevo, true); };
+        $('pIgual').scrollIntoView && $('pIgual').scrollIntoView({ block: 'center' });
+        return;
+      }
+      cerrarEd(); aviso(esc(r.mensaje)); if (S.vista === 'vProveedores') traerProv();
+    }).catch(function (e) { b.disabled = false; b.textContent = txt; aviso(esc(e.message), 'mal'); });
+  }
+  function panelGrupo() {
+    var l = Object.keys(S.prov.sel).map(provDe).filter(Boolean), gs = {}; l.forEach(function (p) { if (p.grupo) gs[p.grupo] = 1; });
+    var ya = Object.keys(gs);
+    $('editor').innerHTML = '<div class="ecaja"><h2>Grupo de proveedores</h2>' + l.map(function (p) { return '<div class="fdet"><b>' + esc(p.nombre) + '</b>' + (p.grupo ? ' · ahora en ' + esc(p.grupo) : '') + '</div>'; }).join('') +
+      '<div class="fdet" style="margin-top:12px">¿En qué grupo quedan?</div>' + selGrupo(ya.length === 1 ? ya[0] : '') +
+      '<div class="otroprov" style="margin-top:10px">Los de un mismo grupo comparten códigos al revisar facturas y en el Gestor se pagan juntos.</div>' +
+      '<div class="fila2"><button class="btn gris" id="pNo">Cancelar</button><button class="btn verde" id="pSi">Guardar</button></div></div>';
+    $('editor').style.display = 'block'; enlazarGrupo();
+    if (!ya.length) { $('pGrupo').value = '*'; $('pGrupoNuevo').style.display = 'block'; }
+    $('pNo').onclick = cerrarEd;
+    $('pSi').onclick = function () {
+      var g = grupoElegido(), b = this;
+      if (g === null) return aviso('Escribe el nombre del grupo nuevo.', 'mal');
+      var mueve = l.filter(function (p) { return p.grupo && p.grupo !== g; });
+      if (mueve.length && !confirm((g ? 'Van a pasar a ' + g : 'Van a quedar SIN grupo') + ':\n\n' + mueve.map(function (p) { return p.nombre + ' (estaba en ' + p.grupo + ')'; }).join('\n') + '\n\n¿Seguro?')) return;
+      b.disabled = true; b.textContent = 'Guardando…';
+      api({ accion: 'provGrupo', grupo: g, lista: l.map(function (p) { return { nombre: p.nombre, antes: p.grupo }; }) }).then(function (r) {
+        cerrarEd(); aviso(esc(r.mensaje)); if (S.vista === 'vProveedores') { modoGrupo(false); traerProv(); }
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar'; aviso(esc(e.message), 'mal'); });
+    };
+  }
+
   // ---------- ¿en qué factura viene este producto? (cartones sin factura) ----------
   function buscarEnFacturas(q) {
     var div = $('resProdFac'), txt = Array.isArray(q) ? q.join(' · ') : String(q || '').trim();
@@ -1593,6 +1693,14 @@
     $('bFotoLibre').onclick = function () { $('fotoLibre').click(); };
     $('fotoLibre').onchange = function () { leerFoto(this, $('resBuscarLibre'), elegirLibre, soloInventario, true); };
     $('bIrAud').onclick = vistaAuditoria;
+    $('bIrProv').onclick = vistaProveedores;
+    $('bProvVolver').onclick = vistaLista;
+    $('bProvNuevo').onclick = function () { editarProv(null); };
+    $('bProvGrupo').onclick = function () { modoGrupo(true); };
+    $('bProvCancela').onclick = function () { modoGrupo(false); };
+    $('bProvSigue').onclick = panelGrupo;
+    $('bProvActualizar').onclick = traerProv;
+    $('inProv').oninput = pintarProv;
     $('bAudVolver').onclick = function () { if (history.replaceState) history.replaceState(null, '', location.pathname); vistaLista(); };
     $('bAudCam').onclick = camaraAud;
     $('bAudFoto').onclick = function () { cerrarOtro(); S.aud.cam = false; $('fotoAud').click(); };
