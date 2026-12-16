@@ -944,7 +944,7 @@
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '" data-i="' + i + '" data-j="' + j + '">' +
           '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
           '<div class="fdet">Precio ' + money(c.precio) + (c.clave ? ' · los dos dicen <b>' + esc(c.clave) + '</b>' : c.por ? ' · por ' + esc(c.por) : '') + '</div>' +
-          (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>. Si es otra marca, créalo aparte.</div><button class="btn gris" data-misma="' + i + ',' + j + '">' + esc(c.proveedor) + ' es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
+          (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>. Si es otra marca, créalo aparte.</div><button class="misma" data-misma="' + i + ',' + j + '">' + esc(c.proveedor) + ' es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
         '<div class="icod">' + esc(x.codigo) + '</div><div class="idesc grande">' + esc(x.descripcion) + '</div>' +

@@ -101,3 +101,4 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .otroprov { font-size: 13px; color: #5b21b6; background: #f5f3ff; border-radius: 6px; padding: 5px 8px; margin-top: 4px; }
 .costo { font-size: 17px; background: #eff6ff; color: #0a4a7a; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
 #oeChips .de { margin: 6px 0; }
+.misma { background: none; border: none; color: #5b21b6; text-decoration: underline; font-size: 13px; padding: 10px 4px; text-align: left; }
