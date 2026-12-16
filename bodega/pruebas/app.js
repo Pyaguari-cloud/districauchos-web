@@ -963,7 +963,7 @@
       var l = r.facturas, pend = l.filter(function (f) { return !f.terminada; });
       if (r.exacto && l.length === 1 && pend.length === 1) { div.innerHTML = ''; pito(true); return abrirCon(l[0]); }
       pito(!!l.length);
-      div.innerHTML = l.length ? '<div class="fdet" style="margin-top:10px"><b>' + (r.exacto ? (l.length > 1 ? 'Viene en ' + l.length + ' facturas. Toca la que es:' : 'Viene en esta factura:') : 'Ese código exacto no está. Esto es lo más parecido:') + '</b></div>' +
+      div.innerHTML = l.length ? '<div class="fdet" style="margin-top:10px"><b>' + (r.exacto ? (l.length > 1 ? 'Viene en ' + l.length + ' facturas. Toca la que es:' : 'Viene en esta factura:') : (/\d/.test(txt) ? 'Ese código exacto no está. Esto es lo más parecido:' : 'Estas facturas traen algo así. Toca la que es:')) + '</b></div>' +
         l.map(function (f, i) {
           return '<div class="cand" data-fp="' + i + '"><div class="icod">' + esc(f.proveedor) + '</div><div class="fdet">N° ' + esc(f.numero) + ' · ' + esc(f.fecha) + (f.total > 0 ? ' · ' + dinero(f.total) : '') + (f.terminada ? ' · <b>ya terminada</b>' : '') + '</div>' +
             f.hallados.map(function (h) { return '<div class="hall"><b>' + esc(h.codigo) + '</b> · ' + esc(h.descripcion) + ' · ' + h.cantidad + ' u.</div>'; }).join('') + '</div>';
