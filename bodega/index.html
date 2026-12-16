@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos</title>
-<link rel="stylesheet" href="/bodega/app.css?v=11">
+<link rel="stylesheet" href="/bodega/app.css?v=13">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbw0ASaGfq74QrSsw-kAsnZDkt5INAOfy0Qo80x82bnuPH-q6RW2YC73mrtL6EWcbySkuw/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 </head><body>
@@ -28,6 +28,7 @@
 </div>
 
 <div id="vLista" style="display:none">
+  <div class="caja" id="cajaAud" style="display:none"><button class="btn azul" id="bIrAud" style="margin:0">Auditoría de inventario: contar lo que hay</button></div>
   <div class="caja" id="cajaLibre" style="display:none"><h2>Buscar un producto e imprimir su etiqueta</h2>
     <input id="inBuscarLibre" type="search" placeholder="Código o descripción">
     <div class="fila2"><button class="btn verde" id="bBuscarLibre">Buscar</button><button class="btn azul" id="bCamLibre">Escanear</button><button class="btn azul" id="bFotoLibre">Foto</button></div>
@@ -38,6 +39,12 @@
   </div>
   <div class="caja"><h2>Facturas por revisar</h2>
     <input id="buscarFac" type="search" placeholder="Buscar proveedor o número">
+    <div id="cartones" style="display:none">
+      <div class="fdet" style="margin-top:10px"><b>¿Llegó un cartón sin factura?</b> Escanea un producto o tómale foto al código y te digo en qué factura viene.</div>
+      <div class="fila2"><button class="btn verde" id="bProdFac">Buscar producto</button><button class="btn azul" id="bCamFac">Escanear</button><button class="btn azul" id="bFotoProd">Foto</button></div>
+      <input id="fotoProd" type="file" accept="image/*" capture="environment" style="display:none">
+      <div id="lectorFac"></div><div id="resProdFac"></div>
+    </div>
     <button class="btn gris" id="bRecargarLista">Actualizar</button>
   </div>
   <div id="listaFacturas"></div>
@@ -70,9 +77,25 @@
   <div class="guardado ok" id="guardado">Todo guardado</div>
 </div>
 
+<div id="vAuditoria" style="display:none">
+  <div class="caja"><h2>Auditoría de inventario</h2>
+    <div class="fdet"><b>¿Qué local estás contando?</b></div><div id="audLocal" class="de"></div>
+    <div id="audHoy" class="fdet" style="margin-top:8px"></div>
+    <button class="btn gris" id="bAudVolver">← Facturas</button></div>
+  <div class="caja" id="audCaja" style="display:none">
+    <button class="btn azul" id="bAudCam" style="margin-top:0">Escanear</button>
+    <div id="lectorAud"></div>
+    <button class="btn azul" id="bAudFoto">Tomar foto del código</button>
+    <input id="fotoAud" type="file" accept="image/*" capture="environment" style="display:none">
+    <input id="inAud" type="search" placeholder="Código o descripción"><button class="btn verde" id="bAudBuscar">Buscar</button>
+  </div>
+  <div id="audRes"></div><div id="audUlt"></div>
+</div>
+
 <div id="vNuevos" style="display:none">
   <div class="caja"><div id="nuevosCab"></div>
     <div class="fdet" style="margin-top:6px">Primero mira si ya existe (coincidencias). Si no, créalo: el precio sugerido se puede cambiar.</div>
+    <button class="btn azul" id="bNuevosTodos" style="display:none">Ver todos los que faltan crear</button>
     <button class="btn gris" id="bNuevosVolver">← Volver a la factura</button></div>
   <div id="nuevosLista"></div>
 </div>
@@ -90,5 +113,5 @@
 <div id="editor"></div>
 <div id="lectorFoto" style="display:none"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/app.js?v=13"></script>
+<script src="/bodega/app.js?v=18"></script>
 </body></html>
