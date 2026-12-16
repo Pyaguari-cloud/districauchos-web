@@ -98,3 +98,18 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .bcrear { margin-top: 6px; padding: 9px 10px; font-size: 15px; width: auto; }
 .hall { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 6px 9px; margin-top: 6px; font-size: 14px; }
 .ultaud { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px; cursor: pointer; }
+.otroprov { font-size: 15px; color: #4c1d95; background: #f5f3ff; border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+#oeChips .de { margin: 6px 0; }
+.cand.otro { opacity: 1; background: #fff; border-color: #a78bfa; }
+.cand .btn.misma { background: #6d28d9; color: #fff; margin-top: 8px; }
+.cprecio { font-size: 15px; color: #334155; margin-top: 5px; } .cprecio b { font-size: 24px; color: #166534; margin-left: 4px; }
+.cuadros { display: flex; gap: 8px; margin: 10px 0 4px; }
+.cuadro { flex: 1; border-radius: 10px; padding: 7px 4px; text-align: center; border: 2px solid; min-width: 0; }
+.cuadro span { display: block; font-size: 13px; font-weight: bold; } .cuadro b { display: block; font-size: 23px; line-height: 1.2; } .cuadro i { font-style: normal; font-size: 13px; font-weight: bold; }
+.cuadro.c { background: #eff6ff; border-color: #2563eb; color: #1e3a8a; } .cuadro.v { background: #f0fdf4; border-color: #16a34a; color: #166534; }
+.cuadro.g { background: #f8fafc; border-color: #94a3b8; color: #334155; } .cuadro.p { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
+.cgan { font-size: 18px; font-weight: bold; color: #166534; text-align: center; margin-top: 4px; }
+.chip.morado { background: #ede9fe; color: #5b21b6; }
+.prov { display: flex; gap: 10px; align-items: center; } .prov input { width: 26px; height: 26px; flex: none; margin: 0; pointer-events: none; } .prov.marcado { border-color: #16a34a; background: #f0fdf4; }
+#editor select { width: 100%; padding: 12px; font-size: 17px; border: 2px solid #94a3b8; border-radius: 10px; background: #fff; margin-top: 4px; }
+.btn:disabled { opacity: .55; }

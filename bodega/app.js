@@ -1,6 +1,6 @@
 // Districauchos · Bodega desde el celular: contar lo que llegó de una factura escaneando las etiquetas.
 // Habla con el Apps Script del POS (window.BODEGA_API) por POST JSON. Lo contado se guarda en el POS (BD_Recepcion_Conteo);
-// se confirma y se reparte aquí o en la computadora. Nunca llegan costos ni ubicaciones (el stock por local lo pidió el cliente 14/12).
+// se confirma y se reparte aquí o en la computadora. Nunca llegan ubicaciones. El stock por local lo pidió el cliente el 14/12 y el costo el 16/12 (sabe que lo ve quien tenga el enlace).
 // S.cap = lo que sabe hacer el servidor: con un POS anterior (cap < 2) no se muestran confirmar, terminar, reparto ni productos sueltos.
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
     vista: '', facturas: [], fac: null, filtro: 'faltan', q: '', lector: null, lectorCred: null,
     ultimo: { txt: '', t: 0 }, enviando: false, pendiente: null, timer: null, avisoT: null,
     de: 1, elegir: null,
-    cap: 0, presencia: [], linea: '', tLinea: 0, pulsando: false, envios: 0
+    cap: 0, leidos: [], codLin: {}, ultima: '', etqLineas: [], presencia: [], linea: '', tLinea: 0, pulsando: false, envios: 0
   };
   S.sesion = LS.getItem('bod_sesion') || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
   LS.setItem('bod_sesion', S.sesion);
@@ -53,7 +53,7 @@
   }
   function mostrar(v) {
     S.vista = v;
-    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
+    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
     var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); if (colaAud().some(function (x) { return !x.mal; })) { enviarAud(); return aviso('Espera: todavía se está guardando lo que contaste.', 'mal'); } salir(); };
     if (v !== 'vLista' && S.lectorLibre) cerrarLibre();
@@ -222,7 +222,7 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     mostrar('vLista');
     $('listaFacturas').innerHTML = '<div class="gris">Cargando facturas…</div>';
-    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
+    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
       .catch(function (e) { $('listaFacturas').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
   }
   function pintarLista() {
@@ -245,7 +245,7 @@
   function guardarCola(id, c) { if (Object.keys(c).length) LS.setItem(colaKey(id), JSON.stringify(c)); else LS.removeItem(colaKey(id)); }
   function abrirFactura(id) {
     mostrar('vFactura');
-    S.elegir = null; ponerDe(1);
+    S.elegir = null; ponerDe(1); S.ultima = ''; S.leidos = []; S.codLin = {};
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?f=' + encodeURIComponent(id));
     $('facCab').innerHTML = '<div class="gris">Abriendo la factura…</div>';
     $('items').innerHTML = ''; $('resultado').innerHTML = '';
@@ -315,9 +315,9 @@
     var q = norm(S.q);
     var lista = S.fac.items.filter(function (x) {
       var e = estadoClase(x);
-      if (S.filtro === 'faltan' && (e === 'ok' || e === 'pc' || x.noProducto)) return false;
-      if (S.filtro === 'listos' && e !== 'ok' && e !== 'pc') return false;
-      if (q && norm(x.descripcion + ' ' + x.codigo + ' ' + x.auxiliar + ' ' + (x.inv ? x.inv.codigo + ' ' + x.inv.alterno : '')).indexOf(q) === -1) return false;
+      if (!q && S.filtro === 'faltan' && (e === 'ok' || e === 'pc' || x.noProducto)) return false;
+      if (!q && S.filtro === 'listos' && e !== 'ok' && e !== 'pc') return false;
+      if (q && norm(x.descripcion + ' ' + x.codigo + ' ' + x.auxiliar + ' ' + (x.inv ? x.inv.codigo + ' ' + x.inv.alterno + ' ' + (x.inv.oem || '') : '')).indexOf(q) === -1) return false;
       return true;
     });
     if (S.fac.factura.orden && S.fac.factura.orden.length) { /* respeta el orden de la factura que ya trae el servidor */ }
@@ -335,7 +335,7 @@
         (faltaCrear(x) && !S.elegir && (!rv || rv.espera) ? '<button class="btn naranja bcrear" data-crearya="' + x.linea + '">Crear este producto</button>' : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…)</div>' : '') + '</div>' +
         '<div class="icant"><div class="inum">' + c + '</div><div class="ide">de ' + x.cantidad + '</div></div></div>';
-    }).join('') : '<div class="gris" style="padding:14px;">' + (S.filtro === 'faltan' ? 'No falta nada por contar. Revisa la pestaña "Todos".' : 'Nada con esa búsqueda.') + '</div>';
+    }).join('') : '<div class="gris" style="padding:14px;">' + (S.filtro === 'faltan' && !q ? 'No falta nada por contar. Revisa la pestaña "Todos".' : 'Nada con esa búsqueda.') + '</div>';
     Array.prototype.forEach.call(document.querySelectorAll('.item'), function (d) { d.onclick = function () { if (S.elegir) elegido(d.getAttribute('data-l')); else editar(d.getAttribute('data-l')); }; });
     enlazarCrear($('items'));
     $('items').classList.toggle('eligiendo', !!S.elegir);
@@ -432,6 +432,7 @@
     linea = String(linea || '');
     var cambio = linea !== S.linea;
     S.linea = linea; S.tLinea = Date.now();
+    if (linea) S.ultima = linea;
     if (cambio) setTimeout(pulso, 200);
   }
   function pulso() {
@@ -476,9 +477,109 @@
       if (porAp.length) return porAp;
     }
     if (n.length < 4) return [];
+    var tx = n.length < 5 ? [] : S.fac.items.filter(function (x) { return clavesTexto((x.inv && x.inv.oem) || '').concat(clavesTexto(x.descripcion)).indexOf(n) !== -1; });
+    if (tx.length) return tx;
     return S.fac.items.filter(function (x) {
       return [x.codigo, x.auxiliar, x.inv && x.inv.codigo].some(function (c) { var m = norm(c); return m.length >= 4 && (m.indexOf(n) !== -1 || n.indexOf(m) !== -1); });
     });
+  }
+  function clavesTexto(t) {
+    var s = String(t || '').toUpperCase().replace(/([A-Z]{3,})\d\.\d(?!\d)/g, '$1 ');
+    return s.split(/[\s,;()\[\]\/]+/).concat(s.split(/[^A-Z0-9]+/), s.match(/\b\d{1,2}\s*PK\s*\d{3,4}\b/g) || []).map(norm).filter(function (k) { return k.length >= 5 && /\d/.test(k); });
+  }
+  // Códigos de la factura que se diferencian en un solo carácter de lo escrito
+  function cercanos(cod) {
+    var n = norm(cod);
+    if (n.length < 4) return [];
+    var uno = function (p, q) {
+      if (p.length < q.length) { var t = p; p = q; q = t; }
+      if (p.length - q.length > 1) return false;
+      var i = 0; while (i < q.length && p.charAt(i) === q.charAt(i)) i++;
+      return p.length === q.length ? p.slice(i + 1) === q.slice(i + 1) : p.slice(i + 1) === q.slice(i);
+    };
+    return S.fac.items.filter(function (x) { return [x.codigo, x.auxiliar, x.inv && x.inv.codigo].some(function (c) { var m = norm(c); return m.length >= 4 && uno(m, n); }); }).slice(0, 6);
+  }
+  // ---------- códigos leídos en la etiqueta, OEM y costo (16/12) ----------
+  // Los demás códigos de la misma foto se recuerdan con el producto que se contó, para poder guardar el OEM
+  function anotarLeidos(x, cod) {
+    if (!cod) return;
+    var n = norm(cod), l = S.leidos.some(function (c) { return norm(c) === n; }) ? S.leidos : [cod], g = S.codLin[x.linea] = S.codLin[x.linea] || [];
+    l.forEach(function (c) { if (!g.some(function (y) { return norm(y) === norm(c); })) g.push(c); });
+    S.leidos = [];
+  }
+  function codigosLeidos(x) {
+    var propios = [x.codigo, x.auxiliar, x.inv && x.inv.codigo, x.inv && x.inv.alterno, x.inv && x.inv.oem].map(norm).concat(clavesTexto((x.inv && x.inv.oem) || '')), vistos = {};
+    return (S.codLin[x.linea] || []).concat((S.fac.aprendidos || []).filter(function (p) { return norm(p.codigoFactura) === norm(x.codigo); }).map(function (p) { return p.escaneado; }))
+      .filter(function (c) { var n = norm(c); if (n.length < 4 || propios.indexOf(n) !== -1 || vistos[n]) return false; vistos[n] = 1; return true; });
+  }
+  function ganancia(costo, precio) { return costo > 0 && precio > 0 ? (precio >= costo ? 'ganancia ' : 'PÉRDIDA ') + dinero(Math.abs(precio - costo)) + ' (' + Math.round(100 * Math.abs(precio - costo) / costo) + '% sobre el costo)' : ''; }
+  // Cuadros de precio: [título, valor, color]
+  function cuadros(l) { return '<div class="cuadros">' + l.map(function (c) { return '<div class="cuadro ' + c[2] + '"><span>' + c[0] + '</span><b>' + c[1] + '</b>' + (c[3] ? '<i>' + c[3] + '</i>' : '') + '</div>'; }).join('') + '</div>'; }
+  function costoHtml(x) {
+    var l = [], p = x.inv ? Number(x.inv.precio) || 0 : 0, d = p - x.costo;
+    if (x.costo > 0) l.push(['Costo con IVA', dinero(x.costo), 'c']);
+    if (p > 0) l.push(['Precio de venta', dinero(p), 'v']);
+    if (x.costo > 0 && p > 0) l.push([d < 0 ? 'PÉRDIDA' : 'Ganancia', dinero(Math.abs(d)), d < 0 ? 'p' : 'g', Math.round(100 * Math.abs(d) / x.costo) + '%']);
+    return l.length ? cuadros(l) : '';
+  }
+  function oemHtml(x) {
+    if (S.cap < 5 || !x.inv) return '';
+    var l = codigosLeidos(x);
+    return '<div class="fdet">OEM: <b>' + esc(x.inv.oem || 'sin OEM guardado') + '</b>' + (l.length ? ' · Leídos en la etiqueta: <b>' + l.map(esc).join(', ') + '</b>' : '') + '</div>' +
+      '<button class="btn ' + (l.length && !x.inv.oem ? 'azul' : 'gris') + '" data-oem="' + x.linea + '">' + (x.inv.oem ? 'Cambiar el OEM' : 'Guardar el OEM') + '</button>';
+  }
+  function enlazarOem(div) { Array.prototype.forEach.call(div.querySelectorAll('[data-oem]'), function (b) { b.onclick = function (ev) { ev.stopPropagation(); panelOem(b.getAttribute('data-oem')); }; }); }
+  // Casilla del OEM: se toca uno de los códigos leídos, se toma otra foto o se escribe
+  function campoOem(valor) {
+    return '<input id="oeIn" type="text" autocomplete="off" maxlength="60" placeholder="OEM (si tiene)" value="' + esc(valor) + '"><div id="oeChips"></div>' +
+      '<button class="btn gris" id="oeB">Tomar foto de la etiqueta</button><input id="oeFoto" type="file" accept="image/*" capture="environment" style="display:none">';
+  }
+  function activarOem(cods) {
+    var pintar = function () {
+      $('oeChips').innerHTML = cods.length ? '<div class="fdet">Códigos leídos: toca cuál es el OEM.</div><div class="de">' + cods.map(function (c, i) { return '<span data-oe="' + i + '"' + (norm(c) === norm($('oeIn').value) ? ' class="on"' : '') + '>' + esc(c) + '</span>'; }).join('') + '</div>' : '';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-oe]'), function (b) { b.onclick = function () { $('oeIn').value = cods[+b.getAttribute('data-oe')]; pintar(); }; });
+    };
+    $('oeIn').oninput = pintar;
+    $('oeB').onclick = function () { $('oeFoto').click(); };
+    $('oeFoto').onchange = function () {
+      var f = this.files && this.files[0], b = $('oeB'); if (!f) return;
+      b.disabled = true; b.textContent = 'Leyendo la foto…';
+      leerCodigos(f).then(function (l) {
+        if (!$('oeChips')) return;
+        l.forEach(function (c) { if (!cods.some(function (y) { return norm(y) === norm(c); })) cods.push(c); });
+        if (!l.length) aviso('No se ve ningún código en la foto. Acércate más, con luz.', 'mal');
+        pintar();
+      }).catch(function (e) { aviso(esc(e.message), 'mal'); }).then(function () { if ($('oeB')) { $('oeB').disabled = false; $('oeB').textContent = 'Tomar otra foto'; $('oeFoto').value = ''; } });
+    };
+    pintar();
+  }
+  // Todos los códigos de una foto: los de barras (aquí mismo) y los impresos (el servidor)
+  function leerCodigos(file) {
+    var barras = [];
+    return barrasDeFoto(file).then(function (b) { barras = b; return achicar(file); }).then(function (d) { return api({ accion: 'leerFoto', foto: { mime: 'image/jpeg', data: d } }); })
+      .then(function (r) { return r.codigos || []; }, function (e) { if (barras.length) return []; throw e; })
+      .then(function (l) { var v = {}; return barras.concat(l).filter(function (c) { var n = norm(c); if (!n || v[n]) return false; v[n] = 1; return true; }); });
+  }
+  function panelOem(linea) {
+    var x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0], antes = x.inv.oem || '';
+    enProducto(x.linea);
+    $('editor').innerHTML = '<div class="ecaja"><h2>OEM del producto</h2><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+      '<div class="fdet" style="margin-top:8px">' + (antes ? 'Guardado ahora: <b>' + esc(antes) + '</b>' : 'Este producto todavía no tiene OEM.') + '</div>' + campoOem(antes) +
+      '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="oeNo">Cancelar</button><button class="btn verde" id="oeSi">Guardar OEM</button></div></div>';
+    $('editor').style.display = 'block';
+    activarOem(codigosLeidos(x));
+    $('oeNo').onclick = cerrarEditor;
+    $('oeSi').onclick = function () {
+      var b = this, v = $('oeIn').value.trim();
+      if (!v && !antes) return aviso('Toca o escribe el código OEM.', 'mal');
+      if (!v && !confirm('¿Quitar el OEM ' + antes + ' de este producto?')) return;
+      if (v && antes && norm(v) !== norm(antes) && !confirm('Este producto ya tiene el OEM ' + antes + '. ¿Cambiarlo por ' + v + '?')) return;
+      b.disabled = true; b.textContent = 'Guardando…';
+      api({ accion: 'oem', codigo: x.inv.codigo, oem: v, antes: antes, quitar: !v }).then(function (r) {
+        S.fac.items.forEach(function (i) { if (i.inv && i.inv.codigo === x.inv.codigo) i.inv.oem = r.oem; });
+        cerrarEditor(); pito(true); aviso(esc(r.mensaje));
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar OEM'; aviso(esc(e.message), 'mal'); });
+    };
   }
   function aprendido(cod) {
     var n = norm(cod);
@@ -589,10 +690,13 @@
       Array.prototype.forEach.call(document.querySelectorAll('.elegir'), function (d) { d.onclick = function () { contarUno(S.fac.items.filter(function (x) { return x.linea === d.getAttribute('data-l'); })[0], txt); }; });
       return;
     }
+    var cer = cercanos(txt);
     $('resultado').innerHTML = '<div class="res malo"><div class="rgrande">' + esc(txt) + '</div>No está en esta factura.' +
+      (cer.length ? '<div style="margin-top:8px"><b>¿No será uno de estos?</b></div>' + cer.map(function (x) { return '<div class="elegir" data-cer="' + x.linea + '"><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '</div>'; }).join('') : '') +
       '<button class="btn azul" id="bEsEste">Es un producto de esta factura: elegirlo</button>' +
       '<button class="btn naranja" id="bExtra">No está en la factura: anotarlo (+1)</button>' + (S.cap >= 4 ? '<button class="btn gris" id="bVerInv">Buscarlo en el inventario o crearlo</button><div id="resInv"></div>' : '') + '</div>';
     if ($('bVerInv')) $('bVerInv').onclick = function () { buscarLibre(txt, $('resInv')); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cer]'), function (d) { d.onclick = function () { contarUno(S.fac.items.filter(function (x) { return x.linea === d.getAttribute('data-cer'); })[0]); }; });
     $('bEsEste').onclick = function () { empezarElegir(txt); };
     $('bExtra').onclick = function () { sumarExtra(txt); $('resultado').innerHTML = '<div class="res dudoso">Anotado: <b>' + esc(txt) + '</b> (no está en la factura).</div>'; };
   }
@@ -611,6 +715,7 @@
     var ot = otrosEn(x.linea);
     var ap = cod ? aprendido(cod) : null, cuanto = ap && ap.unidades > 1 ? ap.unidades : S.de;
     if (soloPintar) { pintarFactura(); aviso('Paquete actualizado.'); var r0 = $('resultado').querySelector('.rgrande'); if (r0) r0.textContent = contado(x.linea) + ' de ' + x.cantidad; return; }
+    anotarLeidos(x, cod);
     sumar(x.linea, cuanto);
     pito(true);
     var c = contado(x.linea), e = c === x.cantidad ? 'ok' : c < x.cantidad ? 'faltan' : 'demas';
@@ -618,8 +723,9 @@
       '<div><b>' + esc(codigoMostrar(x)) + '</b> · ' + esc(x.descripcion) + '</div>' +
       '<div>' + (e === 'ok' ? 'Completo' : e === 'faltan' ? 'Faltan ' + (x.cantidad - c) : 'Llegaron de más (' + (c - x.cantidad) + ')') + '</div>' +
       (ap ? '<div class="paq">' + (ap.unidades > 1 ? 'Paquete de <b>' + ap.unidades + '</b> unidades' : 'Este código cuenta 1 unidad') + ' <a href="#" id="bPaq">cambiar</a></div>' : '') +
-      '<div class="fila2"><button class="btn gris" id="bMenos">−' + cuanto + ' (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div>' + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') + '</div>';
-    enlazarCrear($('resultado'));
+      '<div class="fila2"><button class="btn gris" id="bMenos">−' + cuanto + ' (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div>' + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) + (x.inv ? '<button class="btn gris" id="bEtqUno">Imprimir su etiqueta</button>' : '') : '') + '</div>';
+    enlazarCrear($('resultado')); enlazarOem($('resultado'));
+    if ($('bEtqUno')) $('bEtqUno').onclick = function () { vistaEtiquetas('este', [x.linea]); };
     $('bMenos').onclick = function () { sumar(x.linea, -cuanto); contarUnoRefrescar(x); this.disabled = true; };
     if (ap) $('bPaq').onclick = function (ev) {
       ev.preventDefault();
@@ -644,7 +750,7 @@
     enProducto(x.linea);
     $('editor').innerHTML = '<div class="ecaja"><div id="ePres" data-l="' + x.linea + '"></div><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
       stockTxt(x.inv && x.inv.stock) +
-      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') +
+      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) : '') + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') +
       (rv ? '<div class="ipc">Ya está confirmado (llegó ' + rv.llego + '). Si cambias el conteo aquí, en la computadora sale la diferencia para corregirla allá.</div>' : '') +
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
@@ -655,7 +761,7 @@
       (todo ? '<button class="btn verde" id="eConf">Guardar y confirmar (sube al stock)</button>' : '') + (todo && S.cap >= 3 ? '<button class="btn naranja" id="eDev">Devolver al proveedor</button>' : '') + '</div>';
     if ($('eDev')) $('eDev').onclick = function () { panelCorregir(x.linea, { llego: valor(), reparto: leerRep(), novedad: $('eNov').value.trim() }); };
     $('editor').style.display = 'block';
-    avisoEditor(); enlazarCrear($('editor'));
+    avisoEditor(); enlazarCrear($('editor')); enlazarOem($('editor'));
     var num = $('eNum'), reps = Array.prototype.slice.call(document.querySelectorAll('[data-rep]'));
     var valor = function () { return Math.max(0, parseInt(num.value, 10) || 0); };
     var leerRep = function () { var r = {}; reps.forEach(function (i) { var n = parseInt(i.value, 10) || 0; if (n > 0) r[i.getAttribute('data-rep')] = n; }); return r; };
@@ -785,10 +891,12 @@
         if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; }
         S.linea = '';
         cerrarEditor(); pito(!!r.marcados);
+        var impr = S.cap < 5 ? [] : p.filas.filter(function (f) { return f.si && f.c > 0 && f.x.inv && S.fac.revisadas[f.x.linea]; }).map(function (f) { return f.x.linea; });
         var sinInv = p.filas.filter(function (f) { return f.si && f.c > 0 && faltaCrear(f.x) && S.fac.revisadas[f.x.linea]; });
         $('resultado').innerHTML = '<div class="res ' + (r.marcados && !r.saltados.length ? 'ok' : 'faltan') + '">' + esc(r.mensaje) +
-          sinInv.slice(0, 5).map(function (f) { return '<div class="isininv">' + esc(f.x.codigo) + ' no está en el inventario: su stock no ha subido.</div>' + botonCrear(f.x); }).join('') + '</div>';
+          sinInv.slice(0, 5).map(function (f) { return '<div class="isininv">' + esc(f.x.codigo) + ' no está en el inventario: su stock no ha subido.</div>' + botonCrear(f.x); }).join('') + (impr.length ? '<button class="btn azul" id="bEtqConf">Imprimir ' + (impr.length === 1 ? 'su etiqueta' : 'las etiquetas de estos ' + impr.length) + '</button>' : '') + '</div>';
         enlazarCrear($('resultado'));
+        if ($('bEtqConf')) $('bEtqConf').onclick = function () { vistaEtiquetas('este', impr); };
         aviso(r.marcados ? r.marcados + ' producto(s) confirmados.' : 'No se confirmó nada.', r.marcados ? 'ok' : 'mal');
         $('resultado').scrollIntoView({ block: 'center' });
       }).catch(function (e) {
@@ -839,11 +947,12 @@
       var cands = x.candidatos.map(function (c, j) {
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '" data-i="' + i + '" data-j="' + j + '">' +
           '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
-          '<div class="fdet">Precio ' + money(c.precio) + (c.por ? ' · por ' + esc(c.por) : '') + '</div>' +
-          (c.otroProv ? '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>' : '<button class="btn azul">Es este</button>') + '</div>';
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') +
+          (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>.<br>Si es otra marca, créalo aparte con el botón verde de abajo.<br>Si es la misma empresa con otro nombre, únelas aquí:</div><button class="btn misma" data-misma="' + i + ',' + j + '">Unir: es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
         '<div class="icod">' + esc(x.codigo) + '</div><div class="idesc grande">' + esc(x.descripcion) + '</div>' +
+        (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…).</div>' : '') +
         (cands ? '<h2 style="margin-top:10px">¿Ya existe? Coincidencias:</h2>' + cands : '<div class="fdet" style="margin-top:8px">No encontré nada parecido en el inventario.</div>') +
         '<button class="btn verde" data-crear="' + i + '">' + (cands ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button></div>';
@@ -851,6 +960,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.cand:not(.otro) .btn'), function (b) {
       var d = b.parentNode; b.onclick = function () { esEste(+d.getAttribute('data-i'), +d.getAttribute('data-j'), b); };
     });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-misma]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-misma').split(','); mismaEmpresa(+k[0], +k[1], b); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-crear]'), function (b) { b.onclick = function () { formCrear(+b.getAttribute('data-crear')); }; });
   }
   function marcarHecho(i, inv, txt) {
@@ -858,35 +968,58 @@
     x.hecho = inv; x.hechoTxt = txt;
     var it = S.fac.items.filter(function (y) { return y.linea === x.linea; })[0];
     if (S.nuevoUno === String(x.linea) && it && inv) return creadoUno(it, inv, txt);
-    if (it && inv) it.inv = { codigo: inv.codigo, descripcion: inv.descripcion, alterno: inv.alterno || '' };
+    if (it && inv) it.inv = { codigo: inv.codigo, descripcion: inv.descripcion, alterno: inv.alterno || '', precio: inv.precio || 0, oem: inv.oem || '' };
     pintarNuevos();
     aviso(esc(txt));
   }
+  // El proveedor de la factura y el del producto son la misma empresa: se unen en un grupo (el mismo del Gestor)
+  function mismaEmpresa(i, j, btn) {
+    var x = S.nuevos[i], c = x.candidatos[j], id = S.fac.factura.id, una = S.nuevoUno, txt = btn.textContent;
+    if (!confirm('¿' + c.proveedor + ' y ' + S.fac.factura.proveedor + ' son la MISMA empresa?\n\nVan a compartir códigos al revisar facturas y en el Gestor quedan en un solo grupo, para pagarlas juntas. Si te equivocas, se separan en el Gestor.')) return;
+    btn.disabled = true; btn.textContent = 'Uniendo…';
+    api({ accion: 'mismaEmpresa', id: id, codigo: c.codigo }).then(function (r) {
+      aviso(esc(r.mensaje));
+      if (!S.fac || S.fac.factura.id !== id || S.vista !== 'vNuevos') return;
+      if (una) crearAhora(una); else vistaNuevos();
+      // otros productos de la factura también pueden reconocerse ahora
+      return api({ accion: 'abrir', id: id }).then(function (f) {
+        if (!S.fac || S.fac.factura.id !== id) return;
+        f.items.forEach(function (n) { var y = S.fac.items.filter(function (z) { return z.linea === n.linea; })[0]; if (y && !y.inv && n.inv) y.inv = n.inv; });
+        if (S.vista === 'vFactura' && $('editor').style.display !== 'block') pintarFactura();
+      }).catch(function () {});
+    }).catch(function (e) { btn.disabled = false; btn.textContent = txt; aviso(esc(e.message), 'mal'); });
+  }
   function esEste(i, j, btn) {
     var x = S.nuevos[i], c = x.candidatos[j];
-    if (!confirm('¿' + x.codigo + ' de la factura es el producto ' + c.codigo + ' (' + c.descripcion + ')?')) return;
+    if (!confirm((/otra descripción/.test(c.por) ? 'OJO: el código es igual pero la descripción es distinta.\n\nFactura: ' + x.descripcion + '\nInventario: ' + c.descripcion + '\n\n' : '') + '¿' + x.codigo + ' de la factura es el producto ' + c.codigo + ' (' + c.descripcion + ')?')) return;
     btn.disabled = true; btn.textContent = 'Guardando…';
     api({ accion: 'esEste', id: S.fac.factura.id, linea: x.linea, codigo: c.codigo })
       .then(function (r) { marcarHecho(i, r.inv || { codigo: c.codigo, descripcion: c.descripcion }, r.mensaje); })
       .catch(function (e) { btn.disabled = false; btn.textContent = 'Es este'; aviso(esc(e.message), 'mal'); });
   }
   function formCrear(i) {
-    var x = S.nuevos[i];
+    var x = S.nuevos[i], it = S.fac.items.filter(function (y) { return y.linea === x.linea; })[0] || x;
     $('editor').innerHTML = '<div class="ecaja"><h2>Crear producto nuevo</h2>' +
       '<div class="fdet">Descripción (como se va a ver en el sistema)</div><textarea id="cDesc" rows="3">' + esc(String(x.descripcion || '').toUpperCase()) + '</textarea>' +
+      (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
       '<div class="fdet" style="margin-top:10px">Precio de venta' + (x.precioSugerido > 0 ? ' (sugerido por el sistema: <b>' + money(x.precioSugerido) + '</b>)' : '') + '</div>' +
-      '<input id="cPrecio" type="number" inputmode="decimal" step="0.01" min="0" value="' + (x.precioSugerido > 0 ? x.precioSugerido.toFixed(2) : '') + '" class="precio">' +
+      '<input id="cPrecio" type="number" inputmode="decimal" step="0.01" min="0" value="' + (x.precioSugerido > 0 ? x.precioSugerido.toFixed(2) : '') + '" class="precio"><div id="cGan" class="cgan"></div>' +
       '<div class="fdet" style="margin-top:10px">Código</div><input id="cCod" type="text" value="' + esc(x.codigoSugerido) + '">' +
-      (x.codigoMotivo ? '<div class="gris">' + esc(x.codigoMotivo) + '</div>' : '') +
+      (x.codigoMotivo === 'limpio' ? '<div class="gris">Sin puntos ni guiones, para que el lector lo lea bien.</div>' : x.codigoMotivo === 'otro' ? '<div class="gris">' + esc(x.codigo) + ' ya es de otro producto: se crea con este.</div>' : '') +
+      (S.cap >= 5 ? '<div class="fdet" style="margin-top:10px">Código OEM</div>' + campoOem(x.oemSugerido || '') : '') +
       '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="cNo">Cancelar</button><button class="btn verde" id="cSi">Crear</button></div></div>';
     $('editor').style.display = 'block';
+    if (S.cap >= 5) activarOem(codigosLeidos(it));
+    var gan = function () { var p = parseFloat($('cPrecio').value) || 0; $('cGan').innerHTML = x.costo > 0 && p > 0 ? (p < x.costo ? '<b class="mal">' + ganancia(x.costo, p) + '</b>' : ganancia(x.costo, p)) : ''; };
+    $('cPrecio').oninput = gan; gan();
     $('cNo').onclick = function () { $('editor').style.display = 'none'; $('editor').innerHTML = ''; };
     $('cSi').onclick = function () {
       var desc = $('cDesc').value.trim(), precio = parseFloat($('cPrecio').value), cod = $('cCod').value.trim();
       if (!desc) return aviso('Escribe la descripción.', 'mal');
       if (!(precio > 0)) return aviso('Escribe el precio de venta.', 'mal');
+      if (x.costo > 0 && precio < x.costo && !confirm('El precio ' + dinero(precio) + ' es MENOR que el costo ' + dinero(x.costo) + '. ¿Crearlo así?')) return;
       var b = this; b.disabled = true; b.textContent = 'Creando…';
-      api({ accion: 'crear', id: S.fac.factura.id, linea: x.linea, descripcion: desc, precio: precio, codigo: cod })
+      api({ accion: 'crear', id: S.fac.factura.id, linea: x.linea, descripcion: desc, precio: precio, codigo: cod, oem: S.cap >= 5 ? $('oeIn').value.trim() : undefined })
         .then(function (r) { $('editor').style.display = 'none'; $('editor').innerHTML = ''; marcarHecho(i, r.inv || { codigo: cod, descripcion: desc }, r.mensaje); })
         .catch(function (e) { b.disabled = false; b.textContent = 'Crear'; aviso(esc(e.message), 'mal'); });
     };
@@ -916,7 +1049,7 @@
   }
   // Vuelve a la factura con el producto ya creado, listo para repartir o confirmar
   function creadoUno(x, inv, txt) {
-    x.inv = { codigo: inv.codigo, descripcion: inv.descripcion, alterno: inv.alterno || '' };
+    x.inv = { codigo: inv.codigo, descripcion: inv.descripcion, alterno: inv.alterno || '', precio: inv.precio || 0, oem: inv.oem || '' };
     S.nuevoUno = '';
     mostrar('vFactura');
     var rv = S.fac.revisadas[x.linea];
@@ -951,6 +1084,106 @@
     Object.keys(inv || {}).forEach(function (k) { ps[inv[k]] = 1; });
     ps = Object.keys(ps);
     return ps.length === 1 ? ps[0] : l.length === 1 ? l[0] : '';
+  }
+
+  // ---------- proveedores (los mismos del Gestor) ----------
+  function provDe(n) { return S.prov.items.filter(function (p) { return p.nombre === n; })[0]; }
+  function provGrupos() { var g = {}; S.prov.items.forEach(function (p) { if (p.grupo) g[p.grupo] = (g[p.grupo] || 0) + 1; }); return Object.keys(g).sort().map(function (k) { return { g: k, n: g[k] }; }); }
+  function vistaProveedores() {
+    S.prov = { items: [], modo: '', sel: {}, turno: ((S.prov && S.prov.turno) || 0) + 1 };
+    $('inProv').value = ''; mostrar('vProveedores'); pintarProv(); traerProv();
+  }
+  function traerProv() {
+    var t = ++S.prov.turno;
+    if (!S.prov.items.length) $('provLista').innerHTML = '<div class="gris">Cargando proveedores…</div>';
+    return api({ accion: 'provLista' }).then(function (r) { if (t !== S.prov.turno) return; S.prov.items = r.items; pintarProv(); })
+      .catch(function (e) { if (t !== S.prov.turno) return; $('provLista').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
+  }
+  function pintarProv() {
+    var m = S.prov.modo === 'grupo', q = norm($('inProv').value), sel = Object.keys(S.prov.sel);
+    $('bProvNuevo').style.display = $('bProvGrupo').style.display = m ? 'none' : '';
+    $('provAyuda').innerHTML = m ? '<b>Marca los proveedores que son de la misma empresa o grupo</b> y toca Continuar.' : 'Toca un proveedor para ver o cambiar sus datos. Es la misma lista del Gestor.';
+    $('provBarra').style.display = m ? 'block' : 'none';
+    $('bProvSigue').textContent = 'Continuar (' + sel.length + ' marcados)'; $('bProvSigue').disabled = !sel.length;
+    var l = S.prov.items.filter(function (p) { return !q || norm(p.nombre + ' ' + p.grupo + ' ' + p.ruc).indexOf(q) !== -1; });
+    if (!S.prov.items.length) return;
+    $('provLista').innerHTML = l.length ? l.map(function (p) {
+      return '<div class="fac prov' + (S.prov.sel[p.nombre] ? ' marcado' : '') + '" data-p="' + esc(p.nombre) + '">' + (m ? '<input type="checkbox"' + (S.prov.sel[p.nombre] ? ' checked' : '') + ' tabindex="-1">' : '') +
+        '<div><div class="fprov">' + esc(p.nombre) + '</div><div class="fdet">' + (p.grupo ? '<span class="chip morado">' + esc(p.grupo) + '</span> ' : '') +
+        (p.plazo !== '' ? 'Plazo ' + esc(p.plazo) + ' días' : '<span class="mal">Sin plazo</span>') + (p.tipo ? ' · Tipo ' + esc(p.tipo) : '') + '</div></div></div>';
+    }).join('') : '<div class="gris">No hay proveedores con esa búsqueda.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#provLista .prov'), function (d) {
+      d.onclick = function () {
+        var n = d.getAttribute('data-p');
+        if (!m) return editarProv(provDe(n));
+        if (S.prov.sel[n]) delete S.prov.sel[n]; else S.prov.sel[n] = 1;
+        pintarProv();
+      };
+    });
+  }
+  function modoGrupo(si) { S.prov.modo = si ? 'grupo' : ''; S.prov.sel = {}; $('inProv').value = ''; pintarProv(); }
+  function selGrupo(actual) {
+    return '<select id="pGrupo"><option value="">Sin grupo</option>' + provGrupos().map(function (x) { return '<option value="' + esc(x.g) + '"' + (x.g === actual ? ' selected' : '') + '>' + esc(x.g) + ' (' + x.n + ')</option>'; }).join('') +
+      '<option value="*">Crear un grupo nuevo…</option></select><input id="pGrupoNuevo" type="text" class="nov" maxlength="80" placeholder="Nombre del grupo nuevo" style="display:none">';
+  }
+  function enlazarGrupo() { $('pGrupo').onchange = function () { $('pGrupoNuevo').style.display = this.value === '*' ? 'block' : 'none'; if (this.value === '*') $('pGrupoNuevo').focus(); }; }
+  // null = eligió grupo nuevo y no escribió el nombre
+  function grupoElegido() { return $('pGrupo').value === '*' ? $('pGrupoNuevo').value.trim().toUpperCase() || null : $('pGrupo').value; }
+  function cerrarEd() { $('editor').style.display = 'none'; $('editor').innerHTML = ''; }
+  function editarProv(p) {
+    var nuevo = !p; p = p || { nombre: '', grupo: '', plazo: '', tipo: '', nota: '', correo: '', ruc: '' };
+    var campo = function (t, id, v, mas) { return '<div class="fdet" style="margin-top:10px">' + t + '</div><input id="' + id + '" class="nov" value="' + esc(v) + '" ' + mas + '>'; };
+    $('editor').innerHTML = '<div class="ecaja"><h2>' + (nuevo ? 'Crear proveedor' : esc(p.nombre)) + '</h2>' +
+      (nuevo ? campo('Nombre (como sale en sus facturas)', 'pNombre', '', 'type="text" maxlength="120"') : '<div class="fdet">El nombre no se cambia aquí, porque une sus facturas.</div>') +
+      campo('Plazo de crédito en días', 'pPlazo', p.plazo, 'type="text" inputmode="numeric" maxlength="3" placeholder="Ej.: 90"') +
+      (nuevo ? '' : '<div class="fdet">El plazo nuevo no cambia el vencimiento de las facturas ya registradas.</div>') +
+      '<div class="fdet" style="margin-top:10px">Grupo (empresas que se pagan juntas)</div>' + selGrupo(p.grupo) +
+      campo('RUC (13 números)', 'pRuc', p.ruc, 'type="text" inputmode="numeric" maxlength="17"') +
+      '<div class="fdet" style="margin-top:10px">Tipo</div><select id="pTipo">' + [['', 'Sin tipo'], ['A', 'A: muy bueno, irreemplazable'], ['B', 'B: regular'], ['C', 'C: no tan bueno']].map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === p.tipo ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
+      campo('Correo', 'pCorreo', p.correo, 'type="text" inputmode="email" autocapitalize="off" maxlength="300"') + campo('Nota', 'pNota', p.nota, 'type="text" maxlength="500"') +
+      '<div id="pMsg"></div><div class="fila2"><button class="btn gris" id="pNo">Cancelar</button><button class="btn verde" id="pSi">' + (nuevo ? 'Crear' : 'Guardar') + '</button></div></div>';
+    $('editor').style.display = 'block'; $('editor').scrollTop = 0; enlazarGrupo();
+    $('pNo').onclick = cerrarEd;
+    $('pSi').onclick = function () { mandarProv(p, nuevo, false); };
+  }
+  function mandarProv(p, nuevo, seguro) {
+    var g = grupoElegido(), b = $('pSi'), txt = b.textContent;
+    if (nuevo && !$('pNombre').value.trim()) return aviso('Escribe el nombre del proveedor.', 'mal');
+    if (g === null) return aviso('Escribe el nombre del grupo nuevo.', 'mal');
+    b.disabled = true; b.textContent = 'Guardando…'; $('pMsg').innerHTML = '';
+    api({ accion: 'provGuardar', nuevo: nuevo, seguro: seguro, antes: nuevo ? null : p,
+      prov: { nombre: nuevo ? $('pNombre').value : p.nombre, grupo: g, plazo: $('pPlazo').value.trim(), tipo: $('pTipo').value, ruc: $('pRuc').value, correo: $('pCorreo').value, nota: $('pNota').value } }).then(function (r) {
+      if (!$('pSi')) return;
+      if (r.parecidos) {
+        b.disabled = false; b.textContent = txt;
+        $('pMsg').innerHTML = '<div class="otroprov">Ya hay parecidos: <b>' + r.parecidos.map(esc).join(', ') + '</b>. Si es uno de ellos, no lo crees otra vez.</div><button class="btn naranja" id="pIgual">Es otro: crearlo igual</button>';
+        $('pIgual').onclick = function () { mandarProv(p, nuevo, true); };
+        $('pIgual').scrollIntoView && $('pIgual').scrollIntoView({ block: 'center' });
+        return;
+      }
+      cerrarEd(); aviso(esc(r.mensaje)); if (S.vista === 'vProveedores') traerProv();
+    }).catch(function (e) { b.disabled = false; b.textContent = txt; aviso(esc(e.message), 'mal'); });
+  }
+  function panelGrupo() {
+    var l = Object.keys(S.prov.sel).map(provDe).filter(Boolean), gs = {}; l.forEach(function (p) { if (p.grupo) gs[p.grupo] = 1; });
+    var ya = Object.keys(gs);
+    $('editor').innerHTML = '<div class="ecaja"><h2>Grupo de proveedores</h2>' + l.map(function (p) { return '<div class="fdet"><b>' + esc(p.nombre) + '</b>' + (p.grupo ? ' · ahora en ' + esc(p.grupo) : '') + '</div>'; }).join('') +
+      '<div class="fdet" style="margin-top:12px">¿En qué grupo quedan?</div>' + selGrupo(ya.length === 1 ? ya[0] : '') +
+      '<div class="otroprov" style="margin-top:10px">Los de un mismo grupo comparten códigos al revisar facturas y en el Gestor se pagan juntos.</div>' +
+      '<div class="fila2"><button class="btn gris" id="pNo">Cancelar</button><button class="btn verde" id="pSi">Guardar</button></div></div>';
+    $('editor').style.display = 'block'; enlazarGrupo();
+    if (!ya.length) { $('pGrupo').value = '*'; $('pGrupoNuevo').style.display = 'block'; }
+    $('pNo').onclick = cerrarEd;
+    $('pSi').onclick = function () {
+      var g = grupoElegido(), b = this;
+      if (g === null) return aviso('Escribe el nombre del grupo nuevo.', 'mal');
+      var mueve = l.filter(function (p) { return p.grupo && p.grupo !== g; });
+      if (mueve.length && !confirm((g ? 'Van a pasar a ' + g : 'Van a quedar SIN grupo') + ':\n\n' + mueve.map(function (p) { return p.nombre + ' (estaba en ' + p.grupo + ')'; }).join('\n') + '\n\n¿Seguro?')) return;
+      b.disabled = true; b.textContent = 'Guardando…';
+      api({ accion: 'provGrupo', grupo: g, lista: l.map(function (p) { return { nombre: p.nombre, antes: p.grupo }; }) }).then(function (r) {
+        cerrarEd(); aviso(esc(r.mensaje)); if (S.vista === 'vProveedores') { modoGrupo(false); traerProv(); }
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar'; aviso(esc(e.message), 'mal'); });
+    };
   }
 
   // ---------- ¿en qué factura viene este producto? (cartones sin factura) ----------
@@ -1209,29 +1442,35 @@
   // El celular no imprime directo: manda el pedido a la computadora del local elegido, que lo imprime en su impresora.
   // Cantidad por defecto: lo contado (si ya se contó) o lo de la factura.
   var LOCALES = [['TABIAZO', 'Matriz Tabiazo'], ['CUSUBAMBA', 'Cusubamba'], ['MALDONADO', 'Maldonado']];
-  function vistaEtiquetas(filtro) {
+  function etqHechas() { try { return JSON.parse(LS.getItem('bod_etq_' + S.fac.factura.id)) || {}; } catch (e) { return {}; } }
+  function vistaEtiquetas(filtro, lineas) {
     if (typeof filtro !== 'string') filtro = null;
+    if (!filtro) S.etqLineas = S.ultima ? [S.ultima] : [];
+    if (lineas) S.etqLineas = lineas;
     cerrarLector(S.lector); S.lector = null; $('bCam').textContent = 'Abrir cámara para escanear'; $('bCam').className = 'btn azul';
-    var hayRev = S.fac.items.some(function (x) { var r = S.fac.revisadas[x.linea]; return x.inv && (r ? r.llego - (r.devuelta || 0) > 0 : contado(x.linea) > 0); });
-    S.etqFiltro = filtro || (hayRev ? 'revisados' : 'todos');
-    var por = {}, orden = [], sin = 0;
+    var cant = function (x) { var r = S.fac.revisadas[x.linea]; return r ? r.llego - (r.devuelta || 0) : contado(x.linea); };
+    var hayEste = S.fac.items.some(function (x) { return x.inv && !x.noProducto && S.etqLineas.indexOf(x.linea) !== -1; });
+    var hayRev = S.fac.items.some(function (x) { return x.inv && cant(x) > 0; });
+    S.etqFiltro = filtro || (hayEste ? 'este' : hayRev ? 'revisados' : 'todos');
+    var por = {}, orden = [], sin = 0, hechas = etqHechas();
     S.fac.items.forEach(function (x) {
       if (x.noProducto) return;
+      if (S.etqFiltro === 'este' && S.etqLineas.indexOf(x.linea) === -1) return;
       if (!x.inv) { sin++; return; }
-      var c = contado(x.linea);
-      var rv = S.fac.revisadas && S.fac.revisadas[x.linea];
-      var revCant = rv ? rv.llego - (rv.devuelta || 0) : c;
-      if (S.etqFiltro === 'revisados' && revCant <= 0) return;
-      var k = x.inv.codigo;
-      if (!por[k]) { por[k] = { codigo: k, alterno: x.inv.alterno || '', descripcion: x.inv.descripcion, n: 0, marcada: true }; orden.push(k); }
-      por[k].n += rv || revCant > 0 ? revCant : x.cantidad;
+      var c = cant(x), k = x.inv.codigo;
+      if (S.etqFiltro === 'revisados' && c <= 0) return;
+      if (!por[k]) { por[k] = { codigo: k, alterno: x.inv.alterno || '', descripcion: x.inv.descripcion, n: 0, hecha: hechas[k] || 0, marcada: false }; orden.push(k); }
+      por[k].n += c > 0 ? c : x.cantidad;
+      // Nunca sale marcado algo que nadie ha contado, ni lo que ya se mandó a imprimir (salvo que se pida ese producto)
+      if (S.etqFiltro === 'este' || (c > 0 && !por[k].hecha)) por[k].marcada = true;
     });
     S.etq = { items: orden.map(function (k) { return por[k]; }), sin: sin, local: LS.getItem('bod_local') || 'TABIAZO' };
     mostrar('vEtiquetas');
+    $('etqRes').innerHTML = '';
+    var bot = function (id, f, t) { return '<button class="btn ' + (S.etqFiltro === f ? 'azul' : 'gris') + '" id="' + id + '" style="flex:1; padding:6px 8px; font-size:12.5px;">' + t + '</button>'; };
     $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>' +
-      '<div style="display:flex; gap:8px; margin-top:8px;">' +
-      '<button class="btn ' + (S.etqFiltro === 'revisados' ? 'azul' : 'gris') + '" id="bEtqSoloRev" style="flex:1; padding:6px 8px; font-size:12.5px;">Solo revisados</button>' +
-      '<button class="btn ' + (S.etqFiltro === 'todos' ? 'azul' : 'gris') + '" id="bEtqTodosFac" style="flex:1; padding:6px 8px; font-size:12.5px;">Toda la factura</button></div>';
+      '<div style="display:flex; gap:8px; margin-top:8px;">' + (hayEste ? bot('bEtqEste', 'este', S.etqLineas.length > 1 ? 'Solo estos' : 'Solo este') : '') + bot('bEtqSoloRev', 'revisados', 'Todo lo revisado') + bot('bEtqTodosFac', 'todos', 'Toda la factura') + '</div>';
+    if (hayEste) $('bEtqEste').onclick = function () { vistaEtiquetas('este'); };
     $('bEtqSoloRev').onclick = function () { vistaEtiquetas('revisados'); };
     $('bEtqTodosFac').onclick = function () { vistaEtiquetas('todos'); };
     pintarEtiquetas();
@@ -1246,7 +1485,7 @@
     $('etqLista').innerHTML = (e.sin ? '<div class="caja aviso-amarillo">' + e.sin + ' producto(s) de la factura todavía no están en el inventario: créalos primero en "Productos nuevos" para poder imprimir su etiqueta.</div>' : '') +
       e.items.map(function (x, i) {
         return '<div class="item etq' + (x.marcada ? '' : ' apagada') + '"><input type="checkbox" data-c="' + i + '"' + (x.marcada ? ' checked' : '') + '>' +
-          '<div class="itxt" data-c2="' + i + '"><div class="icod">' + esc(x.alterno || x.codigo) + (x.alterno ? ' <span class="gris">(' + esc(x.codigo) + ')</span>' : '') + '</div><div class="idesc">' + esc(x.descripcion) + '</div></div>' +
+          '<div class="itxt" data-c2="' + i + '"><div class="icod">' + esc(x.alterno || x.codigo) + (x.alterno ? ' <span class="gris">(' + esc(x.codigo) + ')</span>' : '') + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' + (x.hecha ? '<div class="irep">Ya se mandaron ' + x.hecha + '</div>' : '') + '</div>' +
           '<div class="etqn"><button class="btn gris" data-m="' + i + '">−</button><input type="number" inputmode="numeric" min="0" max="500" value="' + x.n + '" data-n="' + i + '"><button class="btn gris" data-p="' + i + '">+</button></div></div>';
       }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function (c) { c.onchange = function () { e.items[+c.getAttribute('data-c')].marcada = c.checked; pintarEtiquetas(); }; });
@@ -1266,7 +1505,7 @@
     if (!items.length) return aviso('Marca al menos un producto.', 'mal');
     var b = $('bEtqMandar'); b.disabled = true; b.textContent = 'Enviando…';
     api({ accion: 'imprimir', id: S.fac.factura.id, local: e.local, items: items })
-      .then(function (r) { pito(true); $('etqRes').innerHTML = '<div class="caja res ok">' + esc(r.mensaje) + '</div>'; botonEtq(); window.scrollTo(0, document.body.scrollHeight); })
+      .then(function (r) { pito(true); var h = etqHechas(); e.items.forEach(function (x) { if (x.marcada && x.n > 0) { x.hecha = h[x.codigo] = (h[x.codigo] || 0) + x.n; x.marcada = false; } }); LS.setItem('bod_etq_' + S.fac.factura.id, JSON.stringify(h)); pintarEtiquetas(); $('etqRes').innerHTML = '<div class="caja res ok">' + esc(r.mensaje) + '</div>'; botonEtq(); window.scrollTo(0, document.body.scrollHeight); })
       .catch(function (err) { botonEtq(); aviso(esc(err.message), 'mal'); });
   }
 
@@ -1300,7 +1539,7 @@
       var items = r.items || [];
       div.innerHTML = (items.length ? items.map(function (p, i) {
         return '<div class="cand"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc">' + esc(p.descripcion) + '</div><div data-stk="' + i + '"><div class="istk">Stock: consultando…</div></div>' +
-          '<div class="fdet">Precio de venta: <b>' + money(p.precio) + '</b></div>' +
+          '<div class="cprecio">Precio de venta <b>' + money(p.precio) + '</b></div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" data-ln="' + i + '" value="1" min="1" max="500"><button class="btn azul" data-li="' + i + '">Imprimir etiqueta</button></div></div>';
       }).join('') : '<div class="mal">No encontré "' + esc(q) + '" en el inventario.</div>') +
         '<button class="btn ' + (items.length ? 'gris' : 'verde') + '" id="bCrearLibre">' + (items.length ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button>';
@@ -1398,6 +1637,7 @@
     if (!file) return;
     div.innerHTML = '<div class="gris">Leyendo la foto…</div>';
     barrasDeFoto(file).then(function (b) {
+      if (b.length && S.cap >= 5 && elegirSolo === soloFactura && !b.some(function (c) { return buscar(c).length === 1; })) return leerCodigos(file).then(function (l) { return { codigos: l }; });
       if (b.length) return { codigos: b };
       return achicar(file).then(function (d) { return api({ accion: 'leerFoto', foto: { mime: 'image/jpeg', data: d }, inv: !!conInv }); });
     }).then(function (r) { input.value = ''; elegirCodigo(r, div, alElegir, elegirSolo); })
@@ -1411,6 +1651,7 @@
   }
   function elegirCodigo(r, div, alElegir, elegirSolo) {
       var l = r.codigos || [];
+      S.leidos = alElegir === elegirFac ? l.slice() : [];
       if (!l.length) { div.innerHTML = '<div class="res malo">No se ve ningún código en la foto. Acércate más, con luz, o escríbelo.</div>'; return; }
       var solo = elegirSolo(l, r.inventario);
       if (solo) { div.innerHTML = ''; return alElegir(solo); }
@@ -1452,6 +1693,14 @@
     $('bFotoLibre').onclick = function () { $('fotoLibre').click(); };
     $('fotoLibre').onchange = function () { leerFoto(this, $('resBuscarLibre'), elegirLibre, soloInventario, true); };
     $('bIrAud').onclick = vistaAuditoria;
+    $('bIrProv').onclick = vistaProveedores;
+    $('bProvVolver').onclick = vistaLista;
+    $('bProvNuevo').onclick = function () { editarProv(null); };
+    $('bProvGrupo').onclick = function () { modoGrupo(true); };
+    $('bProvCancela').onclick = function () { modoGrupo(false); };
+    $('bProvSigue').onclick = panelGrupo;
+    $('bProvActualizar').onclick = traerProv;
+    $('inProv').oninput = pintarProv;
     $('bAudVolver').onclick = function () { if (history.replaceState) history.replaceState(null, '', location.pathname); vistaLista(); };
     $('bAudCam').onclick = camaraAud;
     $('bAudFoto').onclick = function () { cerrarOtro(); S.aud.cam = false; $('fotoAud').click(); };
