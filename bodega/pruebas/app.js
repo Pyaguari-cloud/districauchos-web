@@ -513,10 +513,14 @@
       .filter(function (c) { var n = norm(c); if (n.length < 4 || propios.indexOf(n) !== -1 || vistos[n]) return false; vistos[n] = 1; return true; });
   }
   function ganancia(costo, precio) { return costo > 0 && precio > 0 ? (precio >= costo ? 'ganancia ' : 'PÉRDIDA ') + dinero(Math.abs(precio - costo)) + ' (' + Math.round(100 * Math.abs(precio - costo) / costo) + '% sobre el costo)' : ''; }
+  // Cuadros de precio: [título, valor, color]
+  function cuadros(l) { return '<div class="cuadros">' + l.map(function (c) { return '<div class="cuadro ' + c[2] + '"><span>' + c[0] + '</span><b>' + c[1] + '</b>' + (c[3] ? '<i>' + c[3] + '</i>' : '') + '</div>'; }).join('') + '</div>'; }
   function costoHtml(x) {
-    if (!(x.costo > 0)) return '';
-    var g = x.inv ? ganancia(x.costo, x.inv.precio) : '';
-    return '<div class="fdet">Costo con IVA: <b>' + dinero(x.costo) + '</b>' + (x.inv && x.inv.precio > 0 ? ' · Se vende a <b>' + dinero(x.inv.precio) + '</b>' : '') + (g ? ' · <span' + (/^P/.test(g) ? ' class="mal"' : '') + '>' + g + '</span>' : '') + '</div>';
+    var l = [], p = x.inv ? Number(x.inv.precio) || 0 : 0, d = p - x.costo;
+    if (x.costo > 0) l.push(['Costo con IVA', dinero(x.costo), 'c']);
+    if (p > 0) l.push(['Precio de venta', dinero(p), 'v']);
+    if (x.costo > 0 && p > 0) l.push([d < 0 ? 'PÉRDIDA' : 'Ganancia', dinero(Math.abs(d)), d < 0 ? 'p' : 'g', Math.round(100 * Math.abs(d) / x.costo) + '%']);
+    return l.length ? cuadros(l) : '';
   }
   function oemHtml(x) {
     if (S.cap < 5 || !x.inv) return '';
@@ -943,12 +947,12 @@
       var cands = x.candidatos.map(function (c, j) {
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '" data-i="' + i + '" data-j="' + j + '">' +
           '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
-          '<div class="fdet">Precio ' + money(c.precio) + (c.clave ? ' · los dos dicen <b>' + esc(c.clave) + '</b>' : c.por ? ' · por ' + esc(c.por) : '') + '</div>' +
-          (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>. Si es otra marca, créalo aparte.</div><button class="misma" data-misma="' + i + ',' + j + '">' + esc(c.proveedor) + ' es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') +
+          (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>.<br>Si es otra marca, créalo aparte con el botón verde de abajo.<br>Si es la misma empresa con otro nombre, únelas aquí:</div><button class="btn misma" data-misma="' + i + ',' + j + '">Unir: es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
         '<div class="icod">' + esc(x.codigo) + '</div><div class="idesc grande">' + esc(x.descripcion) + '</div>' +
-        (x.costo > 0 ? '<div class="fdet">Costo con IVA: <b>' + dinero(x.costo) + '</b></div>' : '') +
+        (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…).</div>' : '') +
         (cands ? '<h2 style="margin-top:10px">¿Ya existe? Coincidencias:</h2>' + cands : '<div class="fdet" style="margin-top:8px">No encontré nada parecido en el inventario.</div>') +
         '<button class="btn verde" data-crear="' + i + '">' + (cands ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button></div>';
@@ -997,9 +1001,9 @@
     var x = S.nuevos[i], it = S.fac.items.filter(function (y) { return y.linea === x.linea; })[0] || x;
     $('editor').innerHTML = '<div class="ecaja"><h2>Crear producto nuevo</h2>' +
       '<div class="fdet">Descripción (como se va a ver en el sistema)</div><textarea id="cDesc" rows="3">' + esc(String(x.descripcion || '').toUpperCase()) + '</textarea>' +
-      (x.costo > 0 ? '<div class="costo">Costo con IVA: <b>' + dinero(x.costo) + '</b></div>' : '') +
+      (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
       '<div class="fdet" style="margin-top:10px">Precio de venta' + (x.precioSugerido > 0 ? ' (sugerido por el sistema: <b>' + money(x.precioSugerido) + '</b>)' : '') + '</div>' +
-      '<input id="cPrecio" type="number" inputmode="decimal" step="0.01" min="0" value="' + (x.precioSugerido > 0 ? x.precioSugerido.toFixed(2) : '') + '" class="precio"><div id="cGan" class="fdet"></div>' +
+      '<input id="cPrecio" type="number" inputmode="decimal" step="0.01" min="0" value="' + (x.precioSugerido > 0 ? x.precioSugerido.toFixed(2) : '') + '" class="precio"><div id="cGan" class="cgan"></div>' +
       '<div class="fdet" style="margin-top:10px">Código</div><input id="cCod" type="text" value="' + esc(x.codigoSugerido) + '">' +
       (x.codigoMotivo === 'limpio' ? '<div class="gris">Sin puntos ni guiones, para que el lector lo lea bien.</div>' : x.codigoMotivo === 'otro' ? '<div class="gris">' + esc(x.codigo) + ' ya es de otro producto: se crea con este.</div>' : '') +
       (S.cap >= 5 ? '<div class="fdet" style="margin-top:10px">Código OEM</div>' + campoOem(x.oemSugerido || '') : '') +
@@ -1435,7 +1439,7 @@
       var items = r.items || [];
       div.innerHTML = (items.length ? items.map(function (p, i) {
         return '<div class="cand"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc">' + esc(p.descripcion) + '</div><div data-stk="' + i + '"><div class="istk">Stock: consultando…</div></div>' +
-          '<div class="fdet">Precio de venta: <b>' + money(p.precio) + '</b></div>' +
+          '<div class="cprecio">Precio de venta <b>' + money(p.precio) + '</b></div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" data-ln="' + i + '" value="1" min="1" max="500"><button class="btn azul" data-li="' + i + '">Imprimir etiqueta</button></div></div>';
       }).join('') : '<div class="mal">No encontré "' + esc(q) + '" en el inventario.</div>') +
         '<button class="btn ' + (items.length ? 'gris' : 'verde') + '" id="bCrearLibre">' + (items.length ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button>';
