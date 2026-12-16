@@ -3,7 +3,7 @@
 Bitácora para retomar el trabajo en cualquier momento. **Leer primero esto**; el detalle técnico está en
 `README.md` y `web/README.md`, y el encargo original en `BRIEF-districauchos-etapa1.md` (privado, solo local).
 
-Última actualización: 2026-12-15 (POS real v403 activa = out/pos-real-406, verificada; pruebas @113 = pos-97 con devoluciones desde lo revisado y desde el celular; siguiente base = respaldos-pos-real/v403. Gestor real v55 = gestor-real-57)
+Última actualización: 2026-12-16 (POS real v404 activa = out/pos-real-408, verificada; pantalla real del celular al día; siguiente base = respaldos-pos-real/v404. Gestor real v55 = gestor-real-57)
 
 ---
 
@@ -136,6 +136,7 @@ Probar con el simulador:
 - **Pruebas:** `correr-pruebas.sh <carpeta POS>` (auditoria 54, devolucion 41, celular 54 y las antiguas). En vivo: subir, sumar y volver dejó el stock exacto; Bodega no se puede probar en vivo en la copia (Firebase apagado), solo simulado. **Candidato real `out/pos-real-408` (= 407 + esto) SIN SUBIR**; al publicar, copiar también la pantalla `bodega/pruebas` a `bodega/`.
 - **16/12 — el usuario probó todo y salió bien; afinado en PRUEBAS @121 (pos-98) y pos-real-408 rearmado (sin subir):** el nombre del producto sale al instante al escanear (lista en el celular, acción `catalogo`, sin precio ni stock); el stock tarda 6-9 s, casi todo demora de Google (nuestro código: 2 s; copia del inventario de 5 min en caché); si dos personas cuentan el mismo producto a la vez, avisa; avisos sin señal en español; no deja salir mientras guarda; un código en la casilla de cantidad no se guarda. Pruebas 60/41/54. La activa real sigue en @403: falta que el cliente cree la v404.
 - **PUBLICADO 16/12 (el usuario dijo "publica"):** HEAD del POS real = out/pos-real-408 (407 con la corrección de seguridad + auditoria-1612), verificado bajándolo; respaldo del HEAD anterior en out/respaldos-pos-real/head-antes-408 (= 407). Pantalla real `bodega/` (app.js v18, app.css v13) subida; con la v403 activa los botones nuevos no se ven (cap 3). **Falta que el cliente cree la v404: debe ser = pos-real-408**; luego verificar, comprobar que rechaza sesiones falsas y revisar juntos el primer ajuste de Bodega.
+- **v404 ACTIVA Y VERIFICADA (16/12):** los 4 archivos iguales a pos-real-408. En vivo: el celular real responde cap 4 (botones nuevos y Auditoría), rechaza sesiones con firma falsa y la pantalla `bodega/` en línea es igual a la del repo. Respaldo out/respaldos-pos-real/v404 = siguiente base. Falta: revisar juntos el primer ajuste real de Bodega (solo se probó simulado). El cliente "espera la nueva versión de la web": aclarar si es la pantalla del celular (ya está en línea) o algo de la tienda (no hay nada pendiente de publicar anotado).
 - **15/12 14:16–14:40: corte de red del VPS (ffxf):** error 522/523, SSH sin respuesta; por dentro el servidor estaba sano (25 días encendido, sin carga). Volvió solo. Si se repite: ticket a ffxf y poner monitoreo externo.
 - Pendiente (ya hecho en pruebas): que el usuario pruebe en su celular; devoluciones y anotar novedades de códigos ajenos siguen solo en la PC; velocidad de la búsqueda; preguntar por el icono del programa de etiquetas (punto 4).
 

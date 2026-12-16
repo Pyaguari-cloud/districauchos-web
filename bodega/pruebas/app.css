@@ -98,3 +98,6 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .bcrear { margin-top: 6px; padding: 9px 10px; font-size: 15px; width: auto; }
 .hall { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 6px 9px; margin-top: 6px; font-size: 14px; }
 .ultaud { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px; cursor: pointer; }
+.otroprov { font-size: 13px; color: #5b21b6; background: #f5f3ff; border-radius: 6px; padding: 5px 8px; margin-top: 4px; }
+.costo { font-size: 17px; background: #eff6ff; color: #0a4a7a; border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+#oeChips .de { margin: 6px 0; }
