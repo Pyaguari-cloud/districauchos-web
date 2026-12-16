@@ -91,3 +91,10 @@ input[type=text].nov { font-size: 17px; }
 .isininv { font-size: 13px; font-weight: bold; color: #fff; background: #b91c1c; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
 .ftot { font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 2px; }
 select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8; border-radius: 10px; margin-top: 6px; background: #fff; }
+/* 16/12: auditoría, crear lo escaneado, cartones sin factura */
+#audLocal span { flex: 1 1 40%; }
+.asis { text-align: center; font-size: 17px; margin: 10px 0 2px; } .asis b { display: block; font-size: 46px; line-height: 1.1; font-weight: 900; }
+.yacont { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 16px; color: #78350f; }
+.bcrear { margin-top: 6px; padding: 9px 10px; font-size: 15px; width: auto; }
+.hall { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 6px 9px; margin-top: 6px; font-size: 14px; }
+.ultaud { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px; cursor: pointer; }
