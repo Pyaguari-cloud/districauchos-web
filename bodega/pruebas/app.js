@@ -994,7 +994,20 @@
     mostrar('vAuditoria');
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?v=auditoria');
     $('audRes').innerHTML = ''; $('inAud').value = ''; $('audHoy').innerHTML = '';
-    pintarAudLocal(); pintarAudUltimos(); enviarAud();
+    pintarAudLocal(); pintarAudUltimos(); enviarAud(); traerCatalogo();
+  }
+  // Lista de productos en el celular (se renueva cada 20 min): al escanear, el nombre sale al instante y la persona
+  // empieza a contar mientras llega el stock. Si no se pudo traer, todo funciona igual, solo que más lento.
+  function traerCatalogo() {
+    if (S.trayendoCat || (S.cat && Date.now() - S.tCat < 1200000)) return;
+    S.trayendoCat = true;
+    api({ accion: 'catalogo' }).then(function (r) {
+      var m = {};
+      r.items.forEach(function (p) {
+        p.forEach(function (c, i) { var n = i === 1 ? '' : norm(c); if (n) m[n] = m[n] && m[n] !== p ? 'varios' : p; });
+      });
+      S.cat = m; S.tCat = Date.now(); S.trayendoCat = false;
+    }).catch(function () { S.trayendoCat = false; });
   }
   function pintarAudLocal() {
     var l = audLocal();
@@ -1074,11 +1087,15 @@
     $('inAud').value = q;
     var turno = ++a.turno;
     a.espera = '';
-    div.innerHTML = '<div class="caja gris">Buscando ' + esc(q) + '…</div>';
+    var ya = S.cat && S.cat[norm(q)];
+    traerCatalogo();
+    if (ya && ya !== 'varios') pito(true);
+    div.innerHTML = ya && ya !== 'varios' ? '<div class="caja"><div class="icod">' + esc(ya[0]) + '</div><div class="idesc grande">' + esc(ya[1]) + '</div><div class="yacont"><b>Ve contándolas.</b> Estoy buscando cuántas dice el sistema…</div></div>' :
+      '<div class="caja gris">Buscando ' + esc(q) + '…</div>';
     api({ accion: 'audBuscar', local: loc, q: q }).then(function (r) {
       if (turno !== a.turno || S.vista !== 'vAuditoria') return;
       audPintarHoy(r.hoy);
-      if (r.items.length === 1) return tarjetaAud(r.items[0]);
+      if (r.items.length === 1) return tarjetaAud(r.items[0], '', !!(ya && ya !== 'varios'));
       pito(false);
       div.innerHTML = '<div class="caja">' + (r.items.length ? '<h2>Toca el que es</h2>' + r.items.map(function (p, i) {
         return '<div class="cand" data-ai="' + i + '"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc">' + esc(p.descripcion) + '</div></div>';
@@ -1088,7 +1105,7 @@
       $('bAudCrear').onclick = function () { crearLibre(q, { local: loc === 'BODEGA' ? 'TABIAZO' : loc, listo: function (inv) { buscarAud(inv.codigo); }, nota: 'Después de crearlo anotas cuántas hay.' }); };
     }).catch(function (e) { if (turno === a.turno) div.innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
-  function tarjetaAud(p, modo) {
+  function tarjetaAud(p, modo, sonado) {
     if (enColaAud(audLocal(), p.codigo)) {
       S.aud.espera = p.codigo;
       $('audRes').innerHTML = '<div class="caja yacont"><b>' + esc(p.codigo) + '</b>: todavía se está guardando lo que contaste. En un momento se abre solo.</div>';
@@ -1096,7 +1113,7 @@
     }
     var loc = audLocal(), a = S.aud, div = $('audRes'), u = p.ultimo, sis = p.sistema, op = nuevaOp(), avisado = -1;
     modo = modo || (u ? '' : 'TOTAL');
-    if (!modo) pito(false); else pito(true);
+    if (!modo) pito(false); else if (!sonado) pito(true);
     div.innerHTML = '<div class="caja"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc grande">' + esc(p.descripcion) + '</div>' +
       (sis === null ? '<div class="res malo">No se pudo leer cuántas dice el sistema. Intenta otra vez.</div>' : '<div class="asis">Según el sistema, en ' + esc(audNombre(loc)) + ' hay<b>' + sis + '</b></div>') +
       (p.enCamino ? '<div class="yacont">' + p.enCamino + ' de esas unidades vienen en un envío que todavía no se confirma en Llegadas. Si aún no están aquí, confirma primero esa llegada.</div>' : '') +
