@@ -25,7 +25,8 @@
   function api(datos) {
     datos.token = S.token;
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos), redirect: 'follow', keepalive: datos.accion === 'contar' })
-      .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status); return r.json(); })
+      .catch(function () { throw new Error('No hay conexión. Revisa el internet e intenta otra vez.'); })
+      .then(function (r) { if (!r.ok) throw new Error('El servidor respondió ' + r.status); return r.json().catch(function () { throw new Error('El sistema no respondió bien. Intenta otra vez.'); }); })
       .then(function (r) {
         // Sin emojis en el celular (pedido 15/12): algunos mensajes del POS los traen
         if (r) { if (r.error) r.error = sinEmojis(r.error); if (r.mensaje) r.mensaje = sinEmojis(r.mensaje); }
@@ -54,7 +55,7 @@
     S.vista = v;
     ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
-    var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); salir(); };
+    var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); if (colaAud().some(function (x) { return !x.mal; })) { enviarAud(); return aviso('Espera: todavía se está guardando lo que contaste.', 'mal'); } salir(); };
     if (v !== 'vLista' && S.lectorLibre) cerrarLibre();
     cerrarOtro();
     window.scrollTo(0, 0);
@@ -1018,7 +1019,7 @@
     S.enviandoAud = true;
     var quitar = function () { ponerColaAud(colaAud().filter(function (y) { return y.op !== x.op; })); };
     var marcar = function (txt) { ponerColaAud(colaAud().map(function (y) { if (y.op === x.op) y.mal = txt; return y; })); pito(false); aviso(esc(x.codigo) + ': ' + esc(txt), 'mal'); };
-    api({ accion: 'audGuardar', op: x.op, local: x.local, codigo: x.codigo, modo: x.modo, cantidad: x.cantidad, visto: x.visto }).then(function (r) {
+    api({ accion: 'audGuardar', op: x.op, local: x.local, codigo: x.codigo, modo: x.modo, cantidad: x.cantidad, visto: x.visto, ultimo: x.ultimo }).then(function (r) {
       S.enviandoAud = false; S.audSinRed = false;
       if (r.cambio) marcar('No se guardó. ' + r.mensaje);
       else {
@@ -1043,7 +1044,7 @@
     $('audUlt').innerHTML = (mal.length ? '<div class="caja"><h2 class="mal">No se guardaron: cuéntalos otra vez</h2>' + mal.map(function (x) {
       return '<div class="res malo"><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '<div>' + esc(audNombre(x.local)) + ' · escribiste ' + x.cantidad + '. ' + esc(x.mal) + '</div><button class="btn azul" data-am="' + esc(x.op) + '">Contar otra vez</button></div>';
     }).join('') + '</div>' : '') +
-    (esp.length ? '<div class="caja"><h2>Guardando (' + esp.length + ')</h2><div class="fdet">' + (S.audSinRed ? '<b class="mal">Sin conexión.</b> Se guardan solos cuando vuelva la señal.' : 'Puedes seguir escaneando.') + '</div>' + esp.map(function (x) {
+    (esp.length ? '<div class="caja"><h2>Guardando (' + esp.length + ')</h2><div class="fdet">' + (S.audSinRed ? '<b class="mal">Sin conexión.</b> Se guardan solos cuando vuelva la señal.' : 'Puedes seguir escaneando. No cierres esta página hasta que termine.') + '</div>' + esp.map(function (x) {
       return '<div class="ultaud"><span><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '</span><b>' + (x.modo === 'SUMAR' ? '+' : '') + x.cantidad + '</b></div>';
     }).join('') + '</div>' : '') +
     (l.length ? '<div class="caja"><h2>Lo último que se guardó</h2>' + l.slice(0, 10).map(function (x, i) {
@@ -1109,19 +1110,19 @@
     var num = $('aNum'), val = function () { return /^\d+$/.test(num.value.trim()) ? Number(num.value.trim()) : -1; };
     var ver = function () {
       var n = val(), b = $('aGuardar');
-      $('aMsg').innerHTML = ''; avisado = -1; b.className = 'btn azul';
-      b.disabled = n < (modo === 'SUMAR' ? 1 : 0);
+      $('aMsg').innerHTML = n > 9999 ? '<div class="res malo">Eso parece un código, no una cantidad.</div>' : ''; avisado = -1; b.className = 'btn azul';
+      b.disabled = n > 9999 || n < (modo === 'SUMAR' ? 1 : 0);
       b.textContent = n < 0 ? 'Guardar' : modo === 'SUMAR' ? 'Sumar ' + n + ' (quedan ' + (sis + n) + ')' : n === sis ? 'Guardar: está bien, hay ' + n : 'Guardar: hay ' + n + ' (' + (n > sis ? 'sobran ' + (n - sis) : 'faltan ' + (sis - n)) + ')';
     };
     var guardar = function (n) {
       // Una diferencia grande se pregunta otra vez: un número mal escrito cambia el inventario de verdad
-      if (modo === 'TOTAL' && avisado !== n && n !== sis && (Math.abs(n - sis) >= 10 || (n === 0 && sis > 2))) {
+      if (avisado !== n && (modo === 'SUMAR' ? n >= 50 : n !== sis && (Math.abs(n - sis) >= 10 || (n === 0 && sis > 2)))) {
         avisado = n;
-        $('aMsg').innerHTML = '<div class="res faltan">El sistema dice ' + sis + ' y escribiste ' + n + '. ¿Seguro? Cuenta otra vez si tienes duda.</div>';
-        $('aGuardar').textContent = 'Sí, hay ' + n + ': guardar'; $('aGuardar').className = 'btn naranja';
+        $('aMsg').innerHTML = '<div class="res faltan">' + (modo === 'SUMAR' ? 'Vas a sumar ' + n : 'El sistema dice ' + sis + ' y escribiste ' + n) + '. ¿Seguro? Cuenta otra vez si tienes duda.</div>';
+        $('aGuardar').textContent = modo === 'SUMAR' ? 'Sí, sumar ' + n : 'Sí, hay ' + n + ': guardar'; $('aGuardar').className = 'btn naranja';
         return;
       }
-      ponerColaAud(colaAud().concat([{ op: op, local: loc, codigo: p.codigo, descripcion: p.descripcion, modo: modo, cantidad: n, visto: sis }]));
+      ponerColaAud(colaAud().concat([{ op: op, local: loc, codigo: p.codigo, descripcion: p.descripcion, modo: modo, cantidad: n, visto: sis, ultimo: u ? u.id : '' }]));
       pito(true); $('inAud').value = '';
       var queda = modo === 'SUMAR' ? sis + n : n;
       div.innerHTML = '<div class="caja res ' + (queda === sis ? 'ok' : 'faltan') + '"><b>' + esc(p.codigo) + ': ' + (queda === sis ? 'correcto, hay ' + n : modo === 'SUMAR' ? 'se suman ' + n : 'había ' + sis + ' en el sistema y pones ' + n) + '</b><div class="fdet">Escanea el siguiente.</div></div>';
