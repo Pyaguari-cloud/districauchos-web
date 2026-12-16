@@ -484,7 +484,7 @@
     });
   }
   function clavesTexto(t) {
-    var s = String(t || '').toUpperCase();
+    var s = String(t || '').toUpperCase().replace(/([A-Z]{3,})\d\.\d(?!\d)/g, '$1 ');
     return s.split(/[\s,;()\[\]\/]+/).concat(s.split(/[^A-Z0-9]+/), s.match(/\b\d{1,2}\s*PK\s*\d{3,4}\b/g) || []).map(norm).filter(function (k) { return k.length >= 5 && /\d/.test(k); });
   }
   // Códigos de la factura que se diferencian en un solo carácter de lo escrito
@@ -508,7 +508,7 @@
     S.leidos = [];
   }
   function codigosLeidos(x) {
-    var propios = [x.codigo, x.auxiliar, x.inv && x.inv.codigo, x.inv && x.inv.alterno, x.inv && x.inv.oem].map(norm), vistos = {};
+    var propios = [x.codigo, x.auxiliar, x.inv && x.inv.codigo, x.inv && x.inv.alterno, x.inv && x.inv.oem].map(norm).concat(clavesTexto((x.inv && x.inv.oem) || '')), vistos = {};
     return (S.codLin[x.linea] || []).concat((S.fac.aprendidos || []).filter(function (p) { return norm(p.codigoFactura) === norm(x.codigo); }).map(function (p) { return p.escaneado; }))
       .filter(function (c) { var n = norm(c); if (n.length < 4 || propios.indexOf(n) !== -1 || vistos[n]) return false; vistos[n] = 1; return true; });
   }
@@ -567,10 +567,11 @@
     $('oeNo').onclick = cerrarEditor;
     $('oeSi').onclick = function () {
       var b = this, v = $('oeIn').value.trim();
-      if (!v) return aviso('Toca o escribe el código OEM.', 'mal');
-      if (antes && norm(v) !== norm(antes) && !confirm('Este producto ya tiene el OEM ' + antes + '. ¿Cambiarlo por ' + v + '?')) return;
+      if (!v && !antes) return aviso('Toca o escribe el código OEM.', 'mal');
+      if (!v && !confirm('¿Quitar el OEM ' + antes + ' de este producto?')) return;
+      if (v && antes && norm(v) !== norm(antes) && !confirm('Este producto ya tiene el OEM ' + antes + '. ¿Cambiarlo por ' + v + '?')) return;
       b.disabled = true; b.textContent = 'Guardando…';
-      api({ accion: 'oem', codigo: x.inv.codigo, oem: v, antes: antes }).then(function (r) {
+      api({ accion: 'oem', codigo: x.inv.codigo, oem: v, antes: antes, quitar: !v }).then(function (r) {
         S.fac.items.forEach(function (i) { if (i.inv && i.inv.codigo === x.inv.codigo) i.inv.oem = r.oem; });
         cerrarEditor(); pito(true); aviso(esc(r.mensaje));
       }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar OEM'; aviso(esc(e.message), 'mal'); });
