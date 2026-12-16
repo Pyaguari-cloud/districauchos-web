@@ -30,7 +30,7 @@
         // Sin emojis en el celular (pedido 15/12): algunos mensajes del POS los traen
         if (r) { if (r.error) r.error = sinEmojis(r.error); if (r.mensaje) r.mensaje = sinEmojis(r.mensaje); }
         if (r && r.sesion === false) { salir(r.error); throw new Error(r.error); }
-        if (!r || !r.ok) throw new Error((r && r.error) || 'Algo salió mal.');
+        if (!r || !r.ok) { var er = new Error((r && r.error) || 'Algo salió mal.'); er.respondio = !!(r && r.error) && !/ocupado/.test(r.error); throw er; }
         return r;
       });
   }
@@ -993,7 +993,7 @@
     mostrar('vAuditoria');
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?v=auditoria');
     $('audRes').innerHTML = ''; $('inAud').value = ''; $('audHoy').innerHTML = '';
-    pintarAudLocal(); pintarAudUltimos();
+    pintarAudLocal(); pintarAudUltimos(); enviarAud();
   }
   function pintarAudLocal() {
     var l = audLocal();
@@ -1001,19 +1001,64 @@
     $('audCaja').style.display = l ? 'block' : 'none';
     Array.prototype.forEach.call(document.querySelectorAll('[data-al]'), function (b) {
       b.onclick = function () {
-        if (S.aud.guardando) return;
         if (b.getAttribute('data-al') !== audLocal()) { S.aud.turno++; $('audRes').innerHTML = ''; $('audHoy').innerHTML = ''; S.aud.hechos = []; pintarAudUltimos(); }   // el stock en pantalla era de otro local
         LS.setItem('bod_aud_local', b.getAttribute('data-al')); pintarAudLocal();
       };
     });
   }
   function audPintarHoy(h) { if (h) $('audHoy').innerHTML = 'Hoy contaste aquí <b>' + h.productos + '</b> producto(s); <b>' + h.ajustados + '</b> no cuadraban.'; }
+  // Guardar tarda (el sistema mueve el stock y lo comprueba): se anota en el celular, se sigue con el siguiente y se
+  // manda por detrás, de uno en uno. Lo pendiente sobrevive a cerrar la página; cada guardado lleva su número único.
+  function colaAud() { try { return JSON.parse(LS.getItem('bod_aud_cola') || '[]'); } catch (e) { return []; } }
+  function ponerColaAud(l) { LS.setItem('bod_aud_cola', JSON.stringify(l)); }
+  function enColaAud(loc, cod) { return colaAud().filter(function (x) { return x.local === loc && norm(x.codigo) === norm(cod) && !x.mal; }).length > 0; }
+  function enviarAud() {
+    var x = colaAud().filter(function (y) { return !y.mal; })[0];
+    if (!x || S.enviandoAud || !S.token) return;
+    S.enviandoAud = true;
+    var quitar = function () { ponerColaAud(colaAud().filter(function (y) { return y.op !== x.op; })); };
+    var marcar = function (txt) { ponerColaAud(colaAud().map(function (y) { if (y.op === x.op) y.mal = txt; return y; })); pito(false); aviso(esc(x.codigo) + ': ' + esc(txt), 'mal'); };
+    api({ accion: 'audGuardar', op: x.op, local: x.local, codigo: x.codigo, modo: x.modo, cantidad: x.cantidad, visto: x.visto }).then(function (r) {
+      S.enviandoAud = false; S.audSinRed = false;
+      if (r.cambio) marcar('No se guardó. ' + r.mensaje);
+      else {
+        quitar();
+        if (S.aud && x.local === audLocal()) {
+          audPintarHoy(r.hoy);
+          S.aud.hechos = [{ codigo: x.codigo, descripcion: x.descripcion, stock: r.stock, dif: r.diferencia, ojo: r.ojo }].concat(S.aud.hechos.filter(function (h) { return h.codigo !== x.codigo; })).slice(0, 30);
+        }
+        if (r.ojo) { pito(false); aviso(esc(x.codigo) + ': ' + esc(r.ojo), 'mal'); }
+      }
+      if (S.vista === 'vAuditoria') { pintarAudUltimos(); if (S.aud.espera === x.codigo) { S.aud.espera = ''; buscarAud(x.codigo); } }
+      enviarAud();
+    }).catch(function (e) {
+      S.enviandoAud = false;
+      if (e.respondio) marcar('No se guardó. ' + e.message); else S.audSinRed = true;   // sin conexión: se reintenta solo
+      if (S.vista === 'vAuditoria') pintarAudUltimos();
+      if (e.respondio) enviarAud();
+    });
+  }
   function pintarAudUltimos() {
-    var l = S.aud.hechos;
-    $('audUlt').innerHTML = l.length ? '<div class="caja"><h2>Lo último que contaste</h2>' + l.slice(0, 10).map(function (x, i) {
-      return '<div class="ultaud" data-au="' + i + '"><span><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '</span><b>' + x.stock + (x.dif ? ' (' + (x.dif > 0 ? '+' : '') + x.dif + ')' : '') + '</b></div>';
-    }).join('') + '</div>' : '';
+    var l = S.aud.hechos, c = colaAud(), esp = c.filter(function (x) { return !x.mal; }), mal = c.filter(function (x) { return x.mal; });
+    $('audUlt').innerHTML = (mal.length ? '<div class="caja"><h2 class="mal">No se guardaron: cuéntalos otra vez</h2>' + mal.map(function (x) {
+      return '<div class="res malo"><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '<div>' + esc(audNombre(x.local)) + ' · escribiste ' + x.cantidad + '. ' + esc(x.mal) + '</div><button class="btn azul" data-am="' + esc(x.op) + '">Contar otra vez</button></div>';
+    }).join('') + '</div>' : '') +
+    (esp.length ? '<div class="caja"><h2>Guardando (' + esp.length + ')</h2><div class="fdet">' + (S.audSinRed ? '<b class="mal">Sin conexión.</b> Se guardan solos cuando vuelva la señal.' : 'Puedes seguir escaneando.') + '</div>' + esp.map(function (x) {
+      return '<div class="ultaud"><span><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + '</span><b>' + (x.modo === 'SUMAR' ? '+' : '') + x.cantidad + '</b></div>';
+    }).join('') + '</div>' : '') +
+    (l.length ? '<div class="caja"><h2>Lo último que se guardó</h2>' + l.slice(0, 10).map(function (x, i) {
+      return '<div class="ultaud" data-au="' + i + '"><span><b>' + esc(x.codigo) + '</b> · ' + esc(x.descripcion) + (x.ojo ? '<div class="mal">' + esc(x.ojo) + '</div>' : '') + '</span><b>' + x.stock + (x.dif ? ' (' + (x.dif > 0 ? '+' : '') + x.dif + ')' : '') + '</b></div>';
+    }).join('') + '</div>' : '');
     Array.prototype.forEach.call(document.querySelectorAll('[data-au]'), function (d) { d.onclick = function () { buscarAud(l[+d.getAttribute('data-au')].codigo); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-am]'), function (b) {
+      b.onclick = function () {
+        var x = colaAud().filter(function (y) { return y.op === b.getAttribute('data-am'); })[0];
+        if (!x) return;
+        ponerColaAud(colaAud().filter(function (y) { return y.op !== x.op; }));
+        if (x.local !== audLocal()) { LS.setItem('bod_aud_local', x.local); S.aud.hechos = []; $('audHoy').innerHTML = ''; pintarAudLocal(); }
+        pintarAudUltimos(); buscarAud(x.codigo);
+      };
+    });
   }
   function camaraAud() {
     S.aud.cam = !(S.otro && S.otro.boton === 'bAudCam');
@@ -1023,10 +1068,11 @@
     q = String(q || '').trim();
     var loc = audLocal(), a = S.aud, div = $('audRes');
     if (!loc) return aviso('Elige primero qué local estás contando.', 'mal');
-    if (!q || a.guardando) return;
+    if (!q) return;
     cerrarOtro();
     $('inAud').value = q;
     var turno = ++a.turno;
+    a.espera = '';
     div.innerHTML = '<div class="caja gris">Buscando ' + esc(q) + '…</div>';
     api({ accion: 'audBuscar', local: loc, q: q }).then(function (r) {
       if (turno !== a.turno || S.vista !== 'vAuditoria') return;
@@ -1042,6 +1088,11 @@
     }).catch(function (e) { if (turno === a.turno) div.innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
   function tarjetaAud(p, modo) {
+    if (enColaAud(audLocal(), p.codigo)) {
+      S.aud.espera = p.codigo;
+      $('audRes').innerHTML = '<div class="caja yacont"><b>' + esc(p.codigo) + '</b>: todavía se está guardando lo que contaste. En un momento se abre solo.</div>';
+      return enviarAud();
+    }
     var loc = audLocal(), a = S.aud, div = $('audRes'), u = p.ultimo, sis = p.sistema, op = nuevaOp(), avisado = -1;
     modo = modo || (u ? '' : 'TOTAL');
     if (!modo) pito(false); else pito(true);
@@ -1070,25 +1121,13 @@
         $('aGuardar').textContent = 'Sí, hay ' + n + ': guardar'; $('aGuardar').className = 'btn naranja';
         return;
       }
-      var campos = div.querySelectorAll('input, button');
-      a.guardando = true;
-      Array.prototype.forEach.call(campos, function (z) { z.disabled = true; });
-      $('aGuardar').textContent = 'Guardando…';
-      api({ accion: 'audGuardar', op: op, local: loc, codigo: p.codigo, modo: modo, cantidad: n, visto: sis }).then(function (r) {
-        a.guardando = false;
-        if (r.cambio) { p.sistema = r.sistema; tarjetaAud(p, modo); $('aMsg').innerHTML = '<div class="res faltan">' + esc(r.mensaje) + '</div>'; return pito(false); }
-        audPintarHoy(r.hoy); pito(true);
-        a.hechos = [{ codigo: p.codigo, descripcion: p.descripcion, stock: r.stock, dif: r.diferencia }].concat(a.hechos.filter(function (x) { return x.codigo !== p.codigo; })).slice(0, 30);
-        div.innerHTML = '<div class="caja res ' + (r.diferencia ? 'faltan' : 'ok') + '"><b>' + esc(r.mensaje) + '</b>' + (r.ojo ? '<div class="isininv">' + esc(r.ojo) + '</div>' : '') + '<div class="fdet">Escanea el siguiente.</div></div>';
-        pintarAudUltimos(); $('inAud').value = '';
-        if (a.cam && S.vista === 'vAuditoria') { a.cam = false; camaraAud(); }
-        window.scrollTo(0, 0);
-      }).catch(function (e) {
-        a.guardando = false;
-        if (!$('aMsg')) return;
-        Array.prototype.forEach.call(campos, function (z) { z.disabled = false; });
-        ver(); $('aMsg').innerHTML = '<div class="res malo">' + esc(e.message) + ' Si fue la conexión, toca Guardar otra vez: no se guarda dos veces.</div>';
-      });
+      ponerColaAud(colaAud().concat([{ op: op, local: loc, codigo: p.codigo, descripcion: p.descripcion, modo: modo, cantidad: n, visto: sis }]));
+      pito(true); $('inAud').value = '';
+      var queda = modo === 'SUMAR' ? sis + n : n;
+      div.innerHTML = '<div class="caja res ' + (queda === sis ? 'ok' : 'faltan') + '"><b>' + esc(p.codigo) + ': ' + (queda === sis ? 'correcto, hay ' + n : modo === 'SUMAR' ? 'se suman ' + n : 'había ' + sis + ' en el sistema y pones ' + n) + '</b><div class="fdet">Escanea el siguiente.</div></div>';
+      pintarAudUltimos(); enviarAud();
+      if (a.cam) { a.cam = false; camaraAud(); }
+      window.scrollTo(0, 0);
     };
     if (num) {
       $('aMenos').onclick = function () { num.value = Math.max(0, Math.max(val(), 0) - 1); ver(); };
@@ -1108,7 +1147,7 @@
       api({ accion: 'imprimir', id: 'LIBRE', local: l, items: [{ codigo: p.codigo, n: n }] })
         .then(function () { pito(true); aviso(n + ' etiqueta(s) de ' + esc(p.codigo) + ' enviadas a ' + nombreLocal(l) + '.'); })
         .catch(function (e) { aviso(esc(e.message), 'mal'); })
-        .then(function () { if (!a.guardando) b.disabled = false; b.textContent = 'Imprimir etiqueta'; });
+        .then(function () { b.disabled = false; b.textContent = 'Imprimir etiqueta'; });
     };
     div.scrollIntoView({ block: 'start' });
   }
@@ -1376,7 +1415,7 @@
       if (S.llave && LS.getItem('bod_minombre') && !S.autoIntento) { S.autoIntento = true; entrarConNombre(true); }
       return;
     }
-    if (S.irAud) { S.irAud = false; return vistaAuditoria(); }
+    if (parametro('v') === 'auditoria') return vistaAuditoria();
     var f = parametro('f');
     if (f) abrirFactura(f).catch(function () {}); else vistaLista();
   }
@@ -1395,7 +1434,7 @@
     $('bFotoLibre').onclick = function () { $('fotoLibre').click(); };
     $('fotoLibre').onchange = function () { leerFoto(this, $('resBuscarLibre'), elegirLibre, soloInventario, true); };
     $('bIrAud').onclick = vistaAuditoria;
-    $('bAudVolver').onclick = vistaLista;
+    $('bAudVolver').onclick = function () { if (history.replaceState) history.replaceState(null, '', location.pathname); vistaLista(); };
     $('bAudCam').onclick = camaraAud;
     $('bAudFoto').onclick = function () { cerrarOtro(); S.aud.cam = false; $('fotoAud').click(); };
     $('fotoAud').onchange = function () { leerFoto(this, $('audRes'), buscarAud, soloInventario, true); };
@@ -1448,16 +1487,18 @@
       else if (S.vista === 'vFactura') pulso();
     });
     setInterval(pulso, 10000);
+    setInterval(enviarAud, 10000);
+    window.addEventListener('online', enviarAud);
   }
   if (!API) { document.body.innerHTML = '<p style="padding:20px">Falta configurar la dirección del sistema.</p>'; return; }
   // La llave del enlace se guarda en el celular y se quita de la barra de direcciones
   var llave = parametro('k'), locAud = (parametro('local') || '').toUpperCase();
-  S.irAud = parametro('v') === 'auditoria';
-  if (S.irAud && audNombre(locAud)) LS.setItem('bod_aud_local', locAud);
+  var irAud = parametro('v') === 'auditoria';
+  if (irAud && audNombre(locAud)) LS.setItem('bod_aud_local', locAud);
   if (llave) {
     S.llave = llave; LS.setItem('bod_llave', llave);
     var fq = parametro('f');
-    if (history.replaceState) history.replaceState(null, '', location.pathname + (S.irAud ? '?v=auditoria' : fq ? '?f=' + encodeURIComponent(fq) : ''));
+    if (history.replaceState) history.replaceState(null, '', location.pathname + (irAud ? '?v=auditoria' : fq ? '?f=' + encodeURIComponent(fq) : ''));
   }
   enlazar();
   inicio();
