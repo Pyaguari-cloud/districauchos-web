@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Prueba del lector</title>
+<link rel="stylesheet" href="/bodega/pruebas/app.css?v=25"><script src="/bodega/lib/html5-qrcode.min.js"></script><script src="/bodega/lib/zxing-reader-3.1.9.js"></script>
+<style>.li{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #e2e8f0;background:#fff;font-size:14px}.li b{min-width:26px}.li span{flex:1}.li i{font-style:normal;font-weight:bold;font-size:12px;min-width:62px;text-align:center;border-radius:8px;padding:4px 2px;background:#e2e8f0;color:#64748b}.li i.si{background:#16a34a;color:#fff}.li i.no{background:#dc2626;color:#fff}#ult{font-size:18px;font-weight:bold;min-height:26px;margin-top:8px}</style></head><body>
+<header><div class="t">Prueba del lector</div></header><div class="prueba">SISTEMA DE PRUEBAS: aquí no se guarda nada en el inventario</div>
+<div class="caja"><div id="lector"></div><div id="ult"></div><button class="btn azul" id="bCam">Abrir cámara</button><div id="marcador" class="fdet" style="font-size:16px;margin-top:8px"></div>
+<div class="fila2"><button class="btn gris" id="bCopiar">Copiar resultado</button><button class="btn gris" id="bBorrar">Empezar de nuevo</button></div></div><div id="lista"></div><div class="aviso" id="aviso"></div>
+<script>(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, S = { cap: 0 }, LISTA = [{"id":1,"t":"C9341","f":"Code128","d":"Normal (para empezar)","trampa":false},{"id":2,"t":"8808988574535","f":"EAN13","d":"Normal, de fábrica","trampa":false},{"id":3,"t":"C1783","f":"Code128","d":"Muy pequeño","trampa":false},{"id":4,"t":"0789419193GR0539BBQ34","f":"Code128","d":"Muy largo y fino, tipo GM","trampa":false},{"id":5,"t":"1122050Y05","f":"Code128","d":"Dentro de bolsa con brillo","trampa":false},{"id":6,"t":"7898410232615","f":"EAN13","d":"Casi borrado (tinta gris)","trampa":false},{"id":7,"t":"96456716","f":"Code128","d":"Desenfocado","trampa":false},{"id":8,"t":"ABC-1234","f":"Code39","d":"Code 39, inclinado 20°","trampa":false},{"id":9,"t":"CV110426","f":"Code128","d":"De lado (90°)","trampa":false},{"id":10,"t":"7899662132753","f":"EAN13","d":"De cabeza (180°)","trampa":false},{"id":11,"t":"TC2646","f":"Code128","d":"Inclinado 45°","trampa":false},{"id":12,"t":"036000291452","f":"UPCA","d":"UPC-A, curvado como en un tubo","trampa":false},{"id":13,"t":"MG77A02","f":"Code128","d":"Arrugado","trampa":false},{"id":14,"t":"96385074","f":"EAN8","d":"EAN-8 rayado","trampa":false},{"id":15,"t":"17540GATES","f":"Code128","d":"Manchado de grasa","trampa":false},{"id":16,"t":"H101709","f":"Code128","d":"Impresora con líneas en blanco","trampa":false},{"id":17,"t":"17898410232612","f":"ITF","d":"ITF de caja de cartón","trampa":false},{"id":18,"t":"SPUC9M39050","f":"Code128","d":"Muy bajito (cortado a lo alto)","trampa":false},{"id":19,"t":"8808988596056","f":"EAN13","d":"Mitad con sombra fuerte","trampa":false},{"id":20,"t":"01234565","f":"UPCE","d":"UPC-E pequeño","trampa":false},{"id":21,"t":"DAYCO5PK1695","f":"Code128","d":"Barras rojo oscuro sobre amarillo","trampa":false},{"id":22,"t":"6PK1822","f":"Code128","d":"Blanco sobre negro (al revés)","trampa":false},{"id":23,"t":"QR-DISTRICAUCHOS-23","f":"QRCode","d":"QR pequeño e inclinado","trampa":false},{"id":24,"t":"96535081GM","f":"Code39","d":"Tinta corrida (barras gordas)","trampa":false},{"id":25,"t":"FC6047","f":"Code128","d":"Sin margen a los lados","trampa":false},{"id":26,"t":"BT50X","f":"Code128","d":"TODO junto: brillo, desenfoque, giro y arruga","trampa":false},{"id":27,"t":"7702155012343","f":"EAN13","d":"TRAMPA: cortado a la mitad. NO debe leerse","trampa":true},{"id":28,"t":"FALSO9999","f":"Code128","d":"TRAMPA: tapado en el centro. NO debe leerse","trampa":true}];
+  // Ajustes aparte, para no cambiar los del lector de la bodega
+  var LS = { getItem: function (k) { return localStorage.getItem('estres_' + k); }, setItem: function (k, v) { localStorage.setItem('estres_' + k, v); }, removeItem: function (k) { localStorage.removeItem('estres_' + k); } };
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function aviso(t, tipo) { var a = $('aviso'); a.className = 'aviso ' + (tipo || 'ok'); a.innerHTML = t; a.style.display = 'block'; clearTimeout(S.t); S.t = setTimeout(function () { a.style.display = 'none'; }, 4000); }
+  // ---------- lector de códigos ----------
+  // 12/12: solo los formatos que usan en etiquetas (Codabar y Code 93 daban lecturas falsas)
+  function formatos() {
+    var F = Html5QrcodeSupportedFormats;
+    return [F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.QR_CODE];
+  }
+  // Visor compacto: la cámara se ve en una franja con el recuadro donde se pone el código (no la cámara entera).
+  // Lectura segura: un código cuenta cuando se lee 2 veces seguidas igual; mientras la MISMA etiqueta siga frente
+  // a la cámara no se vuelve a contar (antes se contaba de nuevo cada 1,5 s si se quedaba quieta). Para contar otra
+  // etiqueta igual, se aparta la cámara un momento (el recuadro vuelve de verde a blanco = listo para la siguiente).
+  function visorDe(div) {
+    var v = div.parentNode;
+    if (v.classList && v.classList.contains('visor')) return v;
+    v = document.createElement('div'); v.className = 'visor';
+    div.parentNode.insertBefore(v, div); v.appendChild(div);
+    var g = document.createElement('div'); g.className = 'guia'; g.innerHTML = '<i></i>'; v.appendChild(g);
+    var c = document.createElement('div'); c.className = 'ctrl'; v.parentNode.insertBefore(c, v.nextSibling);
+    return v;
+  }
+  // ---------- 16/12: lector nuevo (zxing-wasm). Lee la imagen completa de la cámara; html5-qrcode la achicaba al
+  // ancho de la pantalla y perdía las barras finas. El lector anterior queda de respaldo. ----------
+  var FORM_NUEVO = ['Code128', 'Code39', 'EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF', 'QRCode'], motorP = null;
+  function motorNuevo() {
+    if (!window.ZXingWASM || typeof WebAssembly === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+    if (!motorP) {
+      motorP = new Promise(function (si, no) {
+        setTimeout(function () { no(new Error('tardó')); }, 12000);
+        window.ZXingWASM.prepareZXingModule({ overrides: { locateFile: function () { return '/bodega/lib/zxing-reader-3.1.9.wasm'; } }, fireImmediately: true }).then(si, no);
+      });
+      motorP.catch(function () { motorP = null; });
+    }
+    return motorP;
+  }
+  function usarNuevo() { return LS.getItem('bod_lector') !== 'anterior'; }
+  // Deja el código igual que lo daba el lector anterior: UPC-A con 12 números y UPC-E con 8 (el motor nuevo los da con 13)
+  function textoBarra(r) {
+    var t = String(r.text || '').trim(), f = r.format;
+    // ITF no tiene protección: un pedazo del código se lee como si fuera otro más corto. Con 14 números se revisa el verificador
+    if (f === 'ITF') {
+      if (t.length < 6) return '';
+      if (t.length !== 14) return t;
+      for (var s = 0, i = 0; i < 13; i++) s += +t.charAt(i) * (i % 2 ? 1 : 3);
+      return (10 - s % 10) % 10 === +t.charAt(13) ? t : '';
+    }
+    if (f === 'EAN13' || f === 'UPCA') return /^0\d{12}$/.test(t) ? t.slice(1) : t;
+    if (f !== 'UPCE') return t;
+    var u = t.length === 13 ? t.slice(1) : t;
+    if (u.length !== 12) return t;
+    var m = u.slice(1, 6), p = u.slice(6, 11), x = '';
+    if (/[012]00$/.test(m) && p.slice(0, 2) === '00') x = m.slice(0, 2) + p.slice(2) + m.charAt(2);
+    else if (/00$/.test(m) && p.slice(0, 3) === '000') x = m.slice(0, 3) + p.slice(3) + '3';
+    else if (/0$/.test(m) && p.slice(0, 4) === '0000') x = m.slice(0, 4) + p.charAt(4) + '4';
+    else if (p.slice(0, 4) === '0000' && p.charAt(4) >= '5') x = m + p.charAt(4);
+    return x ? u.charAt(0) + x + u.charAt(11) : t;
+  }
+  // ITF (salvo el de 14) y UPC-E pueden salir de un PEDAZO de otro código si está inclinado (medido con miles de casos al
+  // azar). Solo se aceptan sin girar la imagen, con 4 lecturas iguales y si al girarla no aparece un código más largo.
+  function esDebil(r) { return r.format === 'UPCE' || (r.format === 'ITF' && textoBarra(r).length !== 14); }
+  var GIROS = [8, -8, 16, -16, 26, -26, 38, -38];
+  // girada(angulo) = la misma imagen girada. Devuelve la lista sin los débiles dudosos
+  function sinPedazos(l, tipo, girada) {
+    var fuertes = l.filter(function (r) { return !esDebil(r); });
+    if (fuertes.length || !l.length) return Promise.resolve(fuertes);
+    if (tipo !== 'normal' && tipo !== 'zonas') return Promise.resolve([]);
+    var d = l[0], largo = textoBarra(d).length, n = 0;
+    var sigue = function () {
+      if (n >= GIROS.length) return Promise.resolve([d]);
+      return leerBarras(girada(GIROS[n++])).then(function (x) {
+        return x.some(function (y) { return !esDebil(y) || textoBarra(y).length > largo || (textoBarra(y).length === largo && textoBarra(y) !== textoBarra(d)); }) ? [] : sigue();
+      });
+    };
+    return sigue();
+  }
+  function leerBarras(datos, girar, max) {
+    return window.ZXingWASM.readBarcodes(datos, { formats: FORM_NUEVO, textMode: 'Plain', tryHarder: true, tryRotate: !!girar, tryInvert: false, maxNumberOfSymbols: max || 4 })
+      .then(function (l) { return l.filter(function (r) { return r.isValid && textoBarra(r); }); });
+  }
+  // Un código cuenta cuando se lee 2 veces seguidas igual; la misma etiqueta quieta no se vuelve a contar
+  // (los que no tienen verificador, "debiles", necesitan 4)
+  function lecturaSegura(visor, alLeer) {
+    var st = { cand: '', n: 0, tCand: 0, acc: '', tAcc: 0 }, verdeT = null;
+    function marcar() {
+      visor.classList.add('vista');
+      clearTimeout(verdeT); verdeT = setTimeout(function () { visor.classList.remove('vista'); }, 1000);
+    }
+    return function (txt, debil) {
+      txt = String(txt || '').trim();
+      if (!txt) return false;
+      var ahora = Date.now();
+      if (txt === st.acc && ahora - st.tAcc < 1000) { st.tAcc = ahora; marcar(); return true; }   // la misma etiqueta sigue ahí
+      if (txt === st.cand && ahora - st.tCand < 800) st.n++; else { st.cand = txt; st.n = 1; }
+      st.tCand = ahora;
+      if (st.n < (debil ? 4 : 2)) return false;
+      st.acc = txt; st.tAcc = ahora; st.cand = ''; st.n = 0;
+      marcar();
+      alLeer(txt);
+      return true;
+    };
+  }
+  // Junta cada n filas en una: borra rayas, manchas y líneas en blanco de la impresora
+  function promediar(d, n) {
+    var w = d.width, H = Math.floor(d.height / n), p = d.data, o = new ImageData(w, H * 3), q = o.data, x, y, k, z, i, s;
+    for (y = 0; y < H; y++) for (x = 0; x < w; x++) {
+      for (s = 0, k = 0; k < n; k++) { i = ((y * n + k) * w + x) * 4; s += p[i] + p[i + 1] * 2 + p[i + 2]; }
+      s = s / (4 * n);
+      for (z = 0; z < 3; z++) { i = ((y * 3 + z) * w + x) * 4; q[i] = q[i + 1] = q[i + 2] = s; q[i + 3] = 255; }
+    }
+    return o;
+  }
+  // Sube el contraste por zonas (tinta gris, sombras, brillo). negativo: barras blancas sobre fondo negro
+  function porZonas(d, r, negativo) {
+    var w = d.width, h = d.height, p = d.data, o = new Uint8Array(w), n = Math.ceil(w / r), mi = new Uint8Array(n), ma = new Uint8Array(n), x, y, b, z, z2, c, t, lo, hi, v;
+    for (y = 0; y < h; y++) {
+      b = y * w * 4; mi.fill(255); ma.fill(0);
+      for (x = 0; x < w; x++) { v = o[x] = (p[b + x * 4] + p[b + x * 4 + 1] * 2 + p[b + x * 4 + 2]) >> 2; z = (x / r) | 0; if (v < mi[z]) mi[z] = v; if (v > ma[z]) ma[z] = v; }
+      for (x = 0; x < w; x++) {
+        c = x / r - 0.5; z = Math.max(0, Math.min(n - 1, Math.floor(c))); z2 = Math.min(n - 1, z + 1); t = Math.max(0, Math.min(1, c - z));
+        lo = mi[z] * (1 - t) + mi[z2] * t; hi = ma[z] * (1 - t) + ma[z2] * t;
+        v = hi - lo < 10 ? (negativo ? 0 : 255) : Math.max(0, Math.min(255, (o[x] - lo) * 255 / (hi - lo)));
+        p[b + x * 4] = p[b + x * 4 + 1] = p[b + x * 4 + 2] = negativo ? 255 - v : v;
+      }
+    }
+    return d;
+  }
+  function abrirLector(divId, alLeer, alFoto) {
+    var m = usarNuevo() ? motorNuevo() : null;
+    if (!m) return abrirAnterior(divId, alLeer, alFoto).then(function (l) { return conCambio(l, divId, alLeer, alFoto); });
+    return m.then(function () { return true; }, function () { return false; }).then(function (si) {
+      if (!si) return abrirAnterior(divId, alLeer, alFoto);   // no cargó el motor: el lector de siempre
+      return abrirNuevo(divId, alLeer, alFoto).then(function (l) { return conCambio(l, divId, alLeer, alFoto); });
+    });
+  }
+  // Botón para comparar o volver al lector anterior sin cerrar la cámara
+  function conCambio(l, divId, alLeer, alFoto) {
+    if (!window.ZXingWASM || typeof WebAssembly === 'undefined') return l;
+    var h = { dentro: l, cerrado: false, stop: function () { h.cerrado = true; return h.dentro ? h.dentro.stop() : Promise.resolve(); }, clear: function () { if (h.dentro) h.dentro.clear(); } };
+    var pon = function () {
+      var ctrl = $(divId).parentNode.nextSibling, b = document.createElement('button');
+      b.className = 'enlace'; b.textContent = usarNuevo() ? 'Lector nuevo. ¿Problemas? Usar el anterior' : 'Lector anterior. Probar el nuevo';
+      b.onclick = function () {
+        b.disabled = true;
+        LS.setItem('bod_lector', usarNuevo() ? 'anterior' : 'nuevo');
+        var viejo = h.dentro; h.dentro = null;
+        Promise.resolve(viejo.stop()).catch(function () {}).then(function () { try { viejo.clear(); } catch (e) {} if (h.cerrado) return null; return (usarNuevo() ? abrirNuevo : abrirAnterior)(divId, alLeer, alFoto); })
+          .then(function (n) { if (!n) return; h.dentro = n; if (h.cerrado) return n.stop().then(function () { n.clear(); }); pon(); })
+          .catch(function (e) { aviso(errorCamara(e), 'mal'); });
+      };
+      ctrl.appendChild(b);
+    };
+    pon();
+    return h;
+  }
+  function botonFoto(visor, ctrl, alFoto) {
+    if (!alFoto || S.cap < 4) return;
+    var bf = document.createElement('button');
+    bf.className = 'btn naranja'; bf.textContent = 'No tiene barras o no lee: leer el código escrito';
+    bf.onclick = function () { var d = cuadro(visor); if (d) alFoto(d); else aviso('La cámara todavía no está lista.', 'mal'); };
+    ctrl.appendChild(bf);
+  }
+  function abrirNuevo(divId, alLeer, alFoto) {
+    var div = $(divId), visor = visorDe(div), ctrl = visor.nextSibling;
+    visor.style.display = 'block'; visor.classList.remove('vista'); ctrl.innerHTML = ''; div.innerHTML = '';
+    var video = document.createElement('video');
+    video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); video.muted = true; video.autoplay = true;
+    div.appendChild(video); visor.classList.add('nuevo');
+    var pista = visor.querySelector('.pista') || document.createElement('div');
+    pista.className = 'pista'; pista.style.display = 'none'; visor.appendChild(pista);
+    var lienzo = document.createElement('canvas'), g = lienzo.getContext('2d', { willReadFrequently: true });
+    var vivo = true, flujo = null, reloj = null, ajuste = {}, tEspera = Date.now(), fallosMotor = 0;
+    var segura = lecturaSegura(visor, function (t) { if (vivo) alLeer(t); });
+    var pista_ = function () { return flujo && flujo.getVideoTracks()[0]; };
+    function pedir(cam) {
+      var v = { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] };
+      if (cam) v.deviceId = { exact: cam }; else v.facingMode = { ideal: 'environment' };
+      return navigator.mediaDevices.getUserMedia({ video: v, audio: false });
+    }
+    function soltar() { if (flujo) flujo.getTracks().forEach(function (t) { t.stop(); }); flujo = null; }
+    function encender() {
+      var cam = LS.getItem('bod_cam') || '';
+      return pedir(cam).catch(function (e) {
+        if (!cam || /NotAllowed/.test(e.name)) throw e;
+        LS.removeItem('bod_cam'); return pedir('');   // esa cámara ya no existe: la normal
+      }).then(function (f) {
+        if (!vivo) { f.getTracks().forEach(function (t) { t.stop(); }); return; }
+        flujo = f; ajuste = {}; video.srcObject = f;
+        var p = video.play(); if (p && p.catch) p.catch(function () {});
+        tEspera = Date.now();
+        dibujarControles();
+      });
+    }
+    function aplicar() {
+      var t = pista_(); if (!t || !t.applyConstraints) return Promise.resolve();
+      var a = { focusMode: 'continuous' }; if (ajuste.zoom) a.zoom = ajuste.zoom; if (ajuste.torch !== undefined) a.torch = ajuste.torch;
+      return t.applyConstraints({ advanced: [a] }).catch(function () {});
+    }
+    var capaz = {
+      getRunningTrackCameraCapabilities: function () {
+        var t = pista_(), c = (t && t.getCapabilities && t.getCapabilities()) || {};
+        return {
+          zoomFeature: function () { return { isSupported: function () { return !!c.zoom; }, min: function () { return c.zoom.min; }, max: function () { return c.zoom.max; }, apply: function (v) { ajuste.zoom = v; return aplicar(); } }; },
+          torchFeature: function () { return { isSupported: function () { return !!c.torch; }, apply: function (v) { ajuste.torch = v; return aplicar(); } }; }
+        };
+      },
+      applyVideoConstraints: aplicar
+    };
+    function dibujarControles() {
+      var extra = ctrl.querySelector('.enlace');
+      controles(capaz, visor, ctrl); botonFoto(visor, ctrl, alFoto); if (extra) ctrl.appendChild(extra);
+      if (!navigator.mediaDevices.enumerateDevices) return;
+      navigator.mediaDevices.enumerateDevices().then(function (l) {
+        if (!vivo) return;
+        var cams = l.filter(function (d) { return d.kind === 'videoinput' && d.deviceId && d.label && !/front|frontal|delant|selfie|user/i.test(d.label); });
+        if (cams.length < 2 || ctrl.querySelector('[data-cam]')) return;
+        var b = document.createElement('span'), fila = ctrl.querySelector('.de');
+        if (!fila) { fila = document.createElement('div'); fila.className = 'de'; ctrl.insertBefore(fila, ctrl.firstChild); }
+        b.setAttribute('data-cam', '1'); b.textContent = 'Otra cámara'; fila.appendChild(b);
+        b.onclick = function () {
+          var t = pista_(), act = (t && t.getSettings && t.getSettings().deviceId) || LS.getItem('bod_cam') || '', i = cams.map(function (c) { return c.deviceId; }).indexOf(act);
+          LS.setItem('bod_cam', cams[(i + 1) % cams.length].deviceId);
+          soltar(); encender().catch(function (e) { aviso(errorCamara(e), 'mal'); });
+        };
+      }).catch(function () {});
+    }
+    // Solo lo que está dentro del recuadro, pero con todos los puntos que da la cámara. giro: para códigos inclinados
+    function recorte(giro) {
+      var vw = video.videoWidth, vh = video.videoHeight, an = video.clientWidth || 346;
+      if (!vw || !vh) return null;
+      var k = vw / an, w = Math.min(vw, Math.round(an * 0.92 * k)), h = Math.min(vh, Math.round(Math.max(60, Math.min(an * 0.9 * 0.4, 150)) * k));
+      var e = Math.min(1, 1600 / w);
+      var lw = Math.round(w * e), lh = Math.round(h * e), a = (giro || 0) * Math.PI / 180;
+      lienzo.width = lw; lienzo.height = giro ? Math.round(Math.min(lw * 0.7, lw * Math.abs(Math.sin(a)) + lh * Math.cos(a))) : lh;
+      if (giro) { g.fillStyle = '#888'; g.fillRect(0, 0, lw, lienzo.height); g.translate(lw / 2, lienzo.height / 2); g.rotate(a); g.translate(-lw / 2, -lh / 2); }
+      g.drawImage(video, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, lw, lh);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      return g.getImageData(0, 0, lienzo.width, lienzo.height);
+    }
+    // Si se ven varios códigos, el más cercano a la línea roja
+    function delCentro(l) {
+      var y = lienzo.height / 2, d = function (r) { var p = r.position; return Math.abs((p.topLeft.y + p.topRight.y + p.bottomLeft.y + p.bottomRight.y) / 4 - y); };
+      return l.slice().sort(function (a, b) { return d(a) - d(b); })[0];
+    }
+    // Intentos distintos (medidos el 16/12 con 28 códigos difíciles, out/lector-banco). Cada uno tarda parecido; cuando uno
+    // lee algo, se repite el mismo para confirmar la segunda lectura.
+    var RAPIDOS = ['normal', 'zonas'], TODOS = ['normal', 'zonas', 'g-20', 'normal', 'brillo', 'g20', 'zonas', 'lado', 'g-45', 'normal', 'negro', 'g45'];
+    function intento(tipo) {
+      var m = /^g(-?\d+)$/.exec(tipo), d = recorte(m ? +m[1] : 0);
+      if (!d) return null;
+      if (tipo === 'zonas') d = porZonas(promediar(d, 14), 80, false);
+      if (tipo === 'negro') d = porZonas(promediar(d, 14), 80, true);
+      if (tipo === 'brillo') d = porZonas(d, 60, false);
+      return leerBarras(d, tipo === 'lado').then(function (l) {
+        return sinPedazos(l, tipo, recorte);
+      });
+    }
+    var vuelta = 0, repetir = '';
+    function mirar() {
+      if (!vivo) return;
+      var otra = function (ms) { if (vivo) reloj = setTimeout(mirar, ms); };
+      if (document.visibilityState === 'hidden' || !flujo || video.readyState < 2) return otra(150);
+      // Los intentos inclinados, de lado y en negativo entran solo si lleva rato sin leer
+      var plan = Date.now() - tEspera > 700 ? TODOS : RAPIDOS, tipo = repetir || plan[vuelta++ % plan.length], p = null;
+      try { p = intento(tipo); } catch (e) {}
+      if (!p) return otra(100);
+      p.then(function (l) {
+        if (!vivo) return;
+        fallosMotor = 0;
+        var c = l.length ? delCentro(l) : null;
+        repetir = c ? tipo : '';
+        if (c && segura(textoBarra(c), esDebil(c))) { tEspera = Date.now(); pista.style.display = 'none'; }
+        else if (Date.now() - tEspera > 3500) { pista.textContent = '¿No lee? Acércate o aléjate un poco, evita el brillo, o prueba el zoom y la luz.'; pista.style.display = 'block'; }
+        otra(35);
+      }, function () {
+        if (++fallosMotor === 15 && vivo) aviso('El lector nuevo falla en este celular. Toca "Usar el anterior".', 'mal');
+        otra(200);
+      });
+    }
+    function alVolver() {
+      if (!vivo || document.visibilityState === 'hidden') return;
+      var t = pista_();
+      if (!t || t.readyState === 'ended') { soltar(); encender().catch(function () {}); }
+      else { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+      tEspera = Date.now();
+    }
+    function parar() {
+      vivo = false; clearTimeout(reloj); document.removeEventListener('visibilitychange', alVolver);
+      soltar(); video.srcObject = null; visor.classList.remove('nuevo', 'vista'); pista.style.display = 'none';
+      return Promise.resolve();
+    }
+    document.addEventListener('visibilitychange', alVolver);
+    return encender().then(function () { mirar(); return { stop: parar, clear: function () { if (!vivo && video.parentNode === div) div.removeChild(video); } }; },
+      function (e) { parar(); visor.style.display = 'none'; ctrl.innerHTML = ''; div.innerHTML = ''; throw e; });
+  }
+  // Todos los códigos de barras de una foto, con el motor nuevo
+  function barrasNuevo(file) {
+    var m = usarNuevo() ? motorNuevo() : null;
+    if (!m) return Promise.resolve([]);
+    return m.then(function () {
+      return new Promise(function (ok, mal) {
+        var u = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+          try {
+            var k = Math.min(1, 2600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+            c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+            var x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+            ok(x.getImageData(0, 0, c.width, c.height));
+          } catch (e) { mal(e); }
+          URL.revokeObjectURL(u);
+        };
+        im.onerror = function () { URL.revokeObjectURL(u); mal(new Error('foto')); };
+        im.src = u;
+      });
+    }).then(function (d) { return leerBarras(d, true, 6); }).then(function (l) {
+      var ya = {}; return l.filter(function (r) { return !esDebil(r); }).map(textoBarra).filter(function (t) { if (ya[t]) return false; ya[t] = 1; return true; });
+    }).catch(function () { return []; });
+  }
+  // Lector anterior (html5-qrcode): respaldo
+  function abrirAnterior(divId, alLeer, alFoto) {
+    var div = $(divId), visor = visorDe(div), ctrl = visor.nextSibling;
+    visor.style.display = 'block'; visor.classList.remove('vista'); ctrl.innerHTML = '';
+    var l = new Html5Qrcode(divId, { formatsToSupport: formatos(), experimentalFeatures: { useBarCodeDetectorIfSupported: true }, useBarCodeDetectorIfSupported: true, verbose: false });
+    var st = { cand: '', n: 0, tCand: 0, acc: '', tAcc: 0 }, verdeT = null;
+    var alLeerSeguro = function (txt) {
+      txt = String(txt || '').trim();
+      if (!txt) return;
+      var ahora = Date.now();
+      if (txt === st.acc && ahora - st.tAcc < 1000) { st.tAcc = ahora; marcar(); return; }   // la misma etiqueta sigue ahí
+      if (txt === st.cand && ahora - st.tCand < 800) st.n++; else { st.cand = txt; st.n = 1; }
+      st.tCand = ahora;
+      if (st.n < 2) return;
+      st.acc = txt; st.tAcc = ahora; st.cand = ''; st.n = 0;
+      marcar();
+      alLeer(txt);
+    };
+    function marcar() {
+      visor.classList.add('vista');
+      clearTimeout(verdeT); verdeT = setTimeout(function () { visor.classList.remove('vista'); }, 1000);
+    }
+    var caja = function (w, h) { var bw = Math.floor(w * 0.9); return { width: bw, height: Math.max(60, Math.min(Math.floor(bw * 0.4), 150)) }; };
+    return l.start({ facingMode: 'environment' }, {
+      fps: 20, qrbox: caja, disableFlip: true,
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }
+    }, alLeerSeguro, function () {}).then(function () {
+      controles(l, visor, ctrl);
+      if (alFoto && S.cap >= 4) {
+        var bf = document.createElement('button');
+        bf.className = 'btn naranja'; bf.textContent = 'No tiene barras o no lee: leer el código escrito';
+        bf.onclick = function () { var d = cuadro(visor); if (d) alFoto(d); else aviso('La cámara todavía no está lista.', 'mal'); };
+        ctrl.appendChild(bf);
+      }
+      return l;
+    });
+  }
+  // Lo que se ve en la cámara en este momento, como foto
+  function cuadro(visor) {
+    var v = visor.querySelector('video');
+    if (!v || !v.videoWidth) return '';
+    var k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+  }
+  // Zoom y linterna (si el celular los tiene). Tocar el visor vuelve a enfocar.
+  function controles(l, visor, ctrl) {
+    var cap = null;
+    try { cap = l.getRunningTrackCameraCapabilities(); } catch (e) {}
+    var h = '';
+    var z = cap && cap.zoomFeature && cap.zoomFeature();
+    if (z && z.isSupported() && z.max() >= 1.5) {
+      var pasos = [1, 1.5, 2, 3].filter(function (x) { return x >= z.min() && x <= z.max(); });
+      var elegido = parseFloat(LS.getItem('bod_zoom') || '1.5');
+      if (pasos.indexOf(elegido) === -1) elegido = pasos[0];
+      h += '<span class="t">Zoom</span>' + pasos.map(function (x) { return '<span data-z="' + x + '"' + (x === elegido ? ' class="on"' : '') + '>' + x + 'x</span>'; }).join('');
+      try { z.apply(elegido); } catch (e) {}
+    }
+    var t = cap && cap.torchFeature && cap.torchFeature();
+    if (t && t.isSupported()) h += '<span data-t="1">Luz</span>';
+    ctrl.innerHTML = h ? '<div class="de">' + h + '</div>' : '';
+    Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (b) {
+      b.onclick = function () {
+        var v = parseFloat(b.getAttribute('data-z'));
+        try { z.apply(v); LS.setItem('bod_zoom', String(v)); } catch (e) {}
+        Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (o) { o.classList.toggle('on', o === b); });
+      };
+    });
+    var bt = ctrl.querySelector('[data-t]');
+    if (bt) bt.onclick = function () { var on = !bt.classList.contains('on'); try { t.apply(on); bt.classList.toggle('on', on); } catch (e) {} };
+    visor.onclick = function () { try { l.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {} };
+  }
+  function cerrarLector(l) {
+    Array.prototype.forEach.call(document.querySelectorAll('.visor'), function (v) { v.style.display = 'none'; if (v.nextSibling && v.nextSibling.classList) v.nextSibling.innerHTML = ''; });
+    if (!l) return Promise.resolve();
+    return l.stop().then(function () { l.clear(); }).catch(function () {});
+  }
+  function errorCamara(e) {
+    var m = String((e && (e.name || e.message)) || e);
+    if (/NotAllowed|Permission/i.test(m)) return 'El celular no dio permiso para la cámara. Toca el candado de la barra de direcciones y permite la cámara.';
+    return 'No pude abrir la cámara: ' + esc(m);
+  }
+
+
+  var R = { nuevo: {}, anterior: {}, otros: [] }, audio = null, l = null;
+  try { R = JSON.parse(LS.getItem('res')) || R; } catch (e) {}
+  function pito(bien) { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = bien ? 1250 : 300; g.gain.value = 0.12; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.1); } catch (e) {} if (navigator.vibrate) navigator.vibrate(80); }
+  function cuenta(m) { return LISTA.filter(function (x) { return !x.trampa && R[m][x.id]; }).length; }
+  function pintar() {
+    var n = LISTA.filter(function (x) { return !x.trampa; }).length;
+    $('marcador').innerHTML = 'Lector nuevo: <b>' + cuenta('nuevo') + ' de ' + n + '</b><br>Lector anterior: <b>' + cuenta('anterior') + ' de ' + n + '</b>' + (R.otros.length ? '<br><span class="mal">Lecturas que no están en la lista: ' + R.otros.map(function (o) { return esc(o.t) + ' (' + o.m + ')'; }).join(', ') + '</span>' : '');
+    $('lista').innerHTML = LISTA.map(function (x) {
+      var c = function (m) { var s = R[m][x.id]; return '<i class="' + (s ? (x.trampa ? 'no' : 'si') : '') + '">' + (m === 'nuevo' ? 'nuevo' : 'anterior') + '</i>'; };
+      return '<div class="li"><b>' + x.id + '</b><span>' + esc(x.d) + '</span>' + c('nuevo') + c('anterior') + '</div>';
+    }).join('');
+    LS.setItem('res', JSON.stringify(R));
+  }
+  function leido(t) {
+    var m = document.querySelector('.visor.nuevo') ? 'nuevo' : 'anterior', x = LISTA.filter(function (y) { return y.t === t; })[0];
+    pito(x && !x.trampa);
+    if (x) { R[m][x.id] = 1; $('ult').textContent = (x.trampa ? 'ERROR, no debía leerse: ' : 'Leído ' + x.id + ': ') + t; $('ult').className = x.trampa ? 'mal' : ''; }
+    else { if (!R.otros.some(function (o) { return o.t === t && o.m === m; })) R.otros.push({ t: t, m: m }); $('ult').textContent = 'No está en la lista: ' + t; $('ult').className = 'mal'; }
+    pintar();
+  }
+  $('bCam').onclick = function () {
+    if (l) { cerrarLector(l); l = null; $('bCam').textContent = 'Abrir cámara'; return; }
+    $('bCam').textContent = 'Abriendo…';
+    abrirLector('lector', leido).then(function (x) { l = x; $('bCam').textContent = 'Cerrar cámara'; if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); })
+      .catch(function (e) { $('bCam').textContent = 'Abrir cámara'; aviso(errorCamara(e), 'mal'); });
+  };
+  $('bBorrar').onclick = function () { R = { nuevo: {}, anterior: {}, otros: [] }; $('ult').textContent = ''; pintar(); };
+  $('bCopiar').onclick = function () {
+    var f = function (m) { var no = LISTA.filter(function (x) { return !x.trampa && !R[m][x.id]; }).map(function (x) { return x.id; }), tr = LISTA.filter(function (x) { return x.trampa && R[m][x.id]; }).map(function (x) { return x.id; }); return m + ': ' + cuenta(m) + ' leídos. No leyó: ' + (no.join(', ') || 'ninguno') + (tr.length ? '. Cayó en trampa: ' + tr.join(', ') : ''); };
+    var t = 'Prueba del lector\n' + f('nuevo') + '\n' + f('anterior') + '\nFuera de lista: ' + (R.otros.map(function (o) { return o.t + ' (' + o.m + ')'; }).join(', ') || 'ninguna') + '\nCelular: ' + navigator.userAgent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { aviso('Copiado. Pégalo en WhatsApp.'); }, function () { aviso('No se pudo copiar. Manda una captura.', 'mal'); }); else aviso('Manda una captura de esta pantalla.', 'mal');
+  };
+  pintar();
+})();</script></body></html>
