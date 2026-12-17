@@ -134,3 +134,4 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .paqbox #cPaqN { width: 90px; text-align: center; font-size: 20px; font-weight: bold; margin: 0 6px; }
 .paqv { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #ccfbf1; color: #134e4a; font-size: 14px; } .paqv.sug { background: #fef3c7; color: #78350f; }
 #editor #pqN { width: 100px; text-align: center; font-size: 22px; font-weight: bold; }
+.oit { flex-direction: column; align-items: stretch; gap: 2px; cursor: default; } .btn.quitar { background: #7f1d1d; font-size: 14px; padding: 9px; margin-top: 6px; }

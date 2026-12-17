@@ -1612,6 +1612,7 @@
           '<div class="idesc">Para <b>' + esc(o.destinoNombre) + '</b> · ' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)</div>' +
           '<div class="fdet">' + esc(o.enviada ? 'Enviada ' + o.enviada + ' (' + o.enviadaPor + ')' + (o.pendientes ? ' · faltan revisar ' + o.pendientes : '') : 'Se está armando desde ' + o.creada) + '</div></div>';
       }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba, Maldonado o Bodega.</div>';
+      if (r.sinOrden && r.sinOrden.length) $('ordLista').innerHTML += '<div class="caja fdet">Sin orden en preparación todavía: <b>' + r.sinOrden.map(esc).join(', ') + '</b>. Se crea sola en cuanto se reparta algo de una factura para ese destino; ahí aparece aquí para imprimir su etiqueta.</div>';
       Array.prototype.forEach.call(document.querySelectorAll('[data-ord]'), function (d) { d.onclick = function () { verOrden(d.getAttribute('data-ord')); }; });
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
@@ -1628,12 +1629,21 @@
           '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
         (S.ordDesdeFac && S.fac ? '<button class="btn gris" id="bOrdFac">← Volver a la factura</button>' : '') + '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
         '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
-          return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
-            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
+          return '<div class="item oit"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div>' +
+            (abierta && S.cap >= 11 && x.estado === 'PENDIENTE' && x.id ? '<button class="btn quitar" data-quitar="' + esc(x.id) + '">Quitar de la orden (ya se envió aparte)</button>' : '') + '</div>';
         }).join('') + '</div>');
       if (revBod(o)) revBodActivar(o);
       $('bOrdLista').onclick = function () { S.ordDesdeFac = null; vistaOrdenes(); };
       if ($('bOrdFac')) $('bOrdFac').onclick = function () { var v = S.ordDesdeFac; S.ordDesdeFac = null; mostrar(v); traerOrdFac(true); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-quitar]'), function (q) {
+        q.onclick = function () {
+          if (!q.dataset.seguro) { q.dataset.seguro = '1'; q.textContent = 'Toca otra vez para quitarlo'; return; }
+          q.disabled = true; q.textContent = 'Quitando…';
+          api({ accion: 'ordQuitar', codigo: o.codigo, id: q.getAttribute('data-quitar') }).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+            .catch(function (e) { q.disabled = false; delete q.dataset.seguro; q.textContent = 'Quitar de la orden (ya se envió aparte)'; aviso(esc(e.message), 'mal'); });
+        };
+      });
       var b = $('bOrdEtq');
       if (b) b.onclick = function () {
         var n = parseInt($('ordN').value, 10) || 1;
