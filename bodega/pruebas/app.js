@@ -53,7 +53,7 @@
   }
   function mostrar(v) {
     S.vista = v;
-    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
+    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores', 'vOrdenes'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
     var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); if (colaAud().some(function (x) { return !x.mal; })) { enviarAud(); return aviso('Espera: todavía se está guardando lo que contaste.', 'mal'); } salir(); };
     if (v !== 'vLista' && S.lectorLibre) cerrarLibre();
@@ -519,7 +519,7 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     mostrar('vLista');
     $('listaFacturas').innerHTML = '<div class="gris">Cargando facturas…</div>';
-    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
+    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; $('cajaOrd').style.display = S.cap >= 7 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
       .catch(function (e) { $('listaFacturas').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
   }
   function pintarLista() {
@@ -1508,6 +1508,47 @@
     };
   }
 
+  // ---------- 17/12: órdenes (cartones) a las sucursales ----------
+  var ORD_COLOR = { 'EN PREPARACIÓN': 'naranja', 'EN CAMINO': 'azul', 'RECIBIDA': 'verde' };
+  function vistaOrdenes() {
+    mostrar('vOrdenes'); S.ordTurno = (S.ordTurno || 0) + 1; var t = S.ordTurno;
+    $('ordLista').innerHTML = '<div class="gris">Buscando órdenes…</div>';
+    api({ accion: 'ordenes' }).then(function (r) {
+      if (t !== S.ordTurno || S.vista !== 'vOrdenes') return;
+      $('ordLista').innerHTML = r.ordenes.length ? r.ordenes.map(function (o) {
+        return '<div class="caja orden" data-ord="' + esc(o.codigo) + '"><div class="icod">' + esc(o.codigo) + ' <span class="chip ' + (ORD_COLOR[o.estadoTxt] || '') + '">' + esc(o.estadoTxt) + '</span></div>' +
+          '<div class="idesc">Para <b>' + esc(o.destinoNombre) + '</b> · ' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)</div>' +
+          '<div class="fdet">' + esc(o.enviada ? 'Enviada ' + o.enviada + ' (' + o.enviadaPor + ')' + (o.pendientes ? ' · faltan revisar ' + o.pendientes : '') : 'Se está armando desde ' + o.creada) + '</div></div>';
+      }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba o Maldonado.</div>';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ord]'), function (d) { d.onclick = function () { verOrden(d.getAttribute('data-ord')); }; });
+    }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  function verOrden(cod) {
+    var t = ++S.ordTurno;
+    $('ordLista').innerHTML = '<div class="gris">Abriendo ' + esc(cod) + '…</div>';
+    api({ accion: 'orden', codigo: cod }).then(function (o) {
+      if (t !== S.ordTurno || S.vista !== 'vOrdenes') return;
+      var abierta = o.estado === 'ABIERTA';
+      $('ordLista').innerHTML = '<div class="caja"><div class="icod">' + esc(o.codigo) + ' <span class="chip ' + (ORD_COLOR[o.estadoTxt] || '') + '">' + esc(o.estadoTxt) + '</span></div>' +
+        '<div class="idesc grande">Para ' + esc(o.destinoNombre) + '</div>' +
+        '<div class="fdet">' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)' + (o.facturas.length ? '<br>Facturas: ' + o.facturas.map(esc).join(' · ') : '') + '</div>' +
+        (abierta ? '<h2 class="sep">Etiqueta para cada cartón o saco</h2><div class="fdet">Todas llevan el mismo código. Sale en la impresora de <b>' + esc(nombreLocal(localEtq())) + '</b>. Cuando salga la orden, en Matriz escanean la etiqueta en el POS y la marcan enviada.</div>' +
+          '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
+        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' +
+        '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
+          return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
+        }).join('') + '</div>';
+      $('bOrdLista').onclick = vistaOrdenes;
+      var b = $('bOrdEtq');
+      if (b) b.onclick = function () {
+        var n = parseInt($('ordN').value, 10) || 1;
+        b.disabled = true;
+        api({ accion: 'ordenEtiqueta', codigo: o.codigo, local: localEtq(), n: n }).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+          .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
+      };
+    }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
   // ---------- ¿en qué factura viene este producto? (cartones sin factura) ----------
   function buscarEnFacturas(q) {
     var div = $('resProdFac'), txt = Array.isArray(q) ? q.join(' · ') : String(q || '').trim();
@@ -2017,6 +2058,9 @@
     $('fotoLibre').onchange = function () { leerFoto(this, $('resBuscarLibre'), elegirLibre, soloInventario, true); };
     $('bIrAud').onclick = vistaAuditoria;
     $('bIrProv').onclick = vistaProveedores;
+    $('bIrOrd').onclick = vistaOrdenes;
+    $('bOrdVolver').onclick = vistaLista;
+    $('bOrdActualizar').onclick = vistaOrdenes;
     $('bProvVolver').onclick = vistaLista;
     $('bProvNuevo').onclick = function () { editarProv(null); };
     $('bProvGrupo').onclick = function () { modoGrupo(true); };

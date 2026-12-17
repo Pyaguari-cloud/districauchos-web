@@ -120,3 +120,4 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .ctrl .enlace { background: none; border: none; color: #475569; text-decoration: underline; font-size: 13px; padding: 10px 4px; width: 100%; }
 .elegirprov { margin-top: 8px; padding: 10px; border: 2px solid #7c3aed; border-radius: 10px; background: #faf5ff; font-size: 15px; }
 .elegirprov .btn { margin-top: 8px; text-align: left; } .elegirprov .btn span { display: block; font-size: 13px; font-weight: normal; color: #5b21b6; }
+.orden { cursor: pointer; } .chip.naranja { background: #fef3c7; color: #92400e; } .chip.azul { background: #e0f2fe; color: #075985; }

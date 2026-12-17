@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
-<link rel="stylesheet" href="/bodega/pruebas/app.css?v=27">
+<link rel="stylesheet" href="/bodega/pruebas/app.css?v=28">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 <script src="/bodega/lib/zxing-reader-3.1.9.js"></script>
@@ -31,6 +31,7 @@
 
 <div id="vLista" style="display:none">
   <div class="caja" id="cajaAud" style="display:none"><button class="btn azul" id="bIrAud" style="margin:0">Auditoría de inventario: contar lo que hay</button></div>
+  <div class="caja" id="cajaOrd" style="display:none"><button class="btn azul" id="bIrOrd" style="margin:0">Órdenes a las sucursales (cartones)</button></div>
   <div class="caja" id="cajaProv" style="display:none"><button class="btn azul" id="bIrProv" style="margin:0">Proveedores y grupos</button></div>
   <div class="caja" id="cajaLibre" style="display:none"><h2>Buscar un producto e imprimir su etiqueta</h2>
     <input id="inBuscarLibre" type="search" placeholder="Código o descripción">
@@ -105,6 +106,13 @@
   <div id="provLista"></div>
 </div>
 
+<div id="vOrdenes" style="display:none">
+  <div class="caja"><h2>Órdenes a las sucursales</h2>
+    <div class="fdet">Lo que se reparte a Cusubamba o Maldonado entra solo en la orden en preparación de ese local. Toca una orden para ver sus productos e imprimir la etiqueta de cada cartón.</div>
+    <div class="fila2"><button class="btn gris" id="bOrdVolver">← Facturas</button><button class="btn gris" id="bOrdActualizar">Actualizar</button></div></div>
+  <div id="ordLista"></div>
+</div>
+
 <div id="vNuevos" style="display:none">
   <div class="caja"><div id="nuevosCab"></div>
     <div class="fdet" style="margin-top:6px">Primero mira si ya existe (coincidencias). Si no, créalo: el precio sugerido se puede cambiar.</div>
@@ -126,5 +134,5 @@
 <div id="editor"></div>
 <div id="lectorFoto" style="display:none"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/pruebas/app.js?v=27"></script>
+<script src="/bodega/pruebas/app.js?v=28"></script>
 </body></html>
