@@ -37,7 +37,7 @@
   }
   function aviso(txt, tipo) {
     var a = $('aviso');
-    a.className = 'aviso ' + (tipo || 'ok'); a.innerHTML = txt; a.style.display = 'block';
+    a.className = 'aviso ' + (tipo || 'ok'); a.innerHTML = txt; a.style.display = 'block'; a.onclick = function () { a.style.display = 'none'; };
     clearTimeout(S.avisoT); S.avisoT = setTimeout(function () { a.style.display = 'none'; }, tipo === 'mal' ? 6000 : 2500);
   }
   var audio = null;
@@ -53,7 +53,7 @@
   }
   function mostrar(v) {
     S.vista = v;
-    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
+    ['vEntrar', 'vLista', 'vFactura', 'vNuevos', 'vEtiquetas', 'vAuditoria', 'vProveedores', 'vOrdenes'].forEach(function (id) { $(id).style.display = id === v ? 'block' : 'none'; });
     $('quien').innerHTML = S.nombre ? esc(S.nombre) + ' · <a href="#" id="bSalir">salir</a>' : '';
     var b = $('bSalir'); if (b) b.onclick = function (e) { e.preventDefault(); if (colaAud().some(function (x) { return !x.mal; })) { enviarAud(); return aviso('Espera: todavía se está guardando lo que contaste.', 'mal'); } salir(); };
     if (v !== 'vLista' && S.lectorLibre) cerrarLibre();
@@ -437,8 +437,10 @@
       try { z.apply(elegido); } catch (e) {}
     }
     var t = cap && cap.torchFeature && cap.torchFeature();
-    if (t && t.isSupported()) h += '<span data-t="1">Luz</span>';
-    ctrl.innerHTML = h ? '<div class="de">' + h + '</div>' : '';
+    var hayLuz = !!(t && t.isSupported()), luzOn = hayLuz && LS.getItem('bod_luz') === '1';
+    if (luzOn) try { t.apply(true); } catch (e) { luzOn = false; }   // si la dejó prendida la última vez, se prende sola
+    ctrl.innerHTML = (h ? '<div class="de">' + h + '</div>' : '') + (hayLuz ? '<button type="button" class="btn luz' + (luzOn ? ' on' : '') + '" data-t="1">' + (luzOn ? 'Apagar linterna' : 'Prender linterna') + '</button>' :
+      '<div class="sinluz">Este celular no deja prender la linterna desde la página. Si está oscuro, acerca el producto a una luz.</div>');
     Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (b) {
       b.onclick = function () {
         var v = parseFloat(b.getAttribute('data-z'));
@@ -447,7 +449,11 @@
       };
     });
     var bt = ctrl.querySelector('[data-t]');
-    if (bt) bt.onclick = function () { var on = !bt.classList.contains('on'); try { t.apply(on); bt.classList.toggle('on', on); } catch (e) {} };
+    if (bt) bt.onclick = function (ev) {
+      if (ev) ev.stopPropagation();
+      var on = !bt.classList.contains('on');
+      try { t.apply(on); bt.classList.toggle('on', on); bt.textContent = on ? 'Apagar linterna' : 'Prender linterna'; LS.setItem('bod_luz', on ? '1' : '0'); } catch (e) {}
+    };
     visor.onclick = function () { try { l.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {} };
   }
   function cerrarLector(l) {
@@ -519,7 +525,7 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     mostrar('vLista');
     $('listaFacturas').innerHTML = '<div class="gris">Cargando facturas…</div>';
-    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
+    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; $('cajaOrd').style.display = S.cap >= 7 ? 'block' : 'none'; pintarBodCamino(r.bodegaCamino); pintarLocalLibre(); pintarLista(); })
       .catch(function (e) { $('listaFacturas').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
   }
   function pintarLista() {
@@ -568,6 +574,25 @@
   function sumaRep(r) { return Object.keys(r || {}).reduce(function (a, l) { return a + (Number(r[l]) || 0); }, 0); }
   function textoRep(r) { return DESTINOS.filter(function (l) { return r[l] > 0; }).map(function (l) { return l + ' ' + Number(r[l]); }).join(' · '); }
   function dinero(n) { return '$' + (Number(n) || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 18/12: al repartir, la orden (cartón) de cada sucursal en grande. Se pide aparte y se pone en su sitio.
+  function ordTag(l) {
+    var k = String(l).toUpperCase();
+    if (S.cap < 7 || (k !== 'CUSUBAMBA' && k !== 'MALDONADO' && (k !== 'BODEGA' || S.cap < 8))) return '';
+    traerOrdAb();
+    return '<span class="ordrep" data-ol="' + k + '">' + ordTagTxt(k) + '</span>';
+  }
+  function ordTagTxt(k) {
+    var o = S.ordAb && S.ordAb[k];
+    return !o ? '' : o.nueva ? 'ORDEN NUEVA' : 'ORDEN ' + o.numero;
+  }
+  function traerOrdAb(forzar) {
+    if (S.trayendoOrdAb || (!forzar && S.ordAb && Date.now() - S.tOrdAb < 60000)) return;
+    S.trayendoOrdAb = true;
+    api({ accion: 'ordAbiertas' }).then(function (r) {
+      S.trayendoOrdAb = false; S.ordAb = r.ordenes || {}; S.tOrdAb = Date.now();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ol]'), function (e) { e.textContent = ordTagTxt(e.getAttribute('data-ol')); });
+    }).catch(function () { S.trayendoOrdAb = false; });
+  }
   function stockTxt(stk) { return stk ? '<div class="istk">Stock: ' + DESTINOS.map(function (l) { return l + ' <b>' + (Number(stk[l]) || 0) + '</b>'; }).join(' · ') + '</div>' : ''; }
   function otrosEn(linea) { return S.presencia.filter(function (p) { return p.linea === String(linea); }); }
   function quienes(l) { return l.map(function (p) { return esc(p.quien) + (p.local && p.local !== 'Celular' ? ' (PC ' + esc(p.local) + ')' : ''); }).join(', '); }
@@ -1052,7 +1077,7 @@
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
       (todo ? '<h2 class="sep">Reparto entre locales</h2><div class="fdet">Vacío = todo va a un solo local, que eliges al confirmar.</div><div class="rep">' +
-        DESTINOS.map(function (l) { return '<label>' + l + '<input type="number" inputmode="numeric" min="0" data-rep="' + l + '" value="' + (Number(det.reparto[l]) || '') + '"></label>'; }).join('') + '</div><div id="eRep" class="fdet"></div>' +
+        DESTINOS.map(function (l) { return '<label>' + l + ordTag(l) + '<input type="number" inputmode="numeric" min="0" data-rep="' + l + '" value="' + (Number(det.reparto[l]) || '') + '"></label>'; }).join('') + '</div><div id="eRep" class="fdet"></div>' +
         '<h2 class="sep">Novedad</h2><input id="eNov" type="text" class="nov" maxlength="200" placeholder="Ej.: 2 dañados, caja abierta" value="' + esc(det.novedad) + '">' : '') +
       '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="eCancel">Cancelar</button><button class="btn ' + (todo ? 'azul' : 'verde') + '" id="eOk">Guardar</button></div>' +
       (todo ? '<button class="btn verde" id="eConf">Guardar y confirmar (sube al stock)</button>' : '') + (todo && S.cap >= 3 ? '<button class="btn naranja" id="eDev">Devolver al proveedor</button>' : '') + '</div>';
@@ -1111,7 +1136,7 @@
       '<div id="kMot"><h2 class="sep">Motivo de la devolución</h2><select id="kMotivo">' + (tenia ? op('=', 'El mismo de antes', true) : op('', 'Elige el motivo', true)) + MOTIVOS.map(function (m) { return op(m, m); }).join('') + '</select>' +
         (tenia ? '' : '<div class="fdet" style="margin-top:8px"><b>¿Dónde está la mercadería que se devuelve?</b></div><div class="de" id="kLocal">' + DESTINOS.slice(0, 3).map(function (l) { return '<span data-kl="' + l + '"' + (l === p.local ? ' class="on"' : '') + '>' + l + '</span>'; }).join('') + '</div>') +
         '<div class="fdet" style="margin-top:8px">Queda por confirmar en Devoluciones, igual que las de la computadora.</div></div>' +
-      '<div id="kRep"><h2 class="sep">Lo que se queda: reparto entre locales</h2><div class="rep">' + DESTINOS.map(function (l) { return '<label>' + l + '<input type="number" inputmode="numeric" min="0" data-kr="' + l + '"></label>'; }).join('') + '</div><div id="kSuma" class="fdet"></div></div>' +
+      '<div id="kRep"><h2 class="sep">Lo que se queda: reparto entre locales</h2><div class="rep">' + DESTINOS.map(function (l) { return '<label>' + l + ordTag(l) + '<input type="number" inputmode="numeric" min="0" data-kr="' + l + '"></label>'; }).join('') + '</div><div id="kSuma" class="fdet"></div></div>' +
       '<input id="kNota" type="text" class="nov" maxlength="200" placeholder="Comentario (opcional)" value="' + esc(ini.novedad ? 'Novedad: ' + ini.novedad : '') + '">' +
       '<div id="kMsg"></div><div class="fila2" style="margin-top:12px"><button class="btn gris" id="kNo">Cancelar</button><button class="btn verde" id="kSi">Guardar</button></div></div>';
     $('editor').style.display = 'block';
@@ -1270,11 +1295,13 @@
     aviso(esc(txt));
   }
   // El proveedor de la factura y el del producto son la misma empresa: se unen en un grupo (el mismo del Gestor)
-  function mismaEmpresa(i, j, btn) {
+  function mismaEmpresa(i, j, btn, elegidos) {
     var x = S.nuevos[i], c = x.candidatos[j], id = S.fac.factura.id, una = S.nuevoUno, txt = btn.textContent;
-    if (!confirm('¿' + c.proveedor + ' y ' + S.fac.factura.proveedor + ' son la MISMA empresa?\n\nVan a compartir códigos al revisar facturas y en el Gestor quedan en un solo grupo, para pagarlas juntas. Si te equivocas, se separan en el Gestor.')) return;
+    var viejo = btn.parentNode.querySelector('.elegirprov'); if (viejo) viejo.parentNode.removeChild(viejo);
+    if (!elegidos && !confirm('¿' + c.proveedor + ' y ' + S.fac.factura.proveedor + ' son la MISMA empresa?\n\nVan a compartir códigos al revisar facturas y en el Gestor quedan en un solo grupo, para pagarlas juntas. Si te equivocas, se separan en el Gestor.')) return;
     btn.disabled = true; btn.textContent = 'Uniendo…';
-    api({ accion: 'mismaEmpresa', id: id, codigo: c.codigo }).then(function (r) {
+    api({ accion: 'mismaEmpresa', id: id, codigo: c.codigo, elegidos: elegidos || {} }).then(function (r) {
+      if (r.elegir || r.exito === false) { btn.disabled = false; btn.textContent = txt; return elegirEmpresa(i, j, btn, r, elegidos || {}); }
       aviso(esc(r.mensaje));
       if (!S.fac || S.fac.factura.id !== id || S.vista !== 'vNuevos') return;
       if (una) crearAhora(una); else vistaNuevos();
@@ -1285,6 +1312,29 @@
         if (S.vista === 'vFactura' && $('editor').style.display !== 'block') pintarFactura();
       }).catch(function () {});
     }).catch(function (e) { btn.disabled = false; btn.textContent = txt; aviso(esc(e.message), 'mal'); });
+  }
+  // 17/12: varios proveedores parecidos, o ya están en grupos distintos: se resuelve aquí mismo, sin ir al Gestor
+  function elegirEmpresa(i, j, btn, r, elegidos) {
+    var caja = document.createElement('div');
+    caja.className = 'elegirprov';
+    if (r.elegir) {
+      caja.innerHTML = '<b>¿Cuál de estos es ' + esc(r.elegir.para) + '?</b>' + r.elegir.opciones.map(function (o, k) {
+        return '<button class="btn gris" data-k="' + k + '">' + esc(o.nombre) + '<span>' + (o.grupo ? esc(o.grupo) : 'sin grupo') + '</span></button>';
+      }).join('') + '<button class="btn gris" data-k="nuevo">Ninguno: agregarlo como proveedor nuevo</button>';
+      Array.prototype.forEach.call(caja.querySelectorAll('[data-k]'), function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-k'), el = {};
+          Object.keys(elegidos).forEach(function (n) { el[n] = elegidos[n]; });
+          el[r.elegir.para] = k === 'nuevo' ? '__NUEVO__' : r.elegir.opciones[+k].nombre;
+          mismaEmpresa(i, j, btn, el);
+        };
+      });
+    } else {
+      caja.innerHTML = '<div>' + esc(r.mensaje) + '</div><button class="btn azul">Abrir Proveedores y grupos</button>';
+      caja.querySelector('button').onclick = function () { vistaProveedores(); $('inProv').value = r.buscar || ''; pintarProv(); };
+    }
+    btn.parentNode.insertBefore(caja, btn.nextSibling);
+    caja.scrollIntoView({ block: 'nearest' });
   }
   function esEste(i, j, btn) {
     var x = S.nuevos[i], c = x.candidatos[j];
@@ -1483,6 +1533,115 @@
     };
   }
 
+  // ---------- 17/12: órdenes (cartones) a las sucursales ----------
+  var ORD_COLOR = { 'EN PREPARACIÓN': 'naranja', 'EN CAMINO': 'azul', 'RECIBIDA': 'verde' };
+  function vistaOrdenes() {
+    mostrar('vOrdenes'); S.ordTurno = (S.ordTurno || 0) + 1; var t = S.ordTurno;
+    $('ordLista').innerHTML = '<div class="gris">Buscando órdenes…</div>';
+    api({ accion: 'ordenes' }).then(function (r) {
+      if (t !== S.ordTurno || S.vista !== 'vOrdenes') return;
+      $('ordLista').innerHTML = r.ordenes.length ? r.ordenes.map(function (o) {
+        return '<div class="caja orden" data-ord="' + esc(o.codigo) + '"><div class="icod">' + esc(o.codigo) + ' <span class="chip ' + (ORD_COLOR[o.estadoTxt] || '') + '">' + esc(o.estadoTxt) + '</span></div>' +
+          '<div class="idesc">Para <b>' + esc(o.destinoNombre) + '</b> · ' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)</div>' +
+          '<div class="fdet">' + esc(o.enviada ? 'Enviada ' + o.enviada + ' (' + o.enviadaPor + ')' + (o.pendientes ? ' · faltan revisar ' + o.pendientes : '') : 'Se está armando desde ' + o.creada) + '</div></div>';
+      }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba, Maldonado o Bodega.</div>';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ord]'), function (d) { d.onclick = function () { verOrden(d.getAttribute('data-ord')); }; });
+    }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  function verOrden(cod) {
+    var t = ++S.ordTurno;
+    $('ordLista').innerHTML = '<div class="gris">Abriendo ' + esc(cod) + '…</div>';
+    api({ accion: 'orden', codigo: cod }).then(function (o) {
+      if (t !== S.ordTurno || S.vista !== 'vOrdenes') return;
+      var abierta = o.estado === 'ABIERTA';
+      $('ordLista').innerHTML = '<div class="caja"><div class="icod">' + esc(o.codigo) + ' <span class="chip ' + (ORD_COLOR[o.estadoTxt] || '') + '">' + esc(o.estadoTxt) + '</span></div>' +
+        '<div class="idesc grande">Para ' + esc(o.destinoNombre) + '</div>' +
+        '<div class="fdet">' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)' + (o.facturas.length ? '<br>Facturas: ' + o.facturas.map(esc).join(' · ') : '') + '</div>' +
+        (abierta ? '<h2 class="sep">Etiqueta para cada cartón o saco</h2><div class="fdet">Todas llevan el mismo código. Sale en la impresora de <b>' + esc(nombreLocal(localEtq())) + '</b>. Cuando salga la orden, en Matriz escanean la etiqueta en el POS y la marcan enviada.</div>' +
+          '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
+        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
+        '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
+          return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
+        }).join('') + '</div>');
+      if (revBod(o)) revBodActivar(o);
+      $('bOrdLista').onclick = vistaOrdenes;
+      var b = $('bOrdEtq');
+      if (b) b.onclick = function () {
+        var n = parseInt($('ordN').value, 10) || 1;
+        b.disabled = true;
+        api({ accion: 'ordenEtiqueta', codigo: o.codigo, local: localEtq(), n: n }).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+          .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
+      };
+    }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  // ---------- 18/12: Bodega revisa en el celular lo que llega de Matriz ----------
+  function pintarBodCamino(l) {
+    var caja = $('cajaBodCamino');
+    l = S.cap >= 8 ? (l || []) : [];
+    caja.style.display = l.length ? 'block' : 'none';
+    caja.innerHTML = l.length ? '<h2>Cartones en camino a Bodega</h2><div class="fdet">Cuando lleguen, toca la orden para revisarla.</div>' + l.map(function (o) {
+      return '<button class="btn azul bodcam" data-bc="' + esc(o.codigo) + '"><span class="ordgrande">ORDEN ' + o.numero + '</span>' + esc(o.codigo) + ' · ' + o.cartones + ' cartón(es) · salió ' + esc(o.enviada) + '</button>';
+    }).join('') : '';
+    Array.prototype.forEach.call(caja.querySelectorAll('[data-bc]'), function (b) { b.onclick = function () { mostrar('vOrdenes'); S.ordTurno = S.ordTurno || 0; verOrden(b.getAttribute('data-bc')); }; });
+  }
+  function revBod(o) { return S.cap >= 8 && o.destino === 'BODEGA' && o.estado !== 'ABIERTA' && o.pendientes > 0; }
+  function revBodHtml(o) {
+    var pend = o.items.filter(function (x) { return x.estado === 'PENDIENTE'; }), listos = o.items.filter(function (x) { return x.estado !== 'PENDIENTE'; });
+    return '<div class="caja"><h2>¿Llegó todo a Bodega?</h2><div class="fdet">Si están apurados y solo dejaron la mercadería, den OK a toda la orden. Si quieren revisar, escaneen cada producto o corrijan cuántas llegaron y toquen Guardar.</div>' +
+      '<button class="btn verde" id="bBodTodo">OK: llegó toda la orden (' + pend.length + ' productos)</button></div>' +
+      '<div class="caja"><h2>Revisar producto por producto</h2><button class="btn azul" id="bBodCam" style="margin-top:0">Escanear</button><div id="lectorBod"></div>' +
+      '<div class="fdet" id="bodCuenta"></div></div>' +
+      pend.map(function (x, i) {
+        return '<div class="item revb" id="rb' + i + '" data-cod="' + esc(String(x.codigo).toUpperCase()) + '"><div style="flex:1"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div></div>' +
+          '<div class="etqn"><button class="btn gris" data-rbm="' + i + '">−</button><input type="number" inputmode="numeric" class="rbn" id="rbn' + i + '" value="' + x.enviado + '" min="0"><button class="btn gris" data-rbp="' + i + '">+</button></div></div>';
+      }).join('') +
+      '<div class="caja"><button class="btn azul" id="bBodGuardar">Guardar revisión</button></div>' +
+      (listos.length ? '<div class="caja"><h2>Ya revisados</h2>' + listos.map(function (x) { return '<div class="fdet">' + esc(x.codigo) + ': mandaron ' + x.enviado + ', llegaron ' + x.llegaron + (x.por ? ' (' + esc(x.por) + ')' : '') + '</div>'; }).join('') + '</div>' : '');
+  }
+  function revBodActivar(o) {
+    var pend = o.items.filter(function (x) { return x.estado === 'PENDIENTE'; }), vistos = {};
+    function cuenta() {
+      var n = Object.keys(vistos).length, dif = 0;
+      pend.forEach(function (x, i) {
+        var v = parseInt($('rbn' + i).value, 10), el = $('rb' + i);
+        el.className = 'item revb' + (vistos[i] ? ' ok' : '') + (v !== x.enviado ? ' faltan' : '');
+        if (v !== x.enviado) dif++;
+      });
+      $('bodCuenta').textContent = 'Escaneados ' + n + ' de ' + pend.length + (dif ? ' · ' + dif + ' con cantidad distinta a la enviada' : '');
+    }
+    pend.forEach(function (x, i) {
+      $('rbn' + i).oninput = cuenta;
+      document.querySelector('[data-rbm="' + i + '"]').onclick = function () { var e = $('rbn' + i); e.value = Math.max(0, (parseInt(e.value, 10) || 0) - 1); cuenta(); };
+      document.querySelector('[data-rbp="' + i + '"]').onclick = function () { var e = $('rbn' + i); e.value = (parseInt(e.value, 10) || 0) + 1; cuenta(); };
+    });
+    function leido(cod) {
+      var k = String(cod || '').trim().toUpperCase(), i = -1;
+      pend.forEach(function (x, j) { if (i < 0 && String(x.codigo).toUpperCase() === k && !vistos[j]) i = j; });
+      if (i < 0) pend.forEach(function (x, j) { if (i < 0 && String(x.codigo).toUpperCase() === k) i = j; });
+      if (i < 0) { pito(false); aviso(esc(cod) + ' no está en esta orden.', 'mal'); return; }
+      vistos[i] = true; cuenta(); $('rb' + i).scrollIntoView({ block: 'center' });
+    }
+    $('bBodCam').onclick = function () { alternarCamara('bBodCam', 'lectorBod', leido); };
+    function enviar(datos, b) {
+      b.disabled = true; cerrarOtro();
+      datos.accion = 'bodegaConfirmar'; datos.codigo = o.codigo;
+      api(datos).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+        .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
+    }
+    var bt = $('bBodTodo');
+    bt.onclick = function () {
+      if (!bt.dataset.seguro) { bt.dataset.seguro = '1'; bt.textContent = 'Toca otra vez para confirmar: llegó todo'; return; }
+      enviar({ todo: true }, bt);
+    };
+    $('bBodGuardar').onclick = function () {
+      var items = [], mal = '';
+      pend.forEach(function (x, i) { var v = $('rbn' + i).value; if (v === '' || !(parseInt(v, 10) >= 0)) mal = x.codigo; items.push({ id: x.id, llegaron: parseInt(v, 10) }); });
+      if (mal) return aviso(esc(mal) + ': escribe cuántas llegaron.', 'mal');
+      enviar({ items: items }, $('bBodGuardar'));
+    };
+    cuenta();
+  }
   // ---------- ¿en qué factura viene este producto? (cartones sin factura) ----------
   function buscarEnFacturas(q) {
     var div = $('resProdFac'), txt = Array.isArray(q) ? q.join(' · ') : String(q || '').trim();
@@ -1524,7 +1683,7 @@
     mostrar('vAuditoria');
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?v=auditoria');
     $('audRes').innerHTML = ''; $('inAud').value = ''; $('audHoy').innerHTML = '';
-    pintarAudLocal(); pintarAudUltimos(); enviarAud(); traerCatalogo();
+    pintarAudLocal(); pintarAudUltimos(); enviarAud(); traerCatalogo(); traerFotoAud(true);
   }
   // Lista de productos en el celular (se renueva cada 20 min): al escanear, el nombre sale al instante y la persona
   // empieza a contar mientras llega el stock. Si no se pudo traer, todo funciona igual, solo que más lento.
@@ -1546,7 +1705,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-al]'), function (b) {
       b.onclick = function () {
         if (b.getAttribute('data-al') !== audLocal()) { S.aud.turno++; $('audRes').innerHTML = ''; $('audHoy').innerHTML = ''; S.aud.hechos = []; pintarAudUltimos(); }   // el stock en pantalla era de otro local
-        LS.setItem('bod_aud_local', b.getAttribute('data-al')); pintarAudLocal();
+        LS.setItem('bod_aud_local', b.getAttribute('data-al')); pintarAudLocal(); traerFotoAud();
       };
     });
   }
@@ -1564,9 +1723,10 @@
     var marcar = function (txt) { ponerColaAud(colaAud().map(function (y) { if (y.op === x.op) y.mal = txt; return y; })); pito(false); aviso(esc(x.codigo) + ': ' + esc(txt), 'mal'); };
     api({ accion: 'audGuardar', op: x.op, local: x.local, codigo: x.codigo, modo: x.modo, cantidad: x.cantidad, visto: x.visto, ultimo: x.ultimo }).then(function (r) {
       S.enviandoAud = false; S.audSinRed = false;
-      if (r.cambio) marcar('No se guardó. ' + r.mensaje);
+      if (r.cambio) { fotoAnotar(x.local, x.codigo, r.sistema); marcar('No se guardó. ' + r.mensaje); }
       else {
         quitar();
+        if (!r.repetido) fotoAnotar(x.local, x.codigo, r.stock, { id: x.op, ms: Date.now(), fecha: '', por: S.nombre || '', quedo: r.stock });
         if (S.aud && x.local === audLocal()) {
           audPintarHoy(r.hoy);
           S.aud.hechos = [{ codigo: x.codigo, descripcion: x.descripcion, stock: r.stock, dif: r.diferencia, ojo: r.ojo }].concat(S.aud.hechos.filter(function (h) { return h.codigo !== x.codigo; })).slice(0, 30);
@@ -1608,6 +1768,36 @@
     S.aud.cam = !(S.otro && S.otro.boton === 'bAudCam');
     alternarCamara('bAudCam', 'lectorAud', buscarAud, function (datos) { leerCuadro(datos, $('audRes'), buscarAud, soloInventario, true); });
   }
+  // 17/12: el stock del local llega de una vez (se renueva cada 3 min y al cambiar de local); al escanear se muestra
+  // al instante y el servidor lo confirma detrás. Si el servidor dice otra cosa, se corrige en pantalla.
+  function claveAud(x) { return String(x == null ? '' : x).trim().toUpperCase(); }
+  function traerFotoAud(forzar) {
+    var loc = audLocal(), f = S.audFoto;
+    if (!loc || loc === 'BODEGA' || S.trayendoFoto) return;
+    if (!forzar && f && f.local === loc && Date.now() - f.t < 180000) return;
+    S.trayendoFoto = true;
+    api({ accion: 'audFoto', local: loc }).then(function (r) {
+      S.trayendoFoto = false;
+      if (!r.stock || r.local !== audLocal()) return;
+      var ahora = Date.now(), ul = {};
+      Object.keys(r.ultimos || {}).forEach(function (k) { var u = r.ultimos[k]; u.ms = ahora - u.hace * 60000; ul[k] = u; });
+      S.audFoto = { local: r.local, t: ahora, stock: r.stock, ultimos: ul, camino: r.camino || {} };
+      if (r.hoy && S.vista === 'vAuditoria') audPintarHoy(r.hoy);
+    }).catch(function () { S.trayendoFoto = false; });
+  }
+  function fotoAud(loc, ya) {
+    var f = S.audFoto, k = claveAud(ya[0]);
+    if (!f || f.local !== loc || Date.now() - f.t > 600000 || typeof f.stock[k] !== 'number') return null;
+    var u = f.ultimos[k];
+    return { codigo: ya[0], descripcion: ya[1], alterno: ya[2] || '', sistema: f.stock[k], enCamino: f.camino[k] || 0,
+      ultimo: u ? { id: u.id, hace: Math.max(0, Math.round((Date.now() - u.ms) / 60000)), fecha: u.fecha, por: u.por, quedo: u.quedo } : null };
+  }
+  function fotoAnotar(loc, codigo, stock, u) {
+    var f = S.audFoto, k = claveAud(codigo);
+    if (!f || f.local !== loc) return;
+    if (typeof stock === 'number') f.stock[k] = stock;
+    if (u) f.ultimos[k] = u;
+  }
   function buscarAud(q) {
     q = String(q || '').trim();
     var loc = audLocal(), a = S.aud, div = $('audRes');
@@ -1619,12 +1809,27 @@
     a.espera = '';
     var ya = S.cat && S.cat[norm(q)];
     traerCatalogo();
-    if (ya && ya !== 'varios') pito(true);
-    div.innerHTML = ya && ya !== 'varios' ? '<div class="caja"><div class="icod">' + esc(ya[0]) + '</div><div class="idesc grande">' + esc(ya[1]) + '</div><div class="yacont"><b>Ve contándolas.</b> Estoy buscando cuántas dice el sistema…</div></div>' :
+    traerFotoAud();
+    var pf = ya && ya !== 'varios' && !enColaAud(loc, ya[0]) ? fotoAud(loc, ya) : null;
+    if (pf) tarjetaAud(pf, '');
+    else if (ya && ya !== 'varios') pito(true);
+    if (!pf) div.innerHTML = ya && ya !== 'varios' ? '<div class="caja"><div class="icod">' + esc(ya[0]) + '</div><div class="idesc grande">' + esc(ya[1]) + '</div><div class="yacont"><b>Ve contándolas.</b> Estoy buscando cuántas dice el sistema…</div></div>' :
       '<div class="caja gris">Buscando ' + esc(q) + '…</div>';
     api({ accion: 'audBuscar', local: loc, q: q }).then(function (r) {
       if (turno !== a.turno || S.vista !== 'vAuditoria') return;
       audPintarHoy(r.hoy);
+      if (pf && r.items.length === 1 && claveAud(r.items[0].codigo) === claveAud(pf.codigo)) {
+        var x = r.items[0], ux = x.ultimo, k = claveAud(x.codigo);
+        if (typeof x.sistema === 'number') fotoAnotar(loc, x.codigo, x.sistema, ux ? { id: ux.id, ms: Date.now() - ux.hace * 60000, fecha: ux.fecha, por: ux.por, quedo: ux.quedo } : null);
+        if (ux === null && S.audFoto && S.audFoto.local === loc) delete S.audFoto.ultimos[k];
+        if (S.audFoto && S.audFoto.local === loc) S.audFoto.camino[k] = x.enCamino || 0;
+        if (x.sistema === pf.sistema && (x.enCamino || 0) === pf.enCamino && (ux ? ux.id : '') === (pf.ultimo ? pf.ultimo.id : '')) return;   // estaba bien
+        var escrito = $('aNum') ? $('aNum').value : '';
+        tarjetaAud(x, '', true);
+        $('audRes').firstChild.insertAdjacentHTML('afterbegin', '<div class="res faltan">Se actualizó: ' + (x.sistema !== pf.sistema ? 'el sistema ahora dice ' + (x.sistema === null ? '(no se pudo leer)' : x.sistema) + ' (antes ' + pf.sistema + ').' : 'hubo un conteo o un envío recién.') + '</div>');
+        if (escrito && $('aNum')) { $('aNum').value = escrito; $('aNum').oninput(); }
+        return;
+      }
       if (r.items.length === 1) return tarjetaAud(r.items[0], '', !!(ya && ya !== 'varios'));
       pito(false);
       div.innerHTML = '<div class="caja">' + (r.items.length ? '<h2>Toca el que es</h2>' + r.items.map(function (p, i) {
@@ -1642,6 +1847,7 @@
       return enviarAud();
     }
     var loc = audLocal(), a = S.aud, div = $('audRes'), u = p.ultimo, sis = p.sistema, op = nuevaOp(), avisado = -1;
+    if (modo) a.turno++;
     modo = modo || (u ? '' : 'TOTAL');
     if (!modo) pito(false); else if (!sonado) pito(true);
     div.innerHTML = '<div class="caja"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc grande">' + esc(p.descripcion) + '</div>' +
@@ -1669,6 +1875,7 @@
         $('aGuardar').textContent = modo === 'SUMAR' ? 'Sí, sumar ' + n : 'Sí, hay ' + n + ': guardar'; $('aGuardar').className = 'btn naranja';
         return;
       }
+      a.turno++;
       ponerColaAud(colaAud().concat([{ op: op, local: loc, codigo: p.codigo, descripcion: p.descripcion, modo: modo, cantidad: n, visto: sis, ultimo: u ? u.id : '' }]));
       pito(true); $('inAud').value = '';
       var queda = modo === 'SUMAR' ? sis + n : n;
@@ -1687,7 +1894,7 @@
     if ($('aSumar')) {
       $('aSumar').onclick = function () { tarjetaAud(p, 'SUMAR'); };
       $('aTodo').onclick = function () { tarjetaAud(p, 'TOTAL'); };
-      $('aNada').onclick = function () { div.innerHTML = ''; $('inAud').value = ''; if (a.cam) { a.cam = false; camaraAud(); } };
+      $('aNada').onclick = function () { a.turno++; div.innerHTML = ''; $('inAud').value = ''; if (a.cam) { a.cam = false; camaraAud(); } };
     }
     $('aImp').onclick = function () {
       var b = this, n = Math.max(1, Math.min(500, parseInt($('aEtq').value, 10) || 1)), l = audImprime(loc);
@@ -1992,6 +2199,9 @@
     $('fotoLibre').onchange = function () { leerFoto(this, $('resBuscarLibre'), elegirLibre, soloInventario, true); };
     $('bIrAud').onclick = vistaAuditoria;
     $('bIrProv').onclick = vistaProveedores;
+    $('bIrOrd').onclick = vistaOrdenes;
+    $('bOrdVolver').onclick = vistaLista;
+    $('bOrdActualizar').onclick = vistaOrdenes;
     $('bProvVolver').onclick = vistaLista;
     $('bProvNuevo').onclick = function () { editarProv(null); };
     $('bProvGrupo').onclick = function () { modoGrupo(true); };
