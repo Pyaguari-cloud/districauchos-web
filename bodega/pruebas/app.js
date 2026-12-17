@@ -37,7 +37,7 @@
   }
   function aviso(txt, tipo) {
     var a = $('aviso');
-    a.className = 'aviso ' + (tipo || 'ok'); a.innerHTML = txt; a.style.display = 'block';
+    a.className = 'aviso ' + (tipo || 'ok'); a.innerHTML = txt; a.style.display = 'block'; a.onclick = function () { a.style.display = 'none'; };
     clearTimeout(S.avisoT); S.avisoT = setTimeout(function () { a.style.display = 'none'; }, tipo === 'mal' ? 6000 : 2500);
   }
   var audio = null;
@@ -1270,11 +1270,13 @@
     aviso(esc(txt));
   }
   // El proveedor de la factura y el del producto son la misma empresa: se unen en un grupo (el mismo del Gestor)
-  function mismaEmpresa(i, j, btn) {
+  function mismaEmpresa(i, j, btn, elegidos) {
     var x = S.nuevos[i], c = x.candidatos[j], id = S.fac.factura.id, una = S.nuevoUno, txt = btn.textContent;
-    if (!confirm('¿' + c.proveedor + ' y ' + S.fac.factura.proveedor + ' son la MISMA empresa?\n\nVan a compartir códigos al revisar facturas y en el Gestor quedan en un solo grupo, para pagarlas juntas. Si te equivocas, se separan en el Gestor.')) return;
+    var viejo = btn.parentNode.querySelector('.elegirprov'); if (viejo) viejo.parentNode.removeChild(viejo);
+    if (!elegidos && !confirm('¿' + c.proveedor + ' y ' + S.fac.factura.proveedor + ' son la MISMA empresa?\n\nVan a compartir códigos al revisar facturas y en el Gestor quedan en un solo grupo, para pagarlas juntas. Si te equivocas, se separan en el Gestor.')) return;
     btn.disabled = true; btn.textContent = 'Uniendo…';
-    api({ accion: 'mismaEmpresa', id: id, codigo: c.codigo }).then(function (r) {
+    api({ accion: 'mismaEmpresa', id: id, codigo: c.codigo, elegidos: elegidos || {} }).then(function (r) {
+      if (r.elegir || r.exito === false) { btn.disabled = false; btn.textContent = txt; return elegirEmpresa(i, j, btn, r, elegidos || {}); }
       aviso(esc(r.mensaje));
       if (!S.fac || S.fac.factura.id !== id || S.vista !== 'vNuevos') return;
       if (una) crearAhora(una); else vistaNuevos();
@@ -1285,6 +1287,29 @@
         if (S.vista === 'vFactura' && $('editor').style.display !== 'block') pintarFactura();
       }).catch(function () {});
     }).catch(function (e) { btn.disabled = false; btn.textContent = txt; aviso(esc(e.message), 'mal'); });
+  }
+  // 17/12: varios proveedores parecidos, o ya están en grupos distintos: se resuelve aquí mismo, sin ir al Gestor
+  function elegirEmpresa(i, j, btn, r, elegidos) {
+    var caja = document.createElement('div');
+    caja.className = 'elegirprov';
+    if (r.elegir) {
+      caja.innerHTML = '<b>¿Cuál de estos es ' + esc(r.elegir.para) + '?</b>' + r.elegir.opciones.map(function (o, k) {
+        return '<button class="btn gris" data-k="' + k + '">' + esc(o.nombre) + '<span>' + (o.grupo ? esc(o.grupo) : 'sin grupo') + '</span></button>';
+      }).join('') + '<button class="btn gris" data-k="nuevo">Ninguno: agregarlo como proveedor nuevo</button>';
+      Array.prototype.forEach.call(caja.querySelectorAll('[data-k]'), function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-k'), el = {};
+          Object.keys(elegidos).forEach(function (n) { el[n] = elegidos[n]; });
+          el[r.elegir.para] = k === 'nuevo' ? '__NUEVO__' : r.elegir.opciones[+k].nombre;
+          mismaEmpresa(i, j, btn, el);
+        };
+      });
+    } else {
+      caja.innerHTML = '<div>' + esc(r.mensaje) + '</div><button class="btn azul">Abrir Proveedores y grupos</button>';
+      caja.querySelector('button').onclick = function () { vistaProveedores(); $('inProv').value = r.buscar || ''; pintarProv(); };
+    }
+    btn.parentNode.insertBefore(caja, btn.nextSibling);
+    caja.scrollIntoView({ block: 'nearest' });
   }
   function esEste(i, j, btn) {
     var x = S.nuevos[i], c = x.candidatos[j];

@@ -118,3 +118,5 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .visor.nuevo.vista .guia::before { border-color: #22c55e; }
 .pista { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: rgba(0, 0, 0, .72); color: #fff; font-size: 14px; font-weight: bold; text-align: center; padding: 6px 10px; pointer-events: none; }
 .ctrl .enlace { background: none; border: none; color: #475569; text-decoration: underline; font-size: 13px; padding: 10px 4px; width: 100%; }
+.elegirprov { margin-top: 8px; padding: 10px; border: 2px solid #7c3aed; border-radius: 10px; background: #faf5ff; font-size: 15px; }
+.elegirprov .btn { margin-top: 8px; text-align: left; } .elegirprov .btn span { display: block; font-size: 13px; font-weight: normal; color: #5b21b6; }
