@@ -525,7 +525,7 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname);
     mostrar('vLista');
     $('listaFacturas').innerHTML = '<div class="gris">Cargando facturas…</div>';
-    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; $('cajaOrd').style.display = S.cap >= 7 ? 'block' : 'none'; pintarLocalLibre(); pintarLista(); })
+    api({ accion: 'facturas' }).then(function (r) { S.cap = r.cap || 0; S.facturas = r.facturas; $('cajaLibre').style.display = S.cap >= 2 ? 'block' : 'none'; $('cajaAud').style.display = $('cartones').style.display = S.cap >= 4 ? 'block' : 'none'; $('cajaProv').style.display = S.cap >= 6 ? 'block' : 'none'; $('cajaOrd').style.display = S.cap >= 7 ? 'block' : 'none'; pintarBodCamino(r.bodegaCamino); pintarLocalLibre(); pintarLista(); })
       .catch(function (e) { $('listaFacturas').innerHTML = '<div class="mal">' + esc(e.message) + '</div>'; });
   }
   function pintarLista() {
@@ -577,7 +577,7 @@
   // 18/12: al repartir, la orden (cartón) de cada sucursal en grande. Se pide aparte y se pone en su sitio.
   function ordTag(l) {
     var k = String(l).toUpperCase();
-    if (S.cap < 7 || (k !== 'CUSUBAMBA' && k !== 'MALDONADO')) return '';
+    if (S.cap < 7 || (k !== 'CUSUBAMBA' && k !== 'MALDONADO' && (k !== 'BODEGA' || S.cap < 8))) return '';
     traerOrdAb();
     return '<span class="ordrep" data-ol="' + k + '">' + ordTagTxt(k) + '</span>';
   }
@@ -1544,7 +1544,7 @@
         return '<div class="caja orden" data-ord="' + esc(o.codigo) + '"><div class="icod">' + esc(o.codigo) + ' <span class="chip ' + (ORD_COLOR[o.estadoTxt] || '') + '">' + esc(o.estadoTxt) + '</span></div>' +
           '<div class="idesc">Para <b>' + esc(o.destinoNombre) + '</b> · ' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)</div>' +
           '<div class="fdet">' + esc(o.enviada ? 'Enviada ' + o.enviada + ' (' + o.enviadaPor + ')' + (o.pendientes ? ' · faltan revisar ' + o.pendientes : '') : 'Se está armando desde ' + o.creada) + '</div></div>';
-      }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba o Maldonado.</div>';
+      }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba, Maldonado o Bodega.</div>';
       Array.prototype.forEach.call(document.querySelectorAll('[data-ord]'), function (d) { d.onclick = function () { verOrden(d.getAttribute('data-ord')); }; });
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
@@ -1559,11 +1559,12 @@
         '<div class="fdet">' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)' + (o.facturas.length ? '<br>Facturas: ' + o.facturas.map(esc).join(' · ') : '') + '</div>' +
         (abierta ? '<h2 class="sep">Etiqueta para cada cartón o saco</h2><div class="fdet">Todas llevan el mismo código. Sale en la impresora de <b>' + esc(nombreLocal(localEtq())) + '</b>. Cuando salga la orden, en Matriz escanean la etiqueta en el POS y la marcan enviada.</div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
-        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' +
+        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
         '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
           return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
             '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>');
+      if (revBod(o)) revBodActivar(o);
       $('bOrdLista').onclick = vistaOrdenes;
       var b = $('bOrdEtq');
       if (b) b.onclick = function () {
@@ -1573,6 +1574,73 @@
           .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
       };
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  // ---------- 18/12: Bodega revisa en el celular lo que llega de Matriz ----------
+  function pintarBodCamino(l) {
+    var caja = $('cajaBodCamino');
+    l = S.cap >= 8 ? (l || []) : [];
+    caja.style.display = l.length ? 'block' : 'none';
+    caja.innerHTML = l.length ? '<h2>Cartones en camino a Bodega</h2><div class="fdet">Cuando lleguen, toca la orden para revisarla.</div>' + l.map(function (o) {
+      return '<button class="btn azul bodcam" data-bc="' + esc(o.codigo) + '"><span class="ordgrande">ORDEN ' + o.numero + '</span>' + esc(o.codigo) + ' · ' + o.cartones + ' cartón(es) · salió ' + esc(o.enviada) + '</button>';
+    }).join('') : '';
+    Array.prototype.forEach.call(caja.querySelectorAll('[data-bc]'), function (b) { b.onclick = function () { mostrar('vOrdenes'); S.ordTurno = S.ordTurno || 0; verOrden(b.getAttribute('data-bc')); }; });
+  }
+  function revBod(o) { return S.cap >= 8 && o.destino === 'BODEGA' && o.estado !== 'ABIERTA' && o.pendientes > 0; }
+  function revBodHtml(o) {
+    var pend = o.items.filter(function (x) { return x.estado === 'PENDIENTE'; }), listos = o.items.filter(function (x) { return x.estado !== 'PENDIENTE'; });
+    return '<div class="caja"><h2>¿Llegó todo a Bodega?</h2><div class="fdet">Si están apurados y solo dejaron la mercadería, den OK a toda la orden. Si quieren revisar, escaneen cada producto o corrijan cuántas llegaron y toquen Guardar.</div>' +
+      '<button class="btn verde" id="bBodTodo">OK: llegó toda la orden (' + pend.length + ' productos)</button></div>' +
+      '<div class="caja"><h2>Revisar producto por producto</h2><button class="btn azul" id="bBodCam" style="margin-top:0">Escanear</button><div id="lectorBod"></div>' +
+      '<div class="fdet" id="bodCuenta"></div></div>' +
+      pend.map(function (x, i) {
+        return '<div class="item revb" id="rb' + i + '" data-cod="' + esc(String(x.codigo).toUpperCase()) + '"><div style="flex:1"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div></div>' +
+          '<div class="etqn"><button class="btn gris" data-rbm="' + i + '">−</button><input type="number" inputmode="numeric" class="rbn" id="rbn' + i + '" value="' + x.enviado + '" min="0"><button class="btn gris" data-rbp="' + i + '">+</button></div></div>';
+      }).join('') +
+      '<div class="caja"><button class="btn azul" id="bBodGuardar">Guardar revisión</button></div>' +
+      (listos.length ? '<div class="caja"><h2>Ya revisados</h2>' + listos.map(function (x) { return '<div class="fdet">' + esc(x.codigo) + ': mandaron ' + x.enviado + ', llegaron ' + x.llegaron + (x.por ? ' (' + esc(x.por) + ')' : '') + '</div>'; }).join('') + '</div>' : '');
+  }
+  function revBodActivar(o) {
+    var pend = o.items.filter(function (x) { return x.estado === 'PENDIENTE'; }), vistos = {};
+    function cuenta() {
+      var n = Object.keys(vistos).length, dif = 0;
+      pend.forEach(function (x, i) {
+        var v = parseInt($('rbn' + i).value, 10), el = $('rb' + i);
+        el.className = 'item revb' + (vistos[i] ? ' ok' : '') + (v !== x.enviado ? ' faltan' : '');
+        if (v !== x.enviado) dif++;
+      });
+      $('bodCuenta').textContent = 'Escaneados ' + n + ' de ' + pend.length + (dif ? ' · ' + dif + ' con cantidad distinta a la enviada' : '');
+    }
+    pend.forEach(function (x, i) {
+      $('rbn' + i).oninput = cuenta;
+      document.querySelector('[data-rbm="' + i + '"]').onclick = function () { var e = $('rbn' + i); e.value = Math.max(0, (parseInt(e.value, 10) || 0) - 1); cuenta(); };
+      document.querySelector('[data-rbp="' + i + '"]').onclick = function () { var e = $('rbn' + i); e.value = (parseInt(e.value, 10) || 0) + 1; cuenta(); };
+    });
+    function leido(cod) {
+      var k = String(cod || '').trim().toUpperCase(), i = -1;
+      pend.forEach(function (x, j) { if (i < 0 && String(x.codigo).toUpperCase() === k && !vistos[j]) i = j; });
+      if (i < 0) pend.forEach(function (x, j) { if (i < 0 && String(x.codigo).toUpperCase() === k) i = j; });
+      if (i < 0) { pito(false); aviso(esc(cod) + ' no está en esta orden.', 'mal'); return; }
+      vistos[i] = true; cuenta(); $('rb' + i).scrollIntoView({ block: 'center' });
+    }
+    $('bBodCam').onclick = function () { alternarCamara('bBodCam', 'lectorBod', leido); };
+    function enviar(datos, b) {
+      b.disabled = true; cerrarOtro();
+      datos.accion = 'bodegaConfirmar'; datos.codigo = o.codigo;
+      api(datos).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+        .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
+    }
+    var bt = $('bBodTodo');
+    bt.onclick = function () {
+      if (!bt.dataset.seguro) { bt.dataset.seguro = '1'; bt.textContent = 'Toca otra vez para confirmar: llegó todo'; return; }
+      enviar({ todo: true }, bt);
+    };
+    $('bBodGuardar').onclick = function () {
+      var items = [], mal = '';
+      pend.forEach(function (x, i) { var v = $('rbn' + i).value; if (v === '' || !(parseInt(v, 10) >= 0)) mal = x.codigo; items.push({ id: x.id, llegaron: parseInt(v, 10) }); });
+      if (mal) return aviso(esc(mal) + ': escribe cuántas llegaron.', 'mal');
+      enviar({ items: items }, $('bBodGuardar'));
+    };
+    cuenta();
   }
   // ---------- ¿en qué factura viene este producto? (cartones sin factura) ----------
   function buscarEnFacturas(q) {
