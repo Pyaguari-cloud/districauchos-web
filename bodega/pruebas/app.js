@@ -1180,7 +1180,7 @@
       $('kSi').textContent = 'Guardando…'; $('kMsg').innerHTML = '';
       vaciar().then(function () { S.envios++; return api(d); }).then(function (r) {
         S.envios++;
-        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; }
+        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; if (r.marcados) traerOrdFac(true); }
         S.linea = ''; cerrarEditor(); pito(true);
         $('resultado').innerHTML = '<div class="res ok">' + esc(r.mensaje) + '</div>';
         aviso('Guardado: ' + esc(codigoMostrar(x)));
@@ -1210,7 +1210,7 @@
       b.textContent = 'Subiendo al stock…';
       vaciar().then(function () { S.envios++; return api({ accion: 'confirmar', id: id, lineas: lineas, local: p.destino, etiqueta: p.etiqueta }); }).then(function (r) {
         S.envios++;
-        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; }
+        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; if (r.marcados) traerOrdFac(true); }
         S.linea = '';
         cerrarEditor(); pito(!!r.marcados);
         var impr = S.cap < 5 ? [] : p.filas.filter(function (f) { return f.si && f.c > 0 && f.x.inv && S.fac.revisadas[f.x.linea]; }).map(function (f) { return f.x.linea; });
