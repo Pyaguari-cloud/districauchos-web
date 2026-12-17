@@ -574,6 +574,25 @@
   function sumaRep(r) { return Object.keys(r || {}).reduce(function (a, l) { return a + (Number(r[l]) || 0); }, 0); }
   function textoRep(r) { return DESTINOS.filter(function (l) { return r[l] > 0; }).map(function (l) { return l + ' ' + Number(r[l]); }).join(' · '); }
   function dinero(n) { return '$' + (Number(n) || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 18/12: al repartir, la orden (cartón) de cada sucursal en grande. Se pide aparte y se pone en su sitio.
+  function ordTag(l) {
+    var k = String(l).toUpperCase();
+    if (S.cap < 7 || (k !== 'CUSUBAMBA' && k !== 'MALDONADO')) return '';
+    traerOrdAb();
+    return '<span class="ordrep" data-ol="' + k + '">' + ordTagTxt(k) + '</span>';
+  }
+  function ordTagTxt(k) {
+    var o = S.ordAb && S.ordAb[k];
+    return !o ? '' : o.nueva ? 'ORDEN NUEVA' : 'ORDEN ' + o.numero;
+  }
+  function traerOrdAb(forzar) {
+    if (S.trayendoOrdAb || (!forzar && S.ordAb && Date.now() - S.tOrdAb < 60000)) return;
+    S.trayendoOrdAb = true;
+    api({ accion: 'ordAbiertas' }).then(function (r) {
+      S.trayendoOrdAb = false; S.ordAb = r.ordenes || {}; S.tOrdAb = Date.now();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ol]'), function (e) { e.textContent = ordTagTxt(e.getAttribute('data-ol')); });
+    }).catch(function () { S.trayendoOrdAb = false; });
+  }
   function stockTxt(stk) { return stk ? '<div class="istk">Stock: ' + DESTINOS.map(function (l) { return l + ' <b>' + (Number(stk[l]) || 0) + '</b>'; }).join(' · ') + '</div>' : ''; }
   function otrosEn(linea) { return S.presencia.filter(function (p) { return p.linea === String(linea); }); }
   function quienes(l) { return l.map(function (p) { return esc(p.quien) + (p.local && p.local !== 'Celular' ? ' (PC ' + esc(p.local) + ')' : ''); }).join(', '); }
@@ -1058,7 +1077,7 @@
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
       (todo ? '<h2 class="sep">Reparto entre locales</h2><div class="fdet">Vacío = todo va a un solo local, que eliges al confirmar.</div><div class="rep">' +
-        DESTINOS.map(function (l) { return '<label>' + l + '<input type="number" inputmode="numeric" min="0" data-rep="' + l + '" value="' + (Number(det.reparto[l]) || '') + '"></label>'; }).join('') + '</div><div id="eRep" class="fdet"></div>' +
+        DESTINOS.map(function (l) { return '<label>' + l + ordTag(l) + '<input type="number" inputmode="numeric" min="0" data-rep="' + l + '" value="' + (Number(det.reparto[l]) || '') + '"></label>'; }).join('') + '</div><div id="eRep" class="fdet"></div>' +
         '<h2 class="sep">Novedad</h2><input id="eNov" type="text" class="nov" maxlength="200" placeholder="Ej.: 2 dañados, caja abierta" value="' + esc(det.novedad) + '">' : '') +
       '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="eCancel">Cancelar</button><button class="btn ' + (todo ? 'azul' : 'verde') + '" id="eOk">Guardar</button></div>' +
       (todo ? '<button class="btn verde" id="eConf">Guardar y confirmar (sube al stock)</button>' : '') + (todo && S.cap >= 3 ? '<button class="btn naranja" id="eDev">Devolver al proveedor</button>' : '') + '</div>';
@@ -1117,7 +1136,7 @@
       '<div id="kMot"><h2 class="sep">Motivo de la devolución</h2><select id="kMotivo">' + (tenia ? op('=', 'El mismo de antes', true) : op('', 'Elige el motivo', true)) + MOTIVOS.map(function (m) { return op(m, m); }).join('') + '</select>' +
         (tenia ? '' : '<div class="fdet" style="margin-top:8px"><b>¿Dónde está la mercadería que se devuelve?</b></div><div class="de" id="kLocal">' + DESTINOS.slice(0, 3).map(function (l) { return '<span data-kl="' + l + '"' + (l === p.local ? ' class="on"' : '') + '>' + l + '</span>'; }).join('') + '</div>') +
         '<div class="fdet" style="margin-top:8px">Queda por confirmar en Devoluciones, igual que las de la computadora.</div></div>' +
-      '<div id="kRep"><h2 class="sep">Lo que se queda: reparto entre locales</h2><div class="rep">' + DESTINOS.map(function (l) { return '<label>' + l + '<input type="number" inputmode="numeric" min="0" data-kr="' + l + '"></label>'; }).join('') + '</div><div id="kSuma" class="fdet"></div></div>' +
+      '<div id="kRep"><h2 class="sep">Lo que se queda: reparto entre locales</h2><div class="rep">' + DESTINOS.map(function (l) { return '<label>' + l + ordTag(l) + '<input type="number" inputmode="numeric" min="0" data-kr="' + l + '"></label>'; }).join('') + '</div><div id="kSuma" class="fdet"></div></div>' +
       '<input id="kNota" type="text" class="nov" maxlength="200" placeholder="Comentario (opcional)" value="' + esc(ini.novedad ? 'Novedad: ' + ini.novedad : '') + '">' +
       '<div id="kMsg"></div><div class="fila2" style="margin-top:12px"><button class="btn gris" id="kNo">Cancelar</button><button class="btn verde" id="kSi">Guardar</button></div></div>';
     $('editor').style.display = 'block';
