@@ -1621,8 +1621,11 @@
       if (i < 0) pend.forEach(function (x, j) { if (i < 0 && String(x.codigo).toUpperCase() === k) i = j; });
       if (i < 0) { pito(false); aviso(esc(cod) + ' no está en esta orden.', 'mal'); return; }
       vistos[i] = true; cuenta(); $('rb' + i).scrollIntoView({ block: 'center' });
+      // sigue escaneando mientras falten productos (sin tener que tocar Escanear otra vez)
+      if (Object.keys(vistos).length < pend.length) setTimeout(function () { if ($('bBodCam') && !S.otro && S.vista === 'vOrdenes') camBod(); }, 900);
     }
-    $('bBodCam').onclick = function () { alternarCamara('bBodCam', 'lectorBod', leido); };
+    function camBod() { alternarCamara('bBodCam', 'lectorBod', leido); }
+    $('bBodCam').onclick = camBod;
     function enviar(datos, b) {
       b.disabled = true; cerrarOtro();
       datos.accion = 'bodegaConfirmar'; datos.codigo = o.codigo;
