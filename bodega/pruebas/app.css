@@ -128,3 +128,4 @@ select { width: 100%; font-size: 18px; padding: 11px; border: 2px solid #94a3b8;
 .ordrep:empty { display: none; }
 .bodcamino { border: 3px solid #0e7490; } .bodcam { text-align: left; font-size: 15px; } .ordgrande { display: block; font-size: 26px; font-weight: 900; }
 .btn.verde { background: #16a34a; } .revb { cursor: default; } .revb .rbn { width: 64px; text-align: center; font-size: 20px; font-weight: bold; margin: 0; }
+.ordbtn { text-align: left; font-size: 15px; background: #0e7490; }

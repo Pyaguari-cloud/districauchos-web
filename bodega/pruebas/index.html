@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Bodega · Districauchos (PRUEBAS)</title>
-<link rel="stylesheet" href="/bodega/pruebas/app.css?v=32">
+<link rel="stylesheet" href="/bodega/pruebas/app.css?v=33">
 <script>window.BODEGA_API = 'https://script.google.com/macros/s/AKfycbyD87Nmjb9Wp3ZKh00oH8G3C4LjSlp7_2TxfccHuekWqah-qJq2jor8wZAwWJxEKqbr/exec';</script>
 <script src="/bodega/lib/html5-qrcode.min.js"></script>
 <script src="/bodega/lib/zxing-reader-3.1.9.js"></script>
@@ -60,6 +60,7 @@
     <div class="fila2"><button class="btn gris" id="bVolver">← Facturas</button><button class="btn gris" id="bActualizar">Actualizar</button></div>
     <button class="btn naranja" id="bNuevos" style="display:none"></button>
     <button class="btn azul" id="bEtiquetas" style="display:none">Imprimir etiquetas</button>
+    <div id="facOrd" class="ordfac"></div>
   </div>
   <div class="caja" id="zonaCamara">
     <div id="deSel" class="de">Contando de a: <span data-d="1" class="on">1</span><span data-d="6">6</span><span data-d="12">12</span><span data-d="otro">Otro</span></div>
@@ -127,7 +128,7 @@
     <div class="fdet" style="margin-top:6px">Las etiquetas salen en la impresora de la computadora del local que elijas (allá aparece un aviso con el botón "Imprimir"). Cantidad: lo que contaste o, si no contaste, lo de la factura.</div>
     <div class="fdet" style="margin-top:10px"><b>Imprimir en:</b></div><div id="etqLocal" class="de"></div>
     <div class="fila2" style="margin-top:8px"><button class="btn gris" id="bEtqTodas">Marcar todas</button><button class="btn gris" id="bEtqNinguna">Ninguna</button></div>
-    <button class="btn gris" id="bEtqVolver">← Volver a la factura</button></div>
+    <button class="btn gris" id="bEtqVolver">← Volver a la factura</button><div id="etqOrd" class="ordfac"></div></div>
   <div id="etqLista"></div>
   <div class="caja"><button class="btn verde" id="bEtqMandar">Mandar</button><div id="etqRes"></div></div>
 </div>
@@ -135,5 +136,5 @@
 <div id="editor"></div>
 <div id="lectorFoto" style="display:none"></div>
 <div class="aviso" id="aviso"></div>
-<script src="/bodega/pruebas/app.js?v=32"></script>
+<script src="/bodega/pruebas/app.js?v=33"></script>
 </body></html>

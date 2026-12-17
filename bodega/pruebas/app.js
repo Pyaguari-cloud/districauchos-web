@@ -555,7 +555,7 @@
     return api({ accion: 'abrir', id: id }).then(function (r) {
       S.fac = r;
       S.cap = r.cap || 0; S.presencia = [];
-      pintarFactura();
+      pintarFactura(); S.ordFac = null; traerOrdFac(true);
       if (Object.keys(leerCola(id)).length) enviar();
       pulso();
       return r;
@@ -1559,13 +1559,14 @@
         '<div class="fdet">' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)' + (o.facturas.length ? '<br>Facturas: ' + o.facturas.map(esc).join(' · ') : '') + '</div>' +
         (abierta ? '<h2 class="sep">Etiqueta para cada cartón o saco</h2><div class="fdet">Todas llevan el mismo código. Sale en la impresora de <b>' + esc(nombreLocal(localEtq())) + '</b>. Cuando salga la orden, en Matriz escanean la etiqueta en el POS y la marcan enviada.</div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
-        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
+        (S.ordDesdeFac && S.fac ? '<button class="btn gris" id="bOrdFac">← Volver a la factura</button>' : '') + '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
         '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
           return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
             '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
         }).join('') + '</div>');
       if (revBod(o)) revBodActivar(o);
-      $('bOrdLista').onclick = vistaOrdenes;
+      $('bOrdLista').onclick = function () { S.ordDesdeFac = null; vistaOrdenes(); };
+      if ($('bOrdFac')) $('bOrdFac').onclick = function () { var v = S.ordDesdeFac; S.ordDesdeFac = null; mostrar(v); traerOrdFac(true); };
       var b = $('bOrdEtq');
       if (b) b.onclick = function () {
         var n = parseInt($('ordN').value, 10) || 1;
@@ -1574,6 +1575,33 @@
           .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
       };
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  // ---------- 18/12 punto 8: las órdenes (cartones) de esta factura ----------
+  function traerOrdFac(forzar) {
+    if (!S.fac || S.cap < 9) return pintarOrdFac();
+    var id = S.fac.factura.id;
+    if (!forzar && S.ordFac && S.ordFac.id === id && Date.now() - S.ordFac.t < 30000) return pintarOrdFac();
+    pintarOrdFac();
+    api({ accion: 'ordFactura', id: id }).then(function (r) {
+      if (!S.fac || S.fac.factura.id !== id) return;
+      S.ordFac = { id: id, t: Date.now(), l: r.ordenes || [] }; pintarOrdFac();
+    }).catch(function () {});
+  }
+  function pintarOrdFac() {
+    var l = S.fac && S.ordFac && S.ordFac.id === S.fac.factura.id ? S.ordFac.l : [];
+    var html = l.length ? '<div class="fdet" style="margin-top:10px"><b>Cartones de esta factura</b> (toca la orden para ver sus productos e imprimir la etiqueta):</div>' + l.map(function (o) {
+      return '<button class="btn azul ordbtn" data-of="' + esc(o.codigo) + '"><span class="ordgrande">ORDEN ' + o.numero + '</span>' + esc(o.destinoNombre) + ' · ' + esc(o.estadoTxt) + ' · ' + o.cartones + ' cartón(es)</button>';
+    }).join('') : '';
+    ['facOrd', 'etqOrd'].forEach(function (k) {
+      var e = $(k); if (!e) return;
+      e.innerHTML = html;
+      Array.prototype.forEach.call(e.querySelectorAll('[data-of]'), function (b) {
+        b.onclick = function () {
+          cerrarLector(S.lector); S.lector = null; $('bCam').textContent = 'Abrir cámara para escanear'; $('bCam').className = 'btn azul';
+          S.ordDesdeFac = S.vista; mostrar('vOrdenes'); S.ordTurno = S.ordTurno || 0; verOrden(b.getAttribute('data-of'));
+        };
+      });
+    });
   }
   // ---------- 18/12: Bodega revisa en el celular lo que llega de Matriz ----------
   function pintarBodCamino(l) {
@@ -1972,7 +2000,7 @@
       if (S.etqFiltro === 'este' || (c > 0 && !por[k].hecha)) por[k].marcada = true;
     });
     S.etq = { items: orden.map(function (k) { return por[k]; }), sin: sin, local: LS.getItem('bod_local') || 'TABIAZO' };
-    mostrar('vEtiquetas');
+    mostrar('vEtiquetas'); traerOrdFac(true);
     $('etqRes').innerHTML = '';
     var bot = function (id, f, t) { return '<button class="btn ' + (S.etqFiltro === f ? 'azul' : 'gris') + '" id="' + id + '" style="flex:1; padding:6px 8px; font-size:12.5px;">' + t + '</button>'; };
     $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>' +
