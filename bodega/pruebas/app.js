@@ -437,8 +437,10 @@
       try { z.apply(elegido); } catch (e) {}
     }
     var t = cap && cap.torchFeature && cap.torchFeature();
-    if (t && t.isSupported()) h += '<span data-t="1">Luz</span>';
-    ctrl.innerHTML = h ? '<div class="de">' + h + '</div>' : '';
+    var hayLuz = !!(t && t.isSupported()), luzOn = hayLuz && LS.getItem('bod_luz') === '1';
+    if (luzOn) try { t.apply(true); } catch (e) { luzOn = false; }   // si la dejó prendida la última vez, se prende sola
+    ctrl.innerHTML = (h ? '<div class="de">' + h + '</div>' : '') + (hayLuz ? '<button type="button" class="btn luz' + (luzOn ? ' on' : '') + '" data-t="1">' + (luzOn ? 'Apagar linterna' : 'Prender linterna') + '</button>' :
+      '<div class="sinluz">Este celular no deja prender la linterna desde la página. Si está oscuro, acerca el producto a una luz.</div>');
     Array.prototype.forEach.call(ctrl.querySelectorAll('[data-z]'), function (b) {
       b.onclick = function () {
         var v = parseFloat(b.getAttribute('data-z'));
@@ -447,7 +449,11 @@
       };
     });
     var bt = ctrl.querySelector('[data-t]');
-    if (bt) bt.onclick = function () { var on = !bt.classList.contains('on'); try { t.apply(on); bt.classList.toggle('on', on); } catch (e) {} };
+    if (bt) bt.onclick = function (ev) {
+      if (ev) ev.stopPropagation();
+      var on = !bt.classList.contains('on');
+      try { t.apply(on); bt.classList.toggle('on', on); bt.textContent = on ? 'Apagar linterna' : 'Prender linterna'; LS.setItem('bod_luz', on ? '1' : '0'); } catch (e) {}
+    };
     visor.onclick = function () { try { l.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {} };
   }
   function cerrarLector(l) {
@@ -1590,7 +1596,7 @@
     mostrar('vAuditoria');
     if (history.replaceState) history.replaceState(null, '', location.pathname + '?v=auditoria');
     $('audRes').innerHTML = ''; $('inAud').value = ''; $('audHoy').innerHTML = '';
-    pintarAudLocal(); pintarAudUltimos(); enviarAud(); traerCatalogo();
+    pintarAudLocal(); pintarAudUltimos(); enviarAud(); traerCatalogo(); traerFotoAud(true);
   }
   // Lista de productos en el celular (se renueva cada 20 min): al escanear, el nombre sale al instante y la persona
   // empieza a contar mientras llega el stock. Si no se pudo traer, todo funciona igual, solo que más lento.
@@ -1612,7 +1618,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-al]'), function (b) {
       b.onclick = function () {
         if (b.getAttribute('data-al') !== audLocal()) { S.aud.turno++; $('audRes').innerHTML = ''; $('audHoy').innerHTML = ''; S.aud.hechos = []; pintarAudUltimos(); }   // el stock en pantalla era de otro local
-        LS.setItem('bod_aud_local', b.getAttribute('data-al')); pintarAudLocal();
+        LS.setItem('bod_aud_local', b.getAttribute('data-al')); pintarAudLocal(); traerFotoAud();
       };
     });
   }
@@ -1630,9 +1636,10 @@
     var marcar = function (txt) { ponerColaAud(colaAud().map(function (y) { if (y.op === x.op) y.mal = txt; return y; })); pito(false); aviso(esc(x.codigo) + ': ' + esc(txt), 'mal'); };
     api({ accion: 'audGuardar', op: x.op, local: x.local, codigo: x.codigo, modo: x.modo, cantidad: x.cantidad, visto: x.visto, ultimo: x.ultimo }).then(function (r) {
       S.enviandoAud = false; S.audSinRed = false;
-      if (r.cambio) marcar('No se guardó. ' + r.mensaje);
+      if (r.cambio) { fotoAnotar(x.local, x.codigo, r.sistema); marcar('No se guardó. ' + r.mensaje); }
       else {
         quitar();
+        if (!r.repetido) fotoAnotar(x.local, x.codigo, r.stock, { id: x.op, ms: Date.now(), fecha: '', por: S.nombre || '', quedo: r.stock });
         if (S.aud && x.local === audLocal()) {
           audPintarHoy(r.hoy);
           S.aud.hechos = [{ codigo: x.codigo, descripcion: x.descripcion, stock: r.stock, dif: r.diferencia, ojo: r.ojo }].concat(S.aud.hechos.filter(function (h) { return h.codigo !== x.codigo; })).slice(0, 30);
@@ -1674,6 +1681,36 @@
     S.aud.cam = !(S.otro && S.otro.boton === 'bAudCam');
     alternarCamara('bAudCam', 'lectorAud', buscarAud, function (datos) { leerCuadro(datos, $('audRes'), buscarAud, soloInventario, true); });
   }
+  // 17/12: el stock del local llega de una vez (se renueva cada 3 min y al cambiar de local); al escanear se muestra
+  // al instante y el servidor lo confirma detrás. Si el servidor dice otra cosa, se corrige en pantalla.
+  function claveAud(x) { return String(x == null ? '' : x).trim().toUpperCase(); }
+  function traerFotoAud(forzar) {
+    var loc = audLocal(), f = S.audFoto;
+    if (!loc || loc === 'BODEGA' || S.trayendoFoto) return;
+    if (!forzar && f && f.local === loc && Date.now() - f.t < 180000) return;
+    S.trayendoFoto = true;
+    api({ accion: 'audFoto', local: loc }).then(function (r) {
+      S.trayendoFoto = false;
+      if (!r.stock || r.local !== audLocal()) return;
+      var ahora = Date.now(), ul = {};
+      Object.keys(r.ultimos || {}).forEach(function (k) { var u = r.ultimos[k]; u.ms = ahora - u.hace * 60000; ul[k] = u; });
+      S.audFoto = { local: r.local, t: ahora, stock: r.stock, ultimos: ul, camino: r.camino || {} };
+      if (r.hoy && S.vista === 'vAuditoria') audPintarHoy(r.hoy);
+    }).catch(function () { S.trayendoFoto = false; });
+  }
+  function fotoAud(loc, ya) {
+    var f = S.audFoto, k = claveAud(ya[0]);
+    if (!f || f.local !== loc || Date.now() - f.t > 600000 || typeof f.stock[k] !== 'number') return null;
+    var u = f.ultimos[k];
+    return { codigo: ya[0], descripcion: ya[1], alterno: ya[2] || '', sistema: f.stock[k], enCamino: f.camino[k] || 0,
+      ultimo: u ? { id: u.id, hace: Math.max(0, Math.round((Date.now() - u.ms) / 60000)), fecha: u.fecha, por: u.por, quedo: u.quedo } : null };
+  }
+  function fotoAnotar(loc, codigo, stock, u) {
+    var f = S.audFoto, k = claveAud(codigo);
+    if (!f || f.local !== loc) return;
+    if (typeof stock === 'number') f.stock[k] = stock;
+    if (u) f.ultimos[k] = u;
+  }
   function buscarAud(q) {
     q = String(q || '').trim();
     var loc = audLocal(), a = S.aud, div = $('audRes');
@@ -1685,12 +1722,27 @@
     a.espera = '';
     var ya = S.cat && S.cat[norm(q)];
     traerCatalogo();
-    if (ya && ya !== 'varios') pito(true);
-    div.innerHTML = ya && ya !== 'varios' ? '<div class="caja"><div class="icod">' + esc(ya[0]) + '</div><div class="idesc grande">' + esc(ya[1]) + '</div><div class="yacont"><b>Ve contándolas.</b> Estoy buscando cuántas dice el sistema…</div></div>' :
+    traerFotoAud();
+    var pf = ya && ya !== 'varios' && !enColaAud(loc, ya[0]) ? fotoAud(loc, ya) : null;
+    if (pf) tarjetaAud(pf, '');
+    else if (ya && ya !== 'varios') pito(true);
+    if (!pf) div.innerHTML = ya && ya !== 'varios' ? '<div class="caja"><div class="icod">' + esc(ya[0]) + '</div><div class="idesc grande">' + esc(ya[1]) + '</div><div class="yacont"><b>Ve contándolas.</b> Estoy buscando cuántas dice el sistema…</div></div>' :
       '<div class="caja gris">Buscando ' + esc(q) + '…</div>';
     api({ accion: 'audBuscar', local: loc, q: q }).then(function (r) {
       if (turno !== a.turno || S.vista !== 'vAuditoria') return;
       audPintarHoy(r.hoy);
+      if (pf && r.items.length === 1 && claveAud(r.items[0].codigo) === claveAud(pf.codigo)) {
+        var x = r.items[0], ux = x.ultimo, k = claveAud(x.codigo);
+        if (typeof x.sistema === 'number') fotoAnotar(loc, x.codigo, x.sistema, ux ? { id: ux.id, ms: Date.now() - ux.hace * 60000, fecha: ux.fecha, por: ux.por, quedo: ux.quedo } : null);
+        if (ux === null && S.audFoto && S.audFoto.local === loc) delete S.audFoto.ultimos[k];
+        if (S.audFoto && S.audFoto.local === loc) S.audFoto.camino[k] = x.enCamino || 0;
+        if (x.sistema === pf.sistema && (x.enCamino || 0) === pf.enCamino && (ux ? ux.id : '') === (pf.ultimo ? pf.ultimo.id : '')) return;   // estaba bien
+        var escrito = $('aNum') ? $('aNum').value : '';
+        tarjetaAud(x, '', true);
+        $('audRes').firstChild.insertAdjacentHTML('afterbegin', '<div class="res faltan">Se actualizó: ' + (x.sistema !== pf.sistema ? 'el sistema ahora dice ' + (x.sistema === null ? '(no se pudo leer)' : x.sistema) + ' (antes ' + pf.sistema + ').' : 'hubo un conteo o un envío recién.') + '</div>');
+        if (escrito && $('aNum')) { $('aNum').value = escrito; $('aNum').oninput(); }
+        return;
+      }
       if (r.items.length === 1) return tarjetaAud(r.items[0], '', !!(ya && ya !== 'varios'));
       pito(false);
       div.innerHTML = '<div class="caja">' + (r.items.length ? '<h2>Toca el que es</h2>' + r.items.map(function (p, i) {
@@ -1708,6 +1760,7 @@
       return enviarAud();
     }
     var loc = audLocal(), a = S.aud, div = $('audRes'), u = p.ultimo, sis = p.sistema, op = nuevaOp(), avisado = -1;
+    if (modo) a.turno++;
     modo = modo || (u ? '' : 'TOTAL');
     if (!modo) pito(false); else if (!sonado) pito(true);
     div.innerHTML = '<div class="caja"><div class="icod">' + esc(p.codigo) + (p.alterno ? ' <span class="gris">(' + esc(p.alterno) + ')</span>' : '') + '</div><div class="idesc grande">' + esc(p.descripcion) + '</div>' +
@@ -1735,6 +1788,7 @@
         $('aGuardar').textContent = modo === 'SUMAR' ? 'Sí, sumar ' + n : 'Sí, hay ' + n + ': guardar'; $('aGuardar').className = 'btn naranja';
         return;
       }
+      a.turno++;
       ponerColaAud(colaAud().concat([{ op: op, local: loc, codigo: p.codigo, descripcion: p.descripcion, modo: modo, cantidad: n, visto: sis, ultimo: u ? u.id : '' }]));
       pito(true); $('inAud').value = '';
       var queda = modo === 'SUMAR' ? sis + n : n;
@@ -1753,7 +1807,7 @@
     if ($('aSumar')) {
       $('aSumar').onclick = function () { tarjetaAud(p, 'SUMAR'); };
       $('aTodo').onclick = function () { tarjetaAud(p, 'TOTAL'); };
-      $('aNada').onclick = function () { div.innerHTML = ''; $('inAud').value = ''; if (a.cam) { a.cam = false; camaraAud(); } };
+      $('aNada').onclick = function () { a.turno++; div.innerHTML = ''; $('inAud').value = ''; if (a.cam) { a.cam = false; camaraAud(); } };
     }
     $('aImp').onclick = function () {
       var b = this, n = Math.max(1, Math.min(500, parseInt($('aEtq').value, 10) || 1)), l = audImprime(loc);
