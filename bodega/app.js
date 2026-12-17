@@ -555,7 +555,7 @@
     return api({ accion: 'abrir', id: id }).then(function (r) {
       S.fac = r;
       S.cap = r.cap || 0; S.presencia = [];
-      pintarFactura();
+      pintarFactura(); S.ordFac = null; traerOrdFac(true);
       if (Object.keys(leerCola(id)).length) enviar();
       pulso();
       return r;
@@ -1046,7 +1046,7 @@
       '<div>' + (e === 'ok' ? 'Completo' : e === 'faltan' ? 'Faltan ' + (x.cantidad - c) : 'Llegaron de más (' + (c - x.cantidad) + ')') + '</div>' +
       (ap ? '<div class="paq">' + (ap.unidades > 1 ? 'Paquete de <b>' + ap.unidades + '</b> unidades' : 'Este código cuenta 1 unidad') + ' <a href="#" id="bPaq">cambiar</a></div>' : '') +
       '<div class="fila2"><button class="btn gris" id="bMenos">−' + cuanto + ' (me equivoqué)</button><button class="btn azul" id="bCant">Escribir cantidad</button></div>' + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) + (x.inv ? '<button class="btn gris" id="bEtqUno">Imprimir su etiqueta</button>' : '') : '') + '</div>';
-    enlazarCrear($('resultado')); enlazarOem($('resultado'));
+    enlazarCrear($('resultado')); enlazarOem($('resultado')); paqEnResultado(x);
     if ($('bEtqUno')) $('bEtqUno').onclick = function () { vistaEtiquetas('este', [x.linea]); };
     $('bMenos').onclick = function () { sumar(x.linea, -cuanto); contarUnoRefrescar(x); this.disabled = true; };
     if (ap) $('bPaq').onclick = function (ev) {
@@ -1076,7 +1076,7 @@
       (rv ? '<div class="ipc">Ya está confirmado (llegó ' + rv.llego + '). Si cambias el conteo aquí, en la computadora sale la diferencia para corregirla allá.</div>' : '') +
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
-      (todo ? '<h2 class="sep">Reparto entre locales</h2><div class="fdet">Vacío = todo va a un solo local, que eliges al confirmar.</div><div class="rep">' +
+      (todo ? '<h2 class="sep">Reparto entre locales</h2><div class="fdet">Vacío = todo va a un solo local, que eliges al confirmar.</div>' + paqRepTxt(x) + '<div class="rep">' +
         DESTINOS.map(function (l) { return '<label>' + l + ordTag(l) + '<input type="number" inputmode="numeric" min="0" data-rep="' + l + '" value="' + (Number(det.reparto[l]) || '') + '"></label>'; }).join('') + '</div><div id="eRep" class="fdet"></div>' +
         '<h2 class="sep">Novedad</h2><input id="eNov" type="text" class="nov" maxlength="200" placeholder="Ej.: 2 dañados, caja abierta" value="' + esc(det.novedad) + '">' : '') +
       '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="eCancel">Cancelar</button><button class="btn ' + (todo ? 'azul' : 'verde') + '" id="eOk">Guardar</button></div>' +
@@ -1180,7 +1180,7 @@
       $('kSi').textContent = 'Guardando…'; $('kMsg').innerHTML = '';
       vaciar().then(function () { S.envios++; return api(d); }).then(function (r) {
         S.envios++;
-        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; }
+        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; if (r.marcados) traerOrdFac(true); }
         S.linea = ''; cerrarEditor(); pito(true);
         $('resultado').innerHTML = '<div class="res ok">' + esc(r.mensaje) + '</div>';
         aviso('Guardado: ' + esc(codigoMostrar(x)));
@@ -1210,7 +1210,7 @@
       b.textContent = 'Subiendo al stock…';
       vaciar().then(function () { S.envios++; return api({ accion: 'confirmar', id: id, lineas: lineas, local: p.destino, etiqueta: p.etiqueta }); }).then(function (r) {
         S.envios++;
-        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; }
+        if (S.fac && S.fac.factura.id === id) { S.fac.conteo = r.conteo; S.fac.extras = r.extras; S.fac.revisadas = r.revisadas; if (r.marcados) traerOrdFac(true); }
         S.linea = '';
         cerrarEditor(); pito(!!r.marcados);
         var impr = S.cap < 5 ? [] : p.filas.filter(function (f) { return f.si && f.c > 0 && f.x.inv && S.fac.revisadas[f.x.linea]; }).map(function (f) { return f.x.linea; });
@@ -1274,7 +1274,8 @@
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
         '<div class="icod">' + esc(x.codigo) + '</div><div class="idesc grande">' + esc(x.descripcion) + '</div>' +
-        (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
+        (x.costo > 0 ? cuadros([[x.paquete > 1 ? 'Costo por unidad' : 'Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [[x.paquete > 1 ? 'Precio por unidad' : 'Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
+        (x.paquete > 1 ? '<div class="paqv">Viene en paquete de <b>' + x.paquete + '</b> y se vende suelto: llegan ' + x.cantidad + ' = ' + x.cantidad * x.paquete + ' unidades</div>' : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…).</div>' : '') +
         (cands ? '<h2 style="margin-top:10px">¿Ya existe? Coincidencias:</h2>' + cands : '<div class="fdet" style="margin-top:8px">No encontré nada parecido en el inventario.</div>') +
         '<button class="btn verde" data-crear="' + i + '">' + (cands ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button></div>';
@@ -1348,8 +1349,8 @@
     var x = S.nuevos[i], it = S.fac.items.filter(function (y) { return y.linea === x.linea; })[0] || x;
     $('editor').innerHTML = '<div class="ecaja"><h2>Crear producto nuevo</h2>' +
       '<div class="fdet">Descripción (como se va a ver en el sistema)</div><textarea id="cDesc" rows="3">' + esc(String(x.descripcion || '').toUpperCase()) + '</textarea>' +
-      (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '') +
-      '<div class="fdet" style="margin-top:10px">Precio de venta' + (x.precioSugerido > 0 ? ' (sugerido por el sistema: <b>' + money(x.precioSugerido) + '</b>)' : '') + '</div>' +
+      (S.cap >= 10 ? '<div id="cCuadros"></div>' + paqCrearHtml(x) : (x.costo > 0 ? cuadros([['Costo con IVA', dinero(x.costo), 'c']].concat(x.precioSugerido > 0 ? [['Precio sugerido', dinero(x.precioSugerido), 'v']] : [])) : '')) +
+      '<div class="fdet" style="margin-top:10px">Precio de venta' + (x.precioSugerido > 0 ? ' (sugerido por el sistema: <b id="cSugTxt">' + money(x.precioSugerido) + '</b>)' : '') + '</div>' +
       '<input id="cPrecio" type="number" inputmode="decimal" step="0.01" min="0" value="' + (x.precioSugerido > 0 ? x.precioSugerido.toFixed(2) : '') + '" class="precio"><div id="cGan" class="cgan"></div>' +
       '<div class="fdet" style="margin-top:10px">Código</div><input id="cCod" type="text" value="' + esc(x.codigoSugerido) + '">' +
       (x.codigoMotivo === 'limpio' ? '<div class="gris">Sin puntos ni guiones, para que el lector lo lea bien.</div>' : x.codigoMotivo === 'otro' ? '<div class="gris">' + esc(x.codigo) + ' ya es de otro producto: se crea con este.</div>' : '') +
@@ -1357,21 +1358,87 @@
       '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="cNo">Cancelar</button><button class="btn verde" id="cSi">Crear</button></div></div>';
     $('editor').style.display = 'block';
     if (S.cap >= 5) activarOem(codigosLeidos(it));
-    var gan = function () { var p = parseFloat($('cPrecio').value) || 0; $('cGan').innerHTML = x.costo > 0 && p > 0 ? (p < x.costo ? '<b class="mal">' + ganancia(x.costo, p) + '</b>' : ganancia(x.costo, p)) : ''; };
-    $('cPrecio').oninput = gan; gan();
+    S.cCosto = x.costo;
+    var gan = function () { var p = parseFloat($('cPrecio').value) || 0, co = S.cCosto; $('cGan').innerHTML = co > 0 && p > 0 ? (p < co ? '<b class="mal">' + ganancia(co, p) + '</b>' : ganancia(co, p)) : ''; };
+    $('cPrecio').oninput = gan;
+    if (S.cap >= 10) paqCrearActivar(x, gan); gan();
     $('cNo').onclick = function () { $('editor').style.display = 'none'; $('editor').innerHTML = ''; };
     $('cSi').onclick = function () {
       var desc = $('cDesc').value.trim(), precio = parseFloat($('cPrecio').value), cod = $('cCod').value.trim();
       if (!desc) return aviso('Escribe la descripción.', 'mal');
       if (!(precio > 0)) return aviso('Escribe el precio de venta.', 'mal');
-      if (x.costo > 0 && precio < x.costo && !confirm('El precio ' + dinero(precio) + ' es MENOR que el costo ' + dinero(x.costo) + '. ¿Crearlo así?')) return;
+      if (S.cCosto > 0 && precio < S.cCosto && !confirm('El precio ' + dinero(precio) + ' es MENOR que el costo ' + dinero(S.cCosto) + '. ¿Crearlo así?')) return;
+      var paq = S.cap >= 10 ? paqElegido(x) : undefined;
+      if (paq === null) return aviso('Escribe cuántas unidades trae cada paquete (2 o más).', 'mal');
       var b = this; b.disabled = true; b.textContent = 'Creando…';
-      api({ accion: 'crear', id: S.fac.factura.id, linea: x.linea, descripcion: desc, precio: precio, codigo: cod, oem: S.cap >= 5 ? $('oeIn').value.trim() : undefined })
-        .then(function (r) { $('editor').style.display = 'none'; $('editor').innerHTML = ''; marcarHecho(i, r.inv || { codigo: cod, descripcion: desc }, r.mensaje); })
+      api({ accion: 'crear', id: S.fac.factura.id, linea: x.linea, descripcion: desc, precio: precio, codigo: cod, oem: S.cap >= 5 ? $('oeIn').value.trim() : undefined, paquete: paq })
+        .then(function (r) { $('editor').style.display = 'none'; $('editor').innerHTML = ''; if (paq !== undefined) paqAnotar(x.linea, paq); marcarHecho(i, r.inv || { codigo: cod, descripcion: desc }, r.mensaje); })
         .catch(function (e) { b.disabled = false; b.textContent = 'Crear'; aviso(esc(e.message), 'mal'); });
     };
   }
 
+  // ---------- 18/12 punto 7: viene en paquete (set) y se vende suelto ----------
+  // Se cuenta, se reparte y se etiqueta por paquete (lo que tienen en la mano); al stock entran las unidades.
+  function paqItem(linea) { return (S.fac && S.fac.items || []).filter(function (y) { return y.linea === String(linea); })[0]; }
+  function paqAnotar(linea, u) { var it = paqItem(linea); if (it) it.paquete = u > 1 ? u : 0; }
+  function paqPrecioU(co, f) { f = f || [3, 4, 2.1]; return co > 0 ? Math.ceil(Math.round(co * (co < f[0] ? f[1] : f[2]) * 10000) / 500 - 1e-9) / 20 : 0; }
+  function paqCrearHtml(x) {
+    var u = x.paquete > 1 ? x.paquete : x.paqSug > 1 ? x.paqSug : '';
+    return '<div class="paqbox"><label class="paqchk"><input type="checkbox" id="cPaq"' + (x.paquete > 1 ? ' checked' : '') + '> Viene en paquete y se vende suelto</label>' +
+      (x.paqSug > 1 && !(x.paquete > 1) ? '<div class="fdet">La descripción dice <b>' + x.paqSug + ' unidades</b>.</div>' : '') +
+      '<div id="cPaqDet"><div class="libimp" style="margin-top:6px"><span>Cada paquete trae</span><input type="number" inputmode="numeric" id="cPaqN" min="2" max="1000" value="' + u + '"><span>unidades</span></div>' +
+      '<div id="cPaqTxt" class="fdet"></div></div></div>';
+  }
+  function paqElegido(x) {
+    if (!$('cPaq')) return undefined;
+    if (!$('cPaq').checked) return x.paquete > 1 ? 1 : undefined;
+    var u = parseInt($('cPaqN').value, 10);
+    return u >= 2 && u <= 1000 ? u : null;
+  }
+  function paqCrearActivar(x, gan) {
+    var cp = x.costoPaquete || x.costo, sugPaq = x.paquete > 1 ? 0 : x.precioSugerido;
+    function cuenta() {
+      var on = $('cPaq').checked, u = parseInt($('cPaqN').value, 10);
+      $('cPaqDet').style.display = on ? 'block' : 'none';
+      var porU = on && u >= 2, co = porU ? cp / u : cp, sug = porU ? paqPrecioU(co, x.factores) : sugPaq;
+      S.cCosto = co;
+      $('cCuadros').innerHTML = cp > 0 ? cuadros([[porU ? 'Costo por unidad' : 'Costo con IVA', dinero(Math.round(co * 1000) / 1000), 'c']].concat(sug > 0 ? [[porU ? 'Precio por unidad' : 'Precio sugerido', dinero(sug), 'v']] : [])) : '';
+      $('cPaqTxt').innerHTML = porU ? 'Llegan <b>' + x.cantidad + '</b> paquetes = <b>' + x.cantidad * u + ' unidades</b> al stock. Se cuentan, se reparten y se etiquetan por paquete (una etiqueta por paquete).' : on ? 'Escribe cuántas unidades trae cada paquete.' : '';
+      if (sug > 0) { $('cPrecio').value = sug.toFixed(2); if ($('cSugTxt')) $('cSugTxt').textContent = money(sug); }
+      else if (porU) $('cPrecio').value = '';
+      gan();
+    }
+    $('cPaq').onchange = cuenta; $('cPaqN').oninput = cuenta; cuenta();
+  }
+  function paqRepTxt(x) { return S.cap >= 10 && x.paquete > 1 ? '<div class="paqv">Se reparten <b>paquetes</b>: cada uno trae ' + x.paquete + ' unidades (al stock entran las unidades).</div>' : ''; }
+  function paqEnResultado(x) {
+    if (S.cap < 10 || x.noProducto || !$('resultado').firstChild) return;
+    var d = document.createElement('div'), c = contado(x.linea);
+    if (x.paquete > 1) d.innerHTML = '<div class="paqv">Viene en paquete de <b>' + x.paquete + '</b> y se vende suelto: ' + c + ' contados = <b>' + c * x.paquete + ' unidades</b> al stock.' + (x.paqueteFijo ? '' : ' <a href="#" class="paqcambiar">cambiar</a>') + '</div>';
+    else if (x.paqSug > 1 && !x.paqueteFijo) d.innerHTML = '<div class="paqv sug">¿Se vende suelto? La descripción dice <b>' + x.paqSug + ' unidades</b>. <a href="#" class="paqcambiar">Sí, viene en paquete</a></div>';
+    else return;
+    $('resultado').firstChild.appendChild(d);
+    var l = d.querySelector('.paqcambiar'); if (l) l.onclick = function (e) { e.preventDefault(); paqEditor(x); };
+  }
+  function paqEditor(x) {
+    $('editor').innerHTML = '<div class="ecaja"><h2>¿Viene en paquete y se vende suelto?</h2><div class="idesc">' + esc(x.descripcion) + '</div>' +
+      '<div class="fdet" style="margin-top:8px">¿Cuántas unidades sueltas trae cada uno de la factura? (1 = se vende como viene)</div>' +
+      '<div class="libimp"><input type="number" inputmode="numeric" id="pqN" min="1" max="1000" value="' + (x.paquete || x.paqSug || 1) + '"><span>unidades</span></div>' +
+      '<div class="fdet">Se sigue contando y repartiendo por paquete; al stock entran las unidades. El sistema lo recuerda para la próxima factura de este proveedor.</div>' +
+      '<div class="fila2" style="margin-top:12px"><button class="btn gris" id="pqNo">Cancelar</button><button class="btn verde" id="pqSi">Guardar</button></div></div>';
+    $('editor').style.display = 'block';
+    $('pqNo').onclick = function () { $('editor').style.display = 'none'; $('editor').innerHTML = ''; };
+    $('pqSi').onclick = function () {
+      var u = parseInt($('pqN').value, 10), b = this;
+      if (!(u >= 1 && u <= 1000)) return aviso('Escribe de 1 a 1000 unidades.', 'mal');
+      b.disabled = true; b.textContent = 'Guardando…';
+      api({ accion: 'paquete', id: S.fac.factura.id, linea: x.linea, unidades: u }).then(function (r) {
+        $('editor').style.display = 'none'; $('editor').innerHTML = ''; x.paquete = u > 1 ? u : 0; aviso(esc(r.mensaje));
+        var vieja = $('resultado').querySelector('.paqv'); if (vieja) vieja.parentNode.parentNode.removeChild(vieja.parentNode);
+        paqEnResultado(x);
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Guardar'; aviso(esc(e.message), 'mal'); });
+    };
+  }
   // ---------- crear solo el producto que se está revisando (pedido 15/12) ----------
   function faltaCrear(x) { return S.cap >= 4 && !x.inv && !x.noProducto && !S.fac.factura.terminada; }
   function botonCrear(x) { return faltaCrear(x) ? '<button class="btn naranja" data-crearya="' + x.linea + '">Crear este producto en el inventario</button>' : ''; }
@@ -1545,6 +1612,7 @@
           '<div class="idesc">Para <b>' + esc(o.destinoNombre) + '</b> · ' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)</div>' +
           '<div class="fdet">' + esc(o.enviada ? 'Enviada ' + o.enviada + ' (' + o.enviadaPor + ')' + (o.pendientes ? ' · faltan revisar ' + o.pendientes : '') : 'Se está armando desde ' + o.creada) + '</div></div>';
       }).join('') : '<div class="caja gris">Todavía no hay órdenes. Se crean solas al repartir una factura a Cusubamba, Maldonado o Bodega.</div>';
+      if (r.sinOrden && r.sinOrden.length) $('ordLista').innerHTML += '<div class="caja fdet">Sin orden en preparación todavía: <b>' + r.sinOrden.map(esc).join(', ') + '</b>. Se crea sola en cuanto se reparta algo de una factura para ese destino; ahí aparece aquí para imprimir su etiqueta.</div>';
       Array.prototype.forEach.call(document.querySelectorAll('[data-ord]'), function (d) { d.onclick = function () { verOrden(d.getAttribute('data-ord')); }; });
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
@@ -1559,13 +1627,23 @@
         '<div class="fdet">' + o.productos + ' producto(s), ' + o.unidades + ' unidades · ' + o.cartones + ' cartón(es)' + (o.facturas.length ? '<br>Facturas: ' + o.facturas.map(esc).join(' · ') : '') + '</div>' +
         (abierta ? '<h2 class="sep">Etiqueta para cada cartón o saco</h2><div class="fdet">Todas llevan el mismo código. Sale en la impresora de <b>' + esc(nombreLocal(localEtq())) + '</b>. Cuando salga la orden, en Matriz escanean la etiqueta en el POS y la marcan enviada.</div>' +
           '<div class="libimp"><input type="number" inputmode="numeric" id="ordN" value="1" min="1" max="20"><button class="btn azul" id="bOrdEtq">Imprimir etiqueta(s)</button></div>' : '') +
-        '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
+        (S.ordDesdeFac && S.fac ? '<button class="btn gris" id="bOrdFac">← Volver a la factura</button>' : '') + '<button class="btn gris" id="bOrdLista">← Todas las órdenes</button></div>' + (revBod(o) ? revBodHtml(o) :
         '<div class="caja"><h2>Productos</h2>' + o.items.map(function (x) {
-          return '<div class="item"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
-            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div></div>';
+          return '<div class="item oit"><div class="icod">' + esc(x.codigo) + ' <b>× ' + x.enviado + '</b></div><div class="idesc">' + esc(x.descripcion) + '</div>' +
+            '<div class="fdet">' + esc(x.detalle) + (x.estado === 'PENDIENTE' ? '' : ' · llegaron ' + x.llegaron) + '</div>' +
+            (abierta && S.cap >= 11 && x.estado === 'PENDIENTE' && x.id ? '<button class="btn quitar" data-quitar="' + esc(x.id) + '">Quitar de la orden (ya se envió aparte)</button>' : '') + '</div>';
         }).join('') + '</div>');
       if (revBod(o)) revBodActivar(o);
-      $('bOrdLista').onclick = vistaOrdenes;
+      $('bOrdLista').onclick = function () { S.ordDesdeFac = null; vistaOrdenes(); };
+      if ($('bOrdFac')) $('bOrdFac').onclick = function () { var v = S.ordDesdeFac; S.ordDesdeFac = null; mostrar(v); traerOrdFac(true); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-quitar]'), function (q) {
+        q.onclick = function () {
+          if (!q.dataset.seguro) { q.dataset.seguro = '1'; q.textContent = 'Toca otra vez para quitarlo'; return; }
+          q.disabled = true; q.textContent = 'Quitando…';
+          api({ accion: 'ordQuitar', codigo: o.codigo, id: q.getAttribute('data-quitar') }).then(function (r) { aviso(esc(r.mensaje)); verOrden(o.codigo); })
+            .catch(function (e) { q.disabled = false; delete q.dataset.seguro; q.textContent = 'Quitar de la orden (ya se envió aparte)'; aviso(esc(e.message), 'mal'); });
+        };
+      });
       var b = $('bOrdEtq');
       if (b) b.onclick = function () {
         var n = parseInt($('ordN').value, 10) || 1;
@@ -1574,6 +1652,33 @@
           .catch(function (e) { b.disabled = false; aviso(esc(e.message), 'mal'); });
       };
     }).catch(function (e) { $('ordLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  }
+  // ---------- 18/12 punto 8: las órdenes (cartones) de esta factura ----------
+  function traerOrdFac(forzar) {
+    if (!S.fac || S.cap < 9) return pintarOrdFac();
+    var id = S.fac.factura.id;
+    if (!forzar && S.ordFac && S.ordFac.id === id && Date.now() - S.ordFac.t < 30000) return pintarOrdFac();
+    pintarOrdFac();
+    api({ accion: 'ordFactura', id: id }).then(function (r) {
+      if (!S.fac || S.fac.factura.id !== id) return;
+      S.ordFac = { id: id, t: Date.now(), l: r.ordenes || [] }; pintarOrdFac();
+    }).catch(function () {});
+  }
+  function pintarOrdFac() {
+    var l = S.fac && S.ordFac && S.ordFac.id === S.fac.factura.id ? S.ordFac.l : [];
+    var html = l.length ? '<div class="fdet" style="margin-top:10px"><b>Cartones de esta factura</b> (toca la orden para ver sus productos e imprimir la etiqueta):</div>' + l.map(function (o) {
+      return '<button class="btn azul ordbtn" data-of="' + esc(o.codigo) + '"><span class="ordgrande">ORDEN ' + o.numero + '</span>' + esc(o.destinoNombre) + ' · ' + esc(o.estadoTxt) + ' · ' + o.cartones + ' cartón(es)</button>';
+    }).join('') : '';
+    ['facOrd', 'etqOrd'].forEach(function (k) {
+      var e = $(k); if (!e) return;
+      e.innerHTML = html;
+      Array.prototype.forEach.call(e.querySelectorAll('[data-of]'), function (b) {
+        b.onclick = function () {
+          cerrarLector(S.lector); S.lector = null; $('bCam').textContent = 'Abrir cámara para escanear'; $('bCam').className = 'btn azul';
+          S.ordDesdeFac = S.vista; mostrar('vOrdenes'); S.ordTurno = S.ordTurno || 0; verOrden(b.getAttribute('data-of'));
+        };
+      });
+    });
   }
   // ---------- 18/12: Bodega revisa en el celular lo que llega de Matriz ----------
   function pintarBodCamino(l) {
@@ -1972,7 +2077,7 @@
       if (S.etqFiltro === 'este' || (c > 0 && !por[k].hecha)) por[k].marcada = true;
     });
     S.etq = { items: orden.map(function (k) { return por[k]; }), sin: sin, local: LS.getItem('bod_local') || 'TABIAZO' };
-    mostrar('vEtiquetas');
+    mostrar('vEtiquetas'); traerOrdFac(true);
     $('etqRes').innerHTML = '';
     var bot = function (id, f, t) { return '<button class="btn ' + (S.etqFiltro === f ? 'azul' : 'gris') + '" id="' + id + '" style="flex:1; padding:6px 8px; font-size:12.5px;">' + t + '</button>'; };
     $('etqCab').innerHTML = '<div class="fprov">' + esc(S.fac.factura.proveedor) + '</div><div class="fdet">Factura N° ' + esc(S.fac.factura.numero) + '</div>' +
