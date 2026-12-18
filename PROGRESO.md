@@ -1246,6 +1246,10 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 
 ## 7. Pendientes
 
+**Del 17/12 (noche)**
+- [ ] El cliente todavía **no crea la versión del POS** (debería ser la 407; revisado: la lista termina en 406 y la activa es 406). Cuando la cree: `clasp pull --versionNumber 407` y comparar con `out/pos-real-411`.
+- [ ] **Lector:** la etiqueta de IMPORCASTEL `09-073` (foto `out/cliente/codigoquenolee.jpeg`, Code 39) no se lee por una raya blanca de 1 px que parte una barra gruesa (impresora del proveedor); rellenando la raya se lee. No es el celular. Ya usamos zxing-wasm (lo que sugirió el cliente); ML Kit solo en app nativa; la línea roja es adorno (se lee todo el recuadro). **Propuesta enviada, esperando respuesta:** (1) botón "No lee: leer el texto" con foto + Gemini que busca solo entre las líneas de la factura; (3) registrar cuándo escriben a mano tras intentar escanear (por proveedor). Después, si hace falta: (2) lectura tolerante a rayas finas validada contra la factura; (4) prueba gratis de un lector comercial (Scandit/Dynamsoft). Quizá cambiar la línea roja por un marco.
+
 **Para el 14/12**
 - [ ] Que el cliente cree la **v401 del POS real** desde la cuenta de Chris y verificarla contra `out/pos-real-404`.
 - [x] Subir el candidato `out/pos-real-404` al HEAD del script real con `clasp push -f` (verificado 100% igual con pull).
