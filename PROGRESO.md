@@ -1246,11 +1246,38 @@ Objetivo: el cliente pone su carro y año (ej. Aveo 2007) y ve los repuestos que
 
 ## 7. Pendientes
 
+**PLAN DEL MÓDULO DE COMPRAS (aprobado por el usuario 18/12; todo va primero a PRUEBAS, aprueba el cliente y luego al real)**
+- Fase 1 (sobre el sistema de hoy):
+  - [ ] **1.1** A/B/C nueva (10+, 6-9, <6 unidades al mes; último mes cerrado; 3 sucursales + por mayor). **HECHA EN PRUEBAS @144 = `pos-111` (abc-1812); falta que el cliente la apruebe.** Compras ABC: letra nueva bajo la actual y botón "A/B/C nueva" (A 41, B 49, C 958 en noviembre, y los que cambian de letra). `abcMensual()` se calcula sola al abrirla la primera vez del mes y queda en `BD_ABC` (historial por mes); no cambia el Consolidado ni las sugerencias de compra. Excluye "Abono de fiado", anulaciones y gastos. Por mayor = local de Firebase "Bodega (X Mayor)" (`historico` + `diario`): en PRUEBAS Firebase está apagado, así que esa parte solo está probada con datos simulados. test-abc-1812 (31) + todas. Al reemplazar la letra en el real hay que corregir también "Rotación 6M", que sale del mismo histórico parado.
+  - [ ] **1.2** Tiempo de entrega por proveedor.
+  - [ ] **1.3** Valor en $ de cada envío y total del mes por sucursal (antes: ver si los costos incluyen IVA).
+  - [ ] **1.4** Listado para Google Merchant (la cuenta la crea el cliente).
+- Fase 2 (la base):
+  - [ ] **2.1** Prueba con 2-3 catálogos (el usuario los baja a `out/cliente/catalogos/`).
+  - [ ] **2.2** Base de datos: productos, códigos y proveedores (falta aprobación y elegir Supabase o servidor propio).
+  - [ ] **2.3** Cargar todos los catálogos.
+  - [ ] **2.4** Buscador de catálogos.
+- Fase 3 (comprar):
+  - [ ] **3.1** Pedido a proveedor con aviso de sobrestock (falta: quiénes pueden pedir).
+  - [ ] **3.2** Cupo: bloquea el general, informa por sucursal, exceso con código de administrador.
+  - [ ] **3.3** WhatsApp al proveedor por enlace (faltan los números).
+- Fase 4 (controlar y vender):
+  - [ ] **4.1** Factura contra pedido.
+  - [ ] **4.2** Comparador de precios entre proveedores.
+  - [ ] **4.3** Modo vendedores (sin costo).
+- Aparte: botón "No lee: leer el texto" + registro de etiquetas que fallan (esperando respuesta del cliente).
+
 **Del 18/12 — Módulo de compras (documento del cliente `out/cliente/Especificaciones_Modulo_Compras_Districauchos.md`)**
 - [ ] 9 puntos: 1 Google Merchant/SEO (las fichas ya tienen Schema Product en `web/src/app/repuesto/[slug]/page.tsx`; falta el feed de Merchant), 2 A/B/C automática (solo A definida: ≥7 ventas/30 días), 3 catálogos de Drive con IA, 4 módulo sobre BD, 5 buscador de catálogos, 6 sobrestock + comparador de precios (depende de equivalencias/OEM), 7 cupo + aprobación, 8 WhatsApp + conciliación factura vs pedido, 9 modo vendedores.
 - [ ] Opinión enviada al usuario: hacerlo por fases (1: Merchant + A/B/C + tiempos de entrega; 2: BD + catálogos + buscador; 3: pedidos con cupo + WhatsApp gratis (enlace) + sobrestock; 4: conciliación + comparador + vendedores). Recomendaciones: PIN por gerente con registro en vez del código maestro general; WhatsApp gratis primero (API Business = pago); costo y stock solo con permiso, vendedores solo precio; llamar "Pedido a proveedor" (ORD ya son los cartones).
 - [ ] El punto 4 pide el **módulo** en BD; la **migración del sistema principal NO está incluida** (la da por hecha aparte). Recomendado: etapa 1 de la migración primero y el módulo encima, con la Fase 1 rápida en paralelo. Preguntar al cliente si la migración va ya o el documento es solo el módulo.
-- [ ] Datos que faltan del cliente: límites B y C, 2-3 catálogos reales (PDF y Excel), tiempos de entrega por proveedor, quién pide y quién aprueba, cupo general o por sucursal, de dónde sale la proforma. Sin plazo total hasta tenerlos (y revisar si los 2-3 meses de la migración incluían el backend).
+- [x] **Respuestas del cliente (18/12):** (3) el sobrecupo se aprueba con el **código de administrador en el lector** (decidido; no PIN por gerente). (4) Cupo **general y por sucursal**, 45 % de las ventas del mes pasado; por ahora **manda el general**, y quiere ver cuánta mercadería (en $) entra a cada sucursal en cada envío. (5) Precio de referencia = **costos ya ingresados en el sistema + lista de precios de la carpeta de catálogos**.
+- Revisado en el código: el 45 % general ya está en el POS (`obtenerPresupuestoComprasPOS`) y el Gestor calcula general y por local (`topeLocales`), pero en el Gestor un bloque guardado en BD_Cupos manda sobre el 45 %. Falta el valor en $ de cada envío. `validarCredencialPOS` acepta a cualquier empleado activo: para el sobrecupo hay que distinguir al administrador. Ya hay A/B/C en el POS (acumulado 80 % / 95 % de las unidades vendidas, 6 meses, con forzado manual).
+- [x] **Más respuestas (18/12):** (2) **A = 10 o más al mes** del mismo ítem sumando todas las sucursales y por mayor; **B = 6 a 9; C = menos de 6**; se recalcula **cada mes** (reemplaza el "7 o más" del documento). Tiempos de entrega: Santa Bárbara, Disproat, TRG y Ecuamanguera el mismo día por la tarde o máximo al día siguiente; Cerón y Magiati 2 días, vienen de Santo Domingo (reemplaza los 3 días de Cerón del documento).
+- **A/B/C medida con ventas reales (18/12, solo lectura; Tabiazo + Cusubamba, por unidades):** noviembre A 36, B 37, C 833; mayo-noviembre A entre 28 y 44. Si se contaran ventas y no unidades: noviembre A 19, B 23. **Con Maldonado: noviembre A 42, B 49, C 967** (mayo-noviembre A entre 30 y 50). Las ventas de Maldonado se leen de la hoja `Historico` de Inventario Maldonado (`1FHi…`, IMPORTRANGE de su caja, al día al 17/12); su caja `1Np8…` da 403 a la cuenta de servicio, pero no hace falta. Por mayor: está en Firebase, local "Bodega (X Mayor)" (ver 1.1). Hay que excluir servicios/abonos ("Abono de fiado") y ver qué hacer con los códigos generales (vinchas, abrazaderas).
+- [ ] **Hallazgo:** `calcularABCGlobal` del POS lee `Historico` del archivo `1Z4W…`, que termina el 08/09/2026, y `Historico Maldonado`, que está vacía; las ventas al día están en `Historico` de `1uOk…`. La A/B/C que hoy muestra el POS (y que toma la tienda) está desactualizada. Leer la fuente correcta al hacer la nueva.
+- [ ] Por confirmar: si lo que va a Bodega cuenta en la sucursal recién cuando se le envía (recomendado), y si los bloques de cupo del Gestor siguen en uso.
+- [ ] (Lista original; 3, 4 y 5 ya respondidos) Datos que faltan del cliente: límites B y C, 2-3 catálogos reales (PDF y Excel), tiempos de entrega por proveedor, quién pide y quién aprueba, cupo general o por sucursal, de dónde sale la proforma. Sin plazo total hasta tenerlos (y revisar si los 2-3 meses de la migración incluían el backend).
 
 **Del 17/12 (noche)**
 - [x] **v407 creada y activa (18/12), VERIFICADA:** los 4 archivos iguales a `out/pos-real-411` (copia en `out/ver-407`); en vivo cap 11, órdenes ORD0001-0003 (ya existe la de **Bodega, ORD0003**), cartones por factura y quitar responden bien.
