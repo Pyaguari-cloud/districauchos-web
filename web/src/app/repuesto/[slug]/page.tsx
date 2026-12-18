@@ -10,8 +10,11 @@ import { VehicleFit } from "@/components/VehicleFit";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { getItem, type Vehicle } from "@/lib/api";
 import { rowsFromYears, yearsText } from "@/lib/compat-match";
-import { displayTitle, money, partRef, priceRange, sentenceCase, vehicleLabel } from "@/lib/format";
+import { displayTitle, money, partRef, sentenceCase, vehicleLabel } from "@/lib/format";
+import { merchantDescription, OWN_BRAND } from "@/lib/merchant";
 import { quoteOneLink } from "@/lib/whatsapp";
+
+const SITE_URL = process.env.SITE_URL ?? "https://districauchosvch.com";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -51,18 +54,30 @@ export default async function ItemPage({ params }: Props) {
     .map(displayTitle)
     .filter((d) => d.toLowerCase() !== title.toLowerCase());
 
-  // JSON-LD Product para Google. Sin precio (decisión pendiente con el cliente, brief §12.5).
+  // JSON-LD Product para Google. Precio y disponibilidad de la opción principal: deben coincidir con lo que se ve
+  // en la página y con /google-merchant.xml, o Google rechaza el producto. Nunca la cantidad en stock.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: title,
-    // mpn = número de parte del fabricante: solo si hay OEM real.
-    ...(ref.label === "OEM" ? { mpn: ref.value } : {}),
-    sku: ref.value,
+    description: merchantDescription({ ...item, vehicles: uniqueVehicles(item.vehicles) }),
+    sku: main?.code ?? ref.value,
     category: item.category ?? undefined,
-    brand: { "@type": "Brand", name: "Districauchos" },
+    // Marca y mpn solo de lo que es nuestro: el OEM es del fabricante del carro, no de esta pieza (va en la descripción).
+    ...(item.isVch && main ? { brand: { "@type": "Brand", name: OWN_BRAND }, mpn: main.code } : {}),
+    ...(main && main.pvp > 0 ? {
+      offers: {
+        "@type": "Offer",
+        url: `${SITE_URL}/repuesto/${item.slug}`,
+        price: main.pvp.toFixed(2),
+        priceCurrency: "USD",
+        availability: `https://schema.org/${main.available ? "InStock" : "OutOfStock"}`,
+        itemCondition: "https://schema.org/NewCondition",
+        seller: { "@type": "Organization", name: "Districauchos" },
+      },
+    } : {}),
     // Google pide URL absoluta.
-    ...(item.image ? { image: new URL(item.image, process.env.SITE_URL ?? "https://districauchosvch.com").href } : {}),
+    ...(item.image ? { image: new URL(item.image, SITE_URL).href } : {}),
   };
 
   return (
@@ -102,8 +117,11 @@ export default async function ItemPage({ params }: Props) {
 
           <div className="rounded-xl border border-line bg-white p-4">
             <p className="text-sm font-semibold uppercase tracking-wide text-muted">Precio público</p>
-            <p className="font-display text-4xl font-bold">{priceRange(item.pvpMin, item.pvpMax)}</p>
+            <p className="font-display text-4xl font-bold">{money(main?.pvp ?? item.pvpMin)}</p>
             <p className="text-sm text-muted">IVA incluido</p>
+            {item.pvpMin !== item.pvpMax && (
+              <p className="text-sm text-muted">Hay opciones entre {money(item.pvpMin)} y {money(item.pvpMax)}, más abajo.</p>
+            )}
             {item.mayorMin !== null && (
               <p className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="rounded bg-brand-red px-2 py-0.5 text-sm font-bold uppercase text-white">Por mayor</span>

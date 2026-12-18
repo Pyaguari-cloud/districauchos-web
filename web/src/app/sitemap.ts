@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...["/locales", "/como-comprar", "/nosotros"].map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...slugs.map((s) => ({
       url: `${SITE_URL}/repuesto/${s.slug}`,
-      lastModified: s.updatedAt,
+      // Sin lastModified: cada sincronización reescribe la tabla y saldría "hoy" en todas; Google ignora fechas así.
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),

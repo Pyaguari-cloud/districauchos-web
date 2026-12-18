@@ -86,6 +86,10 @@ app.MapGet("/api/catalog", async (
 app.MapGet("/api/catalog/slugs", async (CatalogQueries queries, CancellationToken ct) =>
     Results.Ok(await queries.GetSlugsAsync(ct)));
 
+// Para el listado de Google Merchant (la web lo convierte en /google-merchant.xml).
+app.MapGet("/api/catalog/merchant", async (CatalogQueries queries, CancellationToken ct) =>
+    Results.Ok(await queries.GetMerchantItemsAsync(ct)));
+
 app.MapGet("/api/catalog/{slug}", async (string slug, CatalogQueries queries, CancellationToken ct) =>
     await queries.GetBySlugAsync(slug, ct) is { } item ? Results.Ok(item) : Results.NotFound());
 

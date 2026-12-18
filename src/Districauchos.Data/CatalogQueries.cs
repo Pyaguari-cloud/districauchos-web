@@ -21,6 +21,9 @@ public sealed record SubcategoryCount(string Name, int Count);
 /// <summary>Image: la elegida a mano (CAT-*.jpg) o la de uno de sus repuestos con foto.</summary>
 public sealed record CategoryDto(string Name, int Count, IReadOnlyList<SubcategoryCount> Subcategories, string? Image = null);
 public sealed record SlugDto(string Slug, DateTimeOffset UpdatedAt);
+/// <summary>Ficha para Google Merchant: precio y disponibilidad de la variante principal (la misma que muestra la página).</summary>
+public sealed record MerchantDto(string Oem, string Slug, string Title, string Description, string? Category, string? Subcategory,
+    bool IsVch, string Image, string Code, decimal Pvp, bool Available, IReadOnlyList<string> Vehicles);
 public sealed record SyncStatusDto(DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, int? Published);
 
 /// <summary>Consultas de solo lectura para la API pública.</summary>
@@ -165,6 +168,29 @@ public sealed class CatalogQueries(NpgsqlDataSource db)
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             list.Add(new(r.GetString(0), r.GetFieldValue<DateTimeOffset>(1)));
+        return list;
+    }
+
+    /// <summary>Fichas que Google Merchant acepta: con foto y precio. La variante principal se elige igual que en la ficha.</summary>
+    public async Task<IReadOnlyList<MerchantDto>> GetMerchantItemsAsync(CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("""
+            SELECT i.oem_norm, i.slug, i.title, i.description, i.category, i.subcategory, i.is_vch, i.image_path,
+                   v.code, v.pvp, v.available,
+                   ARRAY(SELECT DISTINCT trim(pv.brand || ' ' || pv.model) FROM product_vehicles pv WHERE pv.oem_norm = i.oem_norm ORDER BY 1)
+            FROM catalog_items i
+            CROSS JOIN LATERAL (
+                SELECT code, pvp, available FROM catalog_variants
+                WHERE oem_norm = i.oem_norm ORDER BY available DESC, pvp, code LIMIT 1
+            ) v
+            WHERE i.image_path IS NOT NULL AND v.pvp > 0
+            ORDER BY i.slug
+            """);
+        var list = new List<MerchantDto>(500);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            list.Add(new(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), Str(r, 4), Str(r, 5), r.GetBoolean(6),
+                r.GetString(7), r.GetString(8), r.GetDecimal(9), r.GetBoolean(10), r.GetFieldValue<string[]>(11)));
         return list;
     }
 

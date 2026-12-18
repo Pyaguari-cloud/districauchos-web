@@ -124,4 +124,10 @@ export const vehicleOptions = (brands: Brand[]) =>
 /** ¿Está activa la búsqueda por placa? (hay clave del proveedor en el servidor). */
 export const getPlateEnabled = () => get<{ enabled: boolean }>("/api/plate/status", 300).then((r) => r.enabled === true);
 export const getCategories = () => get<Category[]>("/api/categories", 3600);
+/** Fichas con foto y precio para Google Merchant (variante principal, igual que la ficha). */
+export type MerchantItem = {
+  oem: string; slug: string; title: string; description: string; category: string | null; subcategory: string | null;
+  isVch: boolean; image: string; code: string; pvp: number; available: boolean; vehicles: string[];
+};
+export const getMerchantItems = () => get<MerchantItem[]>("/api/catalog/merchant");
 export const getSlugs = () => get<{ slug: string; updatedAt: string }[]>("/api/catalog/slugs", 3600);
