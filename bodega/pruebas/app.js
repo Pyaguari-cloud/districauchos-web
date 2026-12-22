@@ -1270,7 +1270,7 @@
       var cands = x.candidatos.map(function (c, j) {
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '" data-i="' + i + '" data-j="' + j + '">' +
           '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : /letra de diferencia/.test(c.por) ? ' <span class="chip verde">casi el mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
-          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') + (c.aviso ? '<div class="mal" style="font-size:13px">' + esc(c.aviso) + '</div>' : '') +
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + provHtml(c) + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') + (c.aviso ? '<div class="mal" style="font-size:13px">' + esc(c.aviso) + '</div>' : '') +
           (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>.<br>Si es otra marca, créalo aparte con el botón verde de abajo.<br>Si es la misma empresa con otro nombre, únelas aquí:</div><button class="btn misma" data-misma="' + i + ',' + j + '">Unir: es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
@@ -1289,6 +1289,10 @@
     enlazarBind();
   }
   // ---------- 22/12: buscar en el inventario para enlazar cuando no sale en las coincidencias ----------
+  // El proveedor de cada coincidencia (pedido del cliente 22/12)
+  function provHtml(c) {
+    return c.proveedor ? '<div class="fdet">Proveedor: <b>' + esc(c.proveedor) + '</b></div>' : '<div class="fdet gris">Sin proveedor en el inventario</div>';
+  }
   function enlazarHtml(i) {
     if (S.cap < 12) return '';
     return '<button class="btn gris" id="bEnlAbrir' + i + '">¿No sale? Buscarlo en el inventario</button>' +
@@ -1317,7 +1321,7 @@
       if (!l.length) { div.innerHTML = '<div class="res malo">No encontré "' + esc(q) + '" en el inventario. Prueba con otra parte del código o con la descripción.</div>'; return; }
       div.innerHTML = l.map(function (c, k) {
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '"><div class="icod">' + esc(c.codigo) + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
-          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' +
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + provHtml(c) +
           (c.otroProv ? '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí. Si es otra marca, créalo aparte con el botón verde de abajo.</div>'
             : '<button class="btn azul" data-enl="' + k + '">Es este</button>') + '</div>';
       }).join('');
