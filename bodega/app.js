@@ -1262,14 +1262,15 @@
       .catch(function (e) { $('nuevosLista').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
   }
   function pintarNuevos() {
+    cerrarOtro();   // 22/12: la cámara del buscador se cierra antes de volver a pintar
     var l = S.nuevos || [];
     if (!l.length) { $('nuevosLista').innerHTML = '<div class="caja">Todos los productos de esta factura ya están en el inventario.</div>'; return; }
     $('nuevosLista').innerHTML = l.map(function (x, i) {
       if (x.hecho) return '<div class="caja nuevo hecho"><div class="icod">' + esc(x.hecho.codigo) + '</div><div class="idesc">' + esc(x.hecho.descripcion) + '</div><div class="fdet">' + esc(x.hechoTxt) + '</div></div>';
       var cands = x.candidatos.map(function (c, j) {
         return '<div class="cand' + (c.otroProv ? ' otro' : '') + '" data-i="' + i + '" data-j="' + j + '">' +
-          '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
-          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') +
+          '<div class="icod">' + esc(c.codigo) + (c.igual ? ' <span class="chip verde">mismo código</span>' : /letra de diferencia/.test(c.por) ? ' <span class="chip verde">casi el mismo código</span>' : '') + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + provHtml(c) + (c.clave ? '<div class="fdet">Los dos dicen <b>' + esc(c.clave) + '</b></div>' : c.por ? '<div class="fdet">Parecido por ' + esc(c.por) + '</div>' : '') + (c.aviso ? '<div class="mal" style="font-size:13px">' + esc(c.aviso) + '</div>' : '') +
           (c.otroProv ? (S.cap >= 5 ? '<div class="otroprov">Ya lo tenemos, pero de otro proveedor: <b>' + esc(c.proveedor) + '</b>.<br>Si es otra marca, créalo aparte con el botón verde de abajo.<br>Si es la misma empresa con otro nombre, únelas aquí:</div><button class="btn misma" data-misma="' + i + ',' + j + '">Unir: es la misma empresa</button>' : '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí.</div>') : '<button class="btn azul">Es este</button>') + '</div>';
       }).join('');
       return '<div class="caja nuevo"><div class="fdet">Producto ' + x.linea + ' de la factura · llegan ' + x.cantidad + '</div>' +
@@ -1278,13 +1279,55 @@
         (x.paquete > 1 ? '<div class="paqv">Viene en paquete de <b>' + x.paquete + '</b> y se vende suelto: llegan ' + x.cantidad + ' = ' + x.cantidad * x.paquete + ' unidades</div>' : '') +
         (x.noProducto ? '<div class="gris">Parece que no es producto (servicio, flete…).</div>' : '') +
         (cands ? '<h2 style="margin-top:10px">¿Ya existe? Coincidencias:</h2>' + cands : '<div class="fdet" style="margin-top:8px">No encontré nada parecido en el inventario.</div>') +
-        '<button class="btn verde" data-crear="' + i + '">' + (cands ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button></div>';
+        enlazarHtml(i) + '<button class="btn verde" data-crear="' + i + '">' + (cands ? 'No es ninguno: crear producto nuevo' : 'Crear producto nuevo') + '</button></div>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('.cand:not(.otro) .btn'), function (b) {
       var d = b.parentNode; b.onclick = function () { esEste(+d.getAttribute('data-i'), +d.getAttribute('data-j'), b); };
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-misma]'), function (b) { b.onclick = function () { var k = b.getAttribute('data-misma').split(','); mismaEmpresa(+k[0], +k[1], b); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-crear]'), function (b) { b.onclick = function () { formCrear(+b.getAttribute('data-crear')); }; });
+    enlazarBind();
+  }
+  // ---------- 22/12: buscar en el inventario para enlazar cuando no sale en las coincidencias ----------
+  // El proveedor de cada coincidencia (pedido del cliente 22/12)
+  function provHtml(c) {
+    if (S.cap < 12) return '';   // un POS anterior solo manda el proveedor cuando es de otro
+    return c.proveedor ? '<div class="fdet">Proveedor: <b>' + esc(c.proveedor) + '</b></div>' : '<div class="fdet gris">Sin proveedor en el inventario</div>';
+  }
+  function enlazarHtml(i) {
+    if (S.cap < 12) return '';
+    return '<button class="btn gris" id="bEnlAbrir' + i + '">¿No sale? Buscarlo en el inventario</button>' +
+      '<div id="enl' + i + '" style="display:none"><input type="search" id="inEnl' + i + '" placeholder="Código o descripción">' +
+      '<div class="fila2"><button class="btn verde" id="bEnlBus' + i + '">Buscar</button><button class="btn azul" id="bEnlCam' + i + '">Escanear</button></div>' +
+      '<div id="lectorEnl' + i + '"></div><div id="resEnl' + i + '"></div></div>';
+  }
+  function enlazarBind() {
+    (S.nuevos || []).forEach(function (x, i) {
+      var a = $('bEnlAbrir' + i); if (!a) return;
+      a.onclick = function () { a.style.display = 'none'; $('enl' + i).style.display = 'block'; $('inEnl' + i).focus(); };
+      $('bEnlBus' + i).onclick = function () { buscarEnlazar(i, $('inEnl' + i).value); };
+      $('inEnl' + i).onkeydown = function (e) { if (e.key === 'Enter') buscarEnlazar(i, this.value); };
+      $('bEnlCam' + i).onclick = function () { alternarCamara('bEnlCam' + i, 'lectorEnl' + i, function (cod) { $('inEnl' + i).value = cod; buscarEnlazar(i, cod); }); };
+    });
+  }
+  function buscarEnlazar(i, q) {
+    var x = S.nuevos[i], div = $('resEnl' + i);
+    q = String(q || '').trim();
+    if (q.length < 2) return aviso('Escribe el código o la descripción.', 'mal');
+    var turno = x.turnoEnl = (x.turnoEnl || 0) + 1;
+    div.innerHTML = '<div class="gris">Buscando "' + esc(q) + '"…</div>';
+    api({ accion: 'buscarEnlazar', id: S.fac.factura.id, q: q }).then(function (r) {
+      if (x.turnoEnl !== turno || S.nuevos[i] !== x || !$('resEnl' + i)) return;
+      var l = r.items || [];
+      if (!l.length) { div.innerHTML = '<div class="res malo">No encontré "' + esc(q) + '" en el inventario. Prueba con otra parte del código o con la descripción.</div>'; return; }
+      div.innerHTML = l.map(function (c, k) {
+        return '<div class="cand' + (c.otroProv ? ' otro' : '') + '"><div class="icod">' + esc(c.codigo) + '</div><div class="idesc">' + esc(c.descripcion) + '</div>' +
+          '<div class="cprecio">Precio de venta <b>' + money(c.precio) + '</b></div>' + provHtml(c) +
+          (c.otroProv ? '<div class="mal" style="font-size:13px">Es de otro proveedor (' + esc(c.proveedor) + '): no se puede enlazar aquí. Si es otra marca, créalo aparte con el botón verde de abajo.</div>'
+            : '<button class="btn azul" data-enl="' + k + '">Es este</button>') + '</div>';
+      }).join('');
+      Array.prototype.forEach.call(div.querySelectorAll('[data-enl]'), function (b) { b.onclick = function () { esEste(i, -1, b, l[+b.getAttribute('data-enl')]); }; });
+    }).catch(function (e) { if (x.turnoEnl === turno && $('resEnl' + i)) div.innerHTML = '<div class="res malo">' + esc(e.message) + '</div>'; });
   }
   function marcarHecho(i, inv, txt) {
     var x = S.nuevos[i];
@@ -1337,9 +1380,9 @@
     btn.parentNode.insertBefore(caja, btn.nextSibling);
     caja.scrollIntoView({ block: 'nearest' });
   }
-  function esEste(i, j, btn) {
-    var x = S.nuevos[i], c = x.candidatos[j];
-    if (!confirm((/otra descripción/.test(c.por) ? 'OJO: el código es igual pero la descripción es distinta.\n\nFactura: ' + x.descripcion + '\nInventario: ' + c.descripcion + '\n\n' : '') + '¿' + x.codigo + ' de la factura es el producto ' + c.codigo + ' (' + c.descripcion + ')?')) return;
+  function esEste(i, j, btn, c0) {
+    var x = S.nuevos[i], c = c0 || x.candidatos[j];
+    if (!confirm((/otra descripción/.test(c.por) || c.aviso ? 'OJO: ' + (c.aviso || 'el código es igual pero la descripción es distinta.') + '\n\nFactura: ' + x.descripcion + '\nInventario: ' + c.descripcion + '\n\n' : '') + '¿' + x.codigo + ' de la factura es el producto ' + c.codigo + ' (' + c.descripcion + ')?')) return;
     btn.disabled = true; btn.textContent = 'Guardando…';
     api({ accion: 'esEste', id: S.fac.factura.id, linea: x.linea, codigo: c.codigo })
       .then(function (r) { marcarHecho(i, r.inv || { codigo: c.codigo, descripcion: c.descripcion }, r.mensaje); })

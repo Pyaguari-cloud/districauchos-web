@@ -1291,6 +1291,7 @@
   // ---------- 22/12: buscar en el inventario para enlazar cuando no sale en las coincidencias ----------
   // El proveedor de cada coincidencia (pedido del cliente 22/12)
   function provHtml(c) {
+    if (S.cap < 12) return '';   // un POS anterior solo manda el proveedor cuando es de otro
     return c.proveedor ? '<div class="fdet">Proveedor: <b>' + esc(c.proveedor) + '</b></div>' : '<div class="fdet gris">Sin proveedor en el inventario</div>';
   }
   function enlazarHtml(i) {
