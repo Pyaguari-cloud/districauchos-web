@@ -593,7 +593,42 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-ol]'), function (e) { e.textContent = ordTagTxt(e.getAttribute('data-ol')); });
     }).catch(function () { S.trayendoOrdAb = false; });
   }
-  function stockTxt(stk) { return stk ? '<div class="istk">Stock: ' + DESTINOS.map(function (l) { return l + ' <b>' + (Number(stk[l]) || 0) + '</b>'; }).join(' · ') + '</div>' : ''; }
+  // 24/12: con el código, un local en negativo trae su botón "Poner en 0" (Bodega no)
+  function stockTxt(stk, cod) {
+    if (!stk) return '';
+    var cero = S.cap >= 14 && cod;
+    return '<div class="istk">Stock: ' + DESTINOS.map(function (l) {
+      var n = Number(stk[l]) || 0;
+      return l + ' <b' + (n < 0 ? ' style="color:#c0392b"' : '') + '>' + n + '</b>' + (cero && n < 0 && l !== 'Bodega' ? ' <button type="button" data-cero="' + esc(cod) + '" data-cl="' + l + '" style="background:#dc2626;color:#fff;border:0;border-radius:6px;padding:3px 8px;font-size:13px;margin:2px 0">Poner en 0</button>' : '');
+    }).join(' · ') + '</div>';
+  }
+  // Se atiende antes que el toque de la tarjeta (para no abrirla al tocar el botón)
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-cero], [data-cerowa]') : null;
+    if (!b) return;
+    ev.stopPropagation();
+    if (b.hasAttribute('data-cero')) { ev.preventDefault(); ponerCero(b); }
+  }, true);
+  function ponerCero(b) {
+    if (b.disabled) return;
+    var cod = b.getAttribute('data-cero'), loc = b.getAttribute('data-cl'), num = b.previousElementSibling;
+    var caja = b.closest('.cand, .ecaja, .item, .caja'), d = caja && caja.querySelector('.idesc'), desc = d ? d.textContent.trim() : '';
+    if (!confirm('¿Poner ' + cod + ' en 0 en ' + loc + '?\n\nEl sistema dice que tiene ' + (num ? num.textContent : 'menos de 0') + '. Queda en 0 y a ' + loc + ' le sale para contar cuántas tiene de verdad.')) return;
+    b.disabled = true; b.textContent = 'Poniendo en 0…';
+    api({ accion: 'ponerCero', codigo: cod, local: loc, descripcion: desc }).then(function (r) {
+      aviso(esc(r.mensaje || ''), r.hecho ? 'ok' : 'mal');
+      if (num && num.tagName === 'B') { num.textContent = r.hecho ? '0' : String(r.antes === undefined ? num.textContent : r.antes); num.style.color = ''; }
+      if (!r.hecho) { b.parentNode.removeChild(b); return; }
+      var texto = '*Districauchos* · ' + r.local + '\nFavor confirmar cuántas unidades tienen de este producto: *' + r.codigo + '* ' + desc +
+        '\nEstaba en ' + r.antes + ' y se puso en 0.' + (r.url ? '\n\nConfirmen aquí (el stock se actualiza al instante): ' + r.url : '');
+      var a = document.createElement('a');
+      a.setAttribute('data-cerowa', '1'); a.target = '_blank'; a.rel = 'noopener';
+      a.href = 'https://wa.me/' + (r.telefono || '') + '?text=' + encodeURIComponent(texto);
+      a.textContent = 'Avisar a ' + r.local + ' por WhatsApp';
+      a.setAttribute('style', 'display:inline-block;background:#25d366;color:#fff;border-radius:6px;padding:3px 8px;font-size:13px;margin:2px 0;text-decoration:none');
+      b.parentNode.replaceChild(a, b);
+    }).catch(function (e) { b.disabled = false; b.textContent = 'Poner en 0'; aviso(esc(e.message), 'mal'); });
+  }
   function otrosEn(linea) { return S.presencia.filter(function (p) { return p.linea === String(linea); }); }
   function quienes(l) { return l.map(function (p) { return esc(p.quien) + (p.local && p.local !== 'Celular' ? ' (PC ' + esc(p.local) + ')' : ''); }).join(', '); }
   function porConfirmar() { return S.fac.items.filter(function (x) { return !S.fac.revisadas[x.linea] && contado(x.linea) > 0; }); }
@@ -1071,7 +1106,7 @@
     if (sePuedeCorregir(rv)) return panelCorregir(x.linea);
     enProducto(x.linea);
     $('editor').innerHTML = '<div class="ecaja"><div id="ePres" data-l="' + x.linea + '"></div><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
-      stockTxt(x.inv && x.inv.stock) +
+      stockTxt(x.inv && x.inv.stock, x.inv && x.inv.codigo) +
       '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) : '') + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') +
       (rv ? '<div class="ipc">Ya está confirmado (llegó ' + rv.llego + '). Si cambias el conteo aquí, en la computadora sale la diferencia para corregirla allá.</div>' : '') +
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
@@ -1307,7 +1342,7 @@
     l.forEach(function (z) { var c = z.getAttribute('data-cstk'); if (cods.indexOf(c) === -1) cods.push(c); });
     for (var i = 0; i < cods.length; i += 15) (function (parte) {
       api({ accion: 'stock', codigos: parte }).then(function (x) { return x.stock || {}; }, function () { return {}; }).then(function (st) {
-        l.forEach(function (z) { var c = z.getAttribute('data-cstk'); if (parte.indexOf(c) !== -1) z.innerHTML = st[c] ? stockTxt(st[c]) : '<div class="istk gris">Stock: no se pudo leer</div>'; });
+        l.forEach(function (z) { var c = z.getAttribute('data-cstk'); if (parte.indexOf(c) !== -1) z.innerHTML = st[c] ? stockTxt(st[c], c) : '<div class="istk gris">Stock: no se pudo leer</div>'; });
       });
     })(cods.slice(i, i + 15));
   }
@@ -2290,7 +2325,7 @@
       codEtqBind(div, function (k) { var p = items[+k.slice(1)]; return { codigo: p.codigo, alterno: p.alterno }; });
       div.querySelector('#bCrearLibre').onclick = function () { crearLibre(q, { local: localEtq(), listo: function (inv) { if (div.id === 'resBuscarLibre') $('inBuscarLibre').value = inv.codigo; buscarLibre(inv.codigo, div); } }); };
       if (items.length) api({ accion: 'stock', codigos: items.map(function (p) { return p.codigo; }) }).then(function (x) { return x.stock || {}; }, function () { return {}; }).then(function (st) {
-        if (turno === S.turnoLibre) items.forEach(function (p, i) { var z = div.querySelector('[data-stk="' + i + '"]'); if (z) z.innerHTML = stockTxt(st[p.codigo]); });
+        if (turno === S.turnoLibre) items.forEach(function (p, i) { var z = div.querySelector('[data-stk="' + i + '"]'); if (z) z.innerHTML = stockTxt(st[p.codigo], p.codigo); });
       });
       Array.prototype.forEach.call(div.querySelectorAll('[data-li]'), function (b) {
         b.onclick = function () {
