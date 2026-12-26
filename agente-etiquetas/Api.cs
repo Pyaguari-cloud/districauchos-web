@@ -10,6 +10,9 @@ public static class Api
 {
     static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromSeconds(60) };
 
+    /// <summary>Escala que manda el POS con los pedidos (null si el POS no la manda).</summary>
+    public static double? EscalaServidor;
+
     public static async Task<JsonElement> Llamar(Config c, Dictionary<string, object?> datos)
     {
         datos["accion"] = "agente";
@@ -32,6 +35,7 @@ public static class Api
     {
         var d = await Llamar(c, new() { ["op"] = "pendientes", ["visto"] = visto, ["sano"] = sano });
         var v = d.TryGetProperty("v", out var vv) ? vv.GetString() ?? "" : "";
+        if (d.TryGetProperty("escala", out var es) && es.ValueKind == JsonValueKind.Number) EscalaServidor = es.GetDouble();
         List<Pedido>? lista = null;
         if (d.TryGetProperty("lista", out var l) && l.ValueKind == JsonValueKind.Array)
             lista = l.Deserialize<List<Pedido>>() ?? new();

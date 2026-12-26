@@ -104,7 +104,8 @@ public sealed class Impresor : Form
         s.PageWidth = c.AnchoMm / 25.4;
         s.PageHeight = c.AltoMm / 25.4;
         s.MarginTop = s.MarginBottom = s.MarginLeft = s.MarginRight = 0;
-        s.ScaleFactor = 1;
+        // 26/12: el cliente probó que en 38 × 25 sale perfecto con escala 92 %
+        s.ScaleFactor = Math.Clamp(c.Escala ?? Api.EscalaServidor ?? 0.92, 0.5, 1.2);
         s.ShouldPrintBackgrounds = true;
         s.ShouldPrintHeaderAndFooter = false;
         s.Copies = 1;

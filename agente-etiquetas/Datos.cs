@@ -15,6 +15,8 @@ public sealed class Config
     public int Segundos { get; set; } = 15;
     public double AnchoMm { get; set; } = 38;
     public double AltoMm { get; set; } = 25;
+    /// <summary>Escala al imprimir (0,92 = 92 %). Vacío: la que diga el POS (26/12: 0,92); si el POS no dice, 0,92.</summary>
+    public double? Escala { get; set; }
     /// <summary>Solo para pruebas: en vez de imprimir, guarda cada pedido como PDF en esta carpeta.</summary>
     public string? SoloPdf { get; set; }
 

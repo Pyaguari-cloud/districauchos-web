@@ -89,6 +89,7 @@ public sealed class Configuracion : Form
         Segundos = _base.Segundos,
         AnchoMm = _base.AnchoMm,
         AltoMm = _base.AltoMm,
+        Escala = _base.Escala,
         SoloPdf = _base.SoloPdf
     };
 
