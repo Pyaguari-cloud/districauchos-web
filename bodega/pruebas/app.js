@@ -738,7 +738,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-f') === S.filtro); });
     $('items').innerHTML = lista.length ? lista.map(function (x) {
       var rv = S.fac.revisadas[x.linea], c = rv ? rv.llego : contado(x.linea), e = estadoClase(x), det = detalle(x.linea), ot = otrosEn(x.linea), sr = sumaRep(det.reparto);
-      var mas = rv ? '' : (sr ? '<div class="irep' + (sr !== c ? ' mal' : '') + '">→ ' + textoRep(det.reparto) + (sr !== c ? ' · el reparto suma ' + sr : '') + '</div>' : '') + (det.novedad ? '<div class="inov">Novedad: ' + esc(det.novedad) + '</div>' : '');
+      var mas = rv ? '' : (sr ? '<div class="irep' + (!repCuadra(x, sr, c) ? ' mal' : '') + '">→ ' + textoRep(det.reparto) + (repCuadra(x, sr, c) && sr !== c ? ' (unidades sueltas)' : '') + (!repCuadra(x, sr, c) ? ' · el reparto suma ' + sr : '') + '</div>' : '') + (det.novedad ? '<div class="inov">Novedad: ' + esc(det.novedad) + '</div>' : '');
       return '<div class="item ' + e + '" data-l="' + x.linea + '">' +
         '<div class="itxt"><div class="icod">' + esc(codigoMostrar(x)) + (x.inv && x.inv.codigo !== x.codigo ? ' <span class="gris">· prov. ' + esc(x.codigo) + '</span>' : '') + '</div>' +
         '<div class="idesc">' + esc(x.descripcion) + '</div>' +
@@ -1181,8 +1181,8 @@
     var leerRep = function () { var r = {}; reps.forEach(function (i) { var n = parseInt(i.value, 10) || 0; if (n > 0) r[i.getAttribute('data-rep')] = n; }); return r; };
     var cuadra = function () {
       if (!todo) return true;
-      var s = sumaRep(leerRep()), v = valor(), bien = !s || s === v;
-      $('eRep').innerHTML = !s ? '' : bien ? 'Repartido completo (' + s + ')' : '<span class="mal">Repartiste ' + s + ' de ' + v + (s < v ? ': faltan ' + (v - s) : ': sobran ' + (s - v)) + '</span>';
+      var s = sumaRep(leerRep()), v = valor(), bien = !s || repCuadra(x, s, v);
+      $('eRep').innerHTML = !s ? '' : bien ? 'Repartido completo (' + repTxt(x, s, v) + ')' : '<span class="mal">Repartiste ' + s + ' de ' + v + (s < v ? ': faltan ' + (v - s) : ': sobran ' + (s - v)) + '</span>';
       return bien;
     };
     $('eMenos').onclick = function () { num.value = Math.max(0, valor() - 1); cuadra(); };
@@ -1217,6 +1217,7 @@
     var x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0], rv = S.fac.revisadas[x.linea] || null;
     ini = ini || {};
     var tenia = !!(rv && rv.dev), llego = rv ? rv.llego : ini.llego > 0 ? ini.llego : x.cantidad;
+    var fU = rv && rv.repU && x.paquete > 1 ? x.paquete : 1;   // 28/12: lo confirmado estaba en unidades sueltas
     var base = rv && rv.reparto ? rv.reparto : ini.reparto && sumaRep(ini.reparto) ? ini.reparto : {};
     var p = { llego: llego, dev: rv ? rv.devuelta || 0 : 0, motivo: tenia ? '=' : '', local: 'Tabiazo', etiqueta: (rv && rv.etiqueta) || 'DISTRICAUCHOS', firma: rv ? rv.firma : '' };
     enProducto(x.linea);
@@ -1238,20 +1239,20 @@
     var num = function (i) { return Math.max(0, parseInt(i.value, 10) || 0); };
     var queda = function () { return Math.max(0, num($('kLlego')) - num($('kDev'))); };
     var leerRep = function () { var r = {}; reps.forEach(function (i) { var n = num(i); if (n > 0) r[i.getAttribute('data-kr')] = n; }); return r; };
-    var ponerRep = function () { var r = repAjustado(base, queda()); reps.forEach(function (i) { i.value = r[i.getAttribute('data-kr')] || ''; }); };
+    var ponerRep = function () { var r = repAjustado(base, queda() * fU); reps.forEach(function (i) { i.value = r[i.getAttribute('data-kr')] || ''; }); };
     var error = function () {
       var l = num($('kLlego')), d = num($('kDev')), s = sumaRep(leerRep());
       if (d > l) return 'No se puede devolver más de lo que llegó.';
       if (!rv && !d) return 'Escribe cuántas se devuelven.';
       if (d && !$('kMotivo').value) return 'Elige el motivo de la devolución.';
-      if (queda() && s !== queda()) return 'El reparto suma ' + s + ' y se quedan ' + queda() + '.';
+      if (queda() && !repCuadra(x, s, queda())) return 'El reparto suma ' + s + ' y se quedan ' + queda() + (x.paquete > 1 && S.cap >= 16 ? ' paquete(s) (' + queda() * x.paquete + ' unidades)' : '') + '.';
       return '';
     };
     var ver = function () {
       var d = num($('kDev')), q = queda(), s = sumaRep(leerRep());
       $('kMot').style.display = d || tenia ? 'block' : 'none';
       $('kRep').style.display = q ? 'block' : 'none';
-      $('kSuma').innerHTML = s === q ? 'Repartido completo (' + s + ')' : '<span class="mal">Repartiste ' + s + ' de ' + q + '</span>';
+      $('kSuma').innerHTML = repCuadra(x, s, q) ? 'Repartido completo (' + repTxt(x, s, q) + ')' : '<span class="mal">Repartiste ' + s + ' de ' + q + (x.paquete > 1 && S.cap >= 16 ? ' paquete(s) o ' + q * x.paquete + ' unidades' : '') + '</span>';
       $('kSi').textContent = d ? 'Guardar: devolver ' + d + (q ? ', se quedan ' + q : '') : 'Guardar';
     };
     $('kLlego').oninput = $('kDev').oninput = function () { ponerRep(); ver(); };
@@ -1292,7 +1293,7 @@
     var l = una ? S.fac.items.filter(function (x) { return x.linea === String(una); }) : porConfirmar();
     if (!l.length) return aviso('No hay nada contado sin confirmar.', 'mal');
     var p = { destino: 'Tabiazo', etiqueta: 'DISTRICAUCHOS', filas: l.map(function (x) {
-      var c = contado(x.linea), det = detalle(x.linea), s = c > 0 ? sumaRep(det.reparto) : 0, ot = otrosEn(x.linea), mal = s > 0 && s !== c;
+      var c = contado(x.linea), det = detalle(x.linea), s = c > 0 ? sumaRep(det.reparto) : 0, ot = otrosEn(x.linea), mal = s > 0 && !repCuadra(x, s, c);
       return { x: x, c: c, rep: s ? det.reparto : null, mal: mal, ot: ot, nov: det.novedad, si: !mal && (!!una || (c === x.cantidad && !ot.length)) };
     }) };
     var mandar = function () {
@@ -1633,7 +1634,11 @@
     }
     $('cPaq').onchange = cuenta; $('cPaqN').oninput = cuenta; cuenta();
   }
-  function paqRepTxt(x) { return S.cap >= 10 && x.paquete > 1 ? '<div class="paqv">Se reparten <b>paquetes</b>: cada uno trae ' + x.paquete + ' unidades (al stock entran las unidades).</div>' : ''; }
+  function paqRepTxt(x) { return S.cap >= 10 && x.paquete > 1 ? '<div class="paqv">Se reparten <b>paquetes</b>: cada uno trae ' + x.paquete + ' unidades (al stock entran las unidades).' +
+    (S.cap >= 16 ? ' Si abren un paquete, escriban el reparto en <b>unidades sueltas</b>: tiene que sumar paquetes × ' + x.paquete + '.' : '') + '</div>' : ''; }
+  // 28/12: el reparto cuadra si suma lo que llegó (paquetes) o, con paquete, paquetes × unidades
+  function repCuadra(x, s, v) { return s === v || (S.cap >= 16 && x.paquete > 1 && v > 0 && s === v * x.paquete); }
+  function repTxt(x, s, v) { return S.cap >= 16 && x.paquete > 1 && s === v * x.paquete && s !== v ? s + ' unidades sueltas' : String(s); }
   function paqEnResultado(x) {
     if (S.cap < 10 || x.noProducto || !$('resultado').firstChild) return;
     var d = document.createElement('div'), c = contado(x.linea);
