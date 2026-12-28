@@ -594,6 +594,63 @@
     }).catch(function () { S.trayendoOrdAb = false; });
   }
   // 24/12: con el código, un local en negativo trae su botón "Poner en 0" (Bodega no)
+  // ---------- 28/12: pedir más al proveedor ----------
+  function pmLinea(linea) { var d = S.fac && S.fac.pedirMas; return d && d.lista ? d.lista.filter(function (y) { return y.linea === String(linea) && y.estado === 'PENDIENTE'; })[0] : null; }
+  function pmHtml(x, abierto) {
+    if (S.cap < 15 || !S.fac || !S.fac.pedirMas || x.noProducto) return '';
+    var y = pmLinea(x.linea), st = 'margin:8px 0;background:#f5f3ff;border:1px solid #c4b5fd;border-radius:8px;padding:8px 10px;font-size:14px';
+    var cont;
+    if (abierto) cont = '<b>Pedir más al proveedor</b><div class="fdet">Vino como ' + esc(x.codigo) + '</div>' +
+      '<div class="rep"><label>¿Cuántas más?<input id="pmN" type="number" inputmode="numeric" min="1" value="' + (y ? y.cantidad : '') + '"></label></div>' +
+      '<input id="pmNota" type="text" class="nov" maxlength="200" placeholder="Nota (opcional): se acaba rápido…" value="' + esc(y ? y.nota : '') + '">' +
+      '<div class="fila2" style="margin-top:8px"><button type="button" class="btn gris" data-pm-no="' + esc(x.linea) + '">Cancelar</button><button type="button" class="btn azul" data-pm-si="' + esc(x.linea) + '">Guardar</button></div>';
+    else if (y) cont = '<b>Pedir ' + y.cantidad + ' más al proveedor</b>' + (y.nota ? ' · ' + esc(y.nota) : '') + ' <span class="gris">(' + esc(y.por) + ')</span>' +
+      '<div class="fila2" style="margin-top:6px"><button type="button" class="btn gris" data-pm-quitar="' + esc(x.linea) + '">Quitar</button><button type="button" class="btn azul" data-pm-abrir="' + esc(x.linea) + '">Cambiar</button></div>';
+    else cont = '<button type="button" class="btn azul" data-pm-abrir="' + esc(x.linea) + '" style="margin:0">Pedir más al proveedor</button><div class="fdet">Si se pidió menos de lo que se necesitaba.</div>';
+    return '<div data-pmbox="' + esc(x.linea) + '" style="' + st + '">' + cont + '</div>';
+  }
+  function pmBanner() {
+    var d = S.fac && S.fac.pedirMas;
+    if (S.cap < 15 || !d || !d.lista) return '';
+    var pend = d.lista.filter(function (y) { return y.estado === 'PENDIENTE'; });
+    if (!pend.length) return '';
+    var falta = d.sinAvisar > 0;
+    return '<div style="margin:8px 0;background:' + (falta && S.fac.factura.terminada ? '#fff7ed;border:2px solid #f59e0b' : '#f5f3ff;border:1px solid #c4b5fd') + ';border-radius:8px;padding:8px 10px;font-size:14px;color:#111">' +
+      '<b>Pedir más al proveedor: ' + pend.length + ' producto(s)</b>' + (falta ? (S.fac.factura.terminada ? ' · falta avisar a ' + esc(d.quien) : '') : ' · ya avisado') +
+      '<div class="fdet">' + pend.map(function (y) { return esc(y.codigoProv || y.codigo) + ' ' + y.cantidad + ' más'; }).join(' · ') + '</div>' +
+      '<a data-pmwa="1" target="_blank" rel="noopener" href="https://wa.me/' + esc(d.telefono || '') + '?text=' + encodeURIComponent(d.texto || '') + '" style="display:block;text-align:center;background:#25d366;color:#fff;border-radius:8px;padding:10px;margin-top:6px;text-decoration:none;font-weight:bold">' + (falta ? 'Avisar' : 'Avisar otra vez') + ' a ' + esc(d.quien) + ' por WhatsApp</a></div>';
+  }
+  function pmPoner(linea, abierto) {
+    var b = document.querySelector('[data-pmbox="' + linea + '"]'), x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0];
+    if (b && x) b.outerHTML = pmHtml(x, abierto);
+    if (abierto) { var n = $('pmN'); if (n) n.focus(); }
+  }
+  function pmEnviar(linea, n, nota, boton) {
+    var x = S.fac.items.filter(function (i) { return i.linea === String(linea); })[0], id = S.fac.factura.id;
+    if (boton) { boton.disabled = true; boton.textContent = 'Guardando…'; }
+    api({ accion: 'pedirMas', id: id, linea: linea, cantidad: n, nota: nota, codigo: x && x.inv ? x.inv.codigo : '', local: nombreLocal(localEtq()).replace(/^Matriz /, '') }).then(function (r) {
+      if (S.fac && S.fac.factura.id === id) { S.fac.pedirMas = r.pedirMas; pmPoner(linea, false); pintarFactura(); }
+      aviso(esc(r.mensaje));
+    }).catch(function (e) { if (boton) { boton.disabled = false; boton.textContent = 'Guardar'; } aviso(esc(e.message), 'mal'); });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-pm-abrir], [data-pm-no], [data-pm-si], [data-pm-quitar], [data-pmwa]') : null;
+    if (!b) return;
+    ev.stopPropagation();
+    if (b.hasAttribute('data-pmwa')) {
+      var d = S.fac && S.fac.pedirMas, id = S.fac && S.fac.factura.id;
+      if (d) { d.sinAvisar = 0; setTimeout(pintarFactura, 300); }
+      api({ accion: 'pedirMasAvisado', id: id }).then(function (r) { if (S.fac && S.fac.factura.id === id) { S.fac.pedirMas = r.pedirMas; pintarFactura(); } }).catch(function () {});
+      return;   // el enlace abre WhatsApp
+    }
+    ev.preventDefault();
+    if (b.hasAttribute('data-pm-abrir')) return pmPoner(b.getAttribute('data-pm-abrir'), true);
+    if (b.hasAttribute('data-pm-no')) return pmPoner(b.getAttribute('data-pm-no'), false);
+    if (b.hasAttribute('data-pm-quitar')) return pmEnviar(b.getAttribute('data-pm-quitar'), 0, '', b);
+    var n = parseInt(($('pmN') || {}).value, 10);
+    if (!(n > 0)) { aviso('Escribe cuántas más hay que pedir.', 'mal'); return; }
+    pmEnviar(b.getAttribute('data-pm-si'), n, String(($('pmNota') || {}).value || '').trim(), b);
+  }, true);
   function stockTxt(stk, cod) {
     if (!stk) return '';
     var cero = S.cap >= 14 && cod;
@@ -645,7 +702,7 @@
       '<div class="barra"><div style="width:' + (items.length ? Math.round(100 * listos / items.length) : 0) + '%"></div></div>' +
       '<div class="fdet">Listos <b>' + listos + '</b> de <b>' + items.length + '</b> · ' + enPC + ' confirmados + ' + enCelular + ' contados sin confirmar</div>' +
       (S.presencia.length ? '<div class="pres">También están en esta factura: ' + quienes(S.presencia) + '</div>' : '') +
-      (f.terminada ? '<div class="mal">Esta factura ya se terminó de revisar: aquí solo se puede ver.</div>' : '') + (S.finMsg && S.finMsg.id === f.id ? S.finMsg.html : '');
+      (f.terminada ? '<div class="mal">Esta factura ya se terminó de revisar: aquí solo se puede ver.</div>' : '') + (S.finMsg && S.finMsg.id === f.id ? S.finMsg.html : '') + pmBanner();
     $('zonaCamara').style.display = f.terminada ? 'none' : 'block';
     var bTerm = $('bTerminarFac'); if (bTerm) bTerm.style.display = f.terminada || S.cap < 2 ? 'none' : 'block';
     var nc = porConfirmar().length;
@@ -1107,7 +1164,7 @@
     enProducto(x.linea);
     $('editor').innerHTML = '<div class="ecaja"><div id="ePres" data-l="' + x.linea + '"></div><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
       stockTxt(x.inv && x.inv.stock, x.inv && x.inv.codigo) +
-      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) : '') + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') +
+      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + pmHtml(x) + (S.cap >= 5 ? costoHtml(x) + oemHtml(x) : '') + (faltaCrear(x) ? '<div class="isininv">Este producto no está en el inventario.</div>' + botonCrear(x) : '') +
       (rv ? '<div class="ipc">Ya está confirmado (llegó ' + rv.llego + '). Si cambias el conteo aquí, en la computadora sale la diferencia para corregirla allá.</div>' : '') +
       '<div class="pasos"><button class="btn gris grande" id="eMenos">−</button><input id="eNum" type="number" inputmode="numeric" min="0" value="' + contado(x.linea) + '"><button class="btn azul grande" id="eMas">+</button></div>' +
       '<div class="fila2"><button class="btn verde" id="eTodo">Llegó completo (' + x.cantidad + ')</button><button class="btn rojo" id="eCero">No llegó (0)</button></div>' +
@@ -1165,7 +1222,7 @@
     enProducto(x.linea);
     var op = function (v, t, on) { return '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>'; };
     $('editor').innerHTML = '<div class="ecaja"><h2>' + (rv ? 'Corregir o devolver' : 'Devolución') + '</h2><div id="ePres" data-l="' + x.linea + '"></div><div class="icod">' + esc(codigoMostrar(x)) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' +
-      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + (rv ? '<div class="ipc">Ya está confirmado. Lo que cambies se corrige solo en el stock de cada local.</div>' : '') + (S.cap >= 5 ? costoHtml(x) : '') +
+      '<div class="fdet">En la factura: <b>' + x.cantidad + '</b></div>' + pmHtml(x) + (rv ? '<div class="ipc">Ya está confirmado. Lo que cambies se corrige solo en el stock de cada local.</div>' : '') + (S.cap >= 5 ? costoHtml(x) : '') +
       '<div class="rep"><label>¿Cuántas llegaron?<input id="kLlego" type="number" inputmode="numeric" min="0" value="' + p.llego + '"></label><label>¿Cuántas se devuelven?<input id="kDev" type="number" inputmode="numeric" min="0" value="' + (p.dev || '') + '"></label></div>' +
       '<button class="btn gris" id="kTodas">Devolver todas</button>' +
       '<div id="kMot"><h2 class="sep">Motivo de la devolución</h2><select id="kMotivo">' + (tenia ? op('=', 'El mismo de antes', true) : op('', 'Elige el motivo', true)) + MOTIVOS.map(function (m) { return op(m, m); }).join('') + '</select>' +
@@ -2205,6 +2262,7 @@
       vaciar().then(function () { return api({ accion: 'terminar', id: f.id, faltan: faltan.length }); }).then(function (r) {
         pito(true);
         f.terminada = true;
+        if (r.pedirMas) S.fac.pedirMas = r.pedirMas;
         var loc = DESTINOS.filter(function (d) { return (r.porLocal || {})[d] > 0; }).map(function (d) { return d + ' ' + Number(r.porLocal[d]); }).join(' · ');
         S.finMsg = { id: f.id, html: '<div class="res ok">' + esc(r.mensaje) + (r.unidades ? '<br>' + Number(r.unidades) + ' unidades al stock' + (loc ? ': ' + loc : '') : '') +
           (r.enEspera ? '<br>' + Number(r.enEspera) + ' producto(s) en espera: no están en el inventario.' : '') + (r.conCredito ? '<br>Los faltantes quedaron como crédito en el Gestor.' : '') + '</div>' };
