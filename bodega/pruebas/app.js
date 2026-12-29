@@ -531,9 +531,9 @@
   function pintarLista() {
     var q = norm($('buscarFac').value);
     var l = S.facturas.filter(function (f) { return !q || norm(f.proveedor + ' ' + f.numero).indexOf(q) !== -1; });
-    $('listaFacturas').innerHTML = (q ? '' : peListaHtml()) + (l.length ? l.map(function (f) {
+    $('listaFacturas').innerHTML = (q ? '' : (S.cap >= 19 ? '<button class="btn" id="bSinFac" style="background:#7c3aed; color:#fff; margin-bottom:10px">Ingreso sin factura (VCH)</button>' : '') + peListaHtml()) + (l.length ? l.map(function (f) {
       return '<div class="fac" data-id="' + esc(f.id) + '"><div class="fprov">' + esc(f.proveedor) + '</div>' +
-        '<div class="fdet">N° ' + esc(f.numero) + ' · ' + esc(f.fecha) + ' · ' + f.productos + ' productos (' + f.unidades + ' u.)</div>' +
+        '<div class="fdet">' + (f.sinFactura ? '<b>Sin factura</b> ' : 'N° ') + esc(f.numero) + ' · ' + esc(f.fecha) + ' · ' + f.productos + ' productos (' + f.unidades + ' u.)</div>' +
         (f.total > 0 ? '<div class="ftot">Total ' + dinero(f.total) + '</div>' : '') +
         '<div class="fdet">' + (f.contados ? '<span class="chip azul">Contados ' + f.contados + ' de ' + f.productos + '</span> ' : '') +
         (f.revisados ? '<span class="chip verde">Confirmados ' + f.revisados + '</span> ' : '') +
@@ -541,6 +541,84 @@
     }).join('') : '<div class="gris">No hay facturas por revisar' + (q ? ' con esa búsqueda' : '') + '.' + (q && S.cap >= 4 ? ' Si es un producto, toca <b>Buscar producto</b>.' : '') + '</div>');
     Array.prototype.forEach.call(document.querySelectorAll('.fac'), function (d) { d.onclick = function () { abrirFactura(d.getAttribute('data-id')).catch(function () {}); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-pet]'), function (d) { d.onclick = function () { peAbrirDeLista(S.peTodos[+d.getAttribute('data-pet')]); }; });
+    if ($('bSinFac')) $('bSinFac').onclick = sfPanel;
+  }
+
+  // ---------- 29/12 (3): ingreso sin factura ----------
+  function sfBanner() { var f = S.fac.factura; return f.sinFactura ? '<div class="res faltan"><b>Ingreso sin factura ' + esc(f.numero) + '</b>: solo suma al stock. No va al Gestor, no hay crédito por faltante ni devolución.</div>' : ''; }
+  function sfBorrador() { try { return JSON.parse(LS.getItem('bod_sf') || 'null') || { prov: '', items: [] }; } catch (e) { return { prov: '', items: [] }; } }
+  function sfPanel() {
+    var b = sfBorrador();
+    S.sf = { prov: b.prov || '', items: Array.isArray(b.items) ? b.items : [], res: null };
+    if (!S.sf.prov) api({ accion: 'sinFacturaDatos' }).then(function (r) { if (S.sf && !S.sf.prov) { S.sf.prov = r.proveedor; if ($('sfProv')) $('sfProv').value = r.proveedor; } }).catch(function () {});
+    sfPintar();
+  }
+  function sfGuardar() { LS.setItem('bod_sf', JSON.stringify({ prov: S.sf.prov, items: S.sf.items })); }
+  function sfPintar() {
+    var s = S.sf, und = s.items.reduce(function (a, x) { return a + (parseInt(x.cantidad, 10) || 0); }, 0);
+    $('editor').innerHTML = '<div class="ecaja"><h2>Ingreso sin factura</h2><div class="fdet">Para mercadería que llega sin factura (la que trae IMPORTADORA VCH). Solo suma al stock: no va al Gestor, no hay crédito ni devolución.</div>' +
+      '<div class="fdet" style="margin-top:8px"><b>Proveedor</b></div><input id="sfProv" type="text" class="nov" value="' + esc(s.prov) + '">' +
+      '<h2 class="sep">Agregar productos</h2><input id="sfQ" type="text" class="nov" placeholder="Código o descripción">' +
+      '<div class="fila2"><button class="btn azul" id="sfBus">Buscar</button><button class="btn gris" id="bSfCam">Cámara</button></div><div id="lectorSf"></div><div id="sfRes"></div>' +
+      '<h2 class="sep">Lo que llegó (' + s.items.length + ' productos, ' + und + ' u.)</h2>' +
+      (s.items.length ? s.items.map(function (x, i) {
+        return '<div class="caja" style="margin:6px 0"><div class="icod">' + esc(x.codigo) + '</div><div class="idesc">' + esc(x.descripcion) + '</div>' + (x.codigoInv ? '' : '<div class="isininv">Nuevo: se crea al revisar el ingreso.</div>') +
+          '<div class="rep"><label>Llegaron<input type="number" inputmode="numeric" min="1" data-sfn="' + i + '" value="' + esc(x.cantidad) + '"></label><label>Costo c/u (opcional)<input type="number" inputmode="decimal" min="0" step="0.01" data-sfc="' + i + '" value="' + esc(x.costo) + '"></label></div>' +
+          (x.costoDe ? '<div class="fdet">Costo de ' + esc(x.costoDe) + '</div>' : '') + '<button class="btn gris" data-sfq="' + i + '">Quitar</button></div>';
+      }).join('') : '<div class="gris">Todavía no hay productos.</div>') +
+      '<div id="sfMsg"></div><div class="fila2" style="margin-top:12px"><button class="btn gris" id="sfNo">Cerrar</button><button class="btn verde" id="sfSi"' + (s.items.length ? '' : ' disabled') + '>Crear y revisar</button></div></div>';
+    $('editor').style.display = 'block';
+    $('sfProv').oninput = function () { s.prov = this.value; sfGuardar(); };
+    $('sfQ').onkeydown = function (e) { if (e.key === 'Enter') sfBuscar(this.value); };
+    $('sfBus').onclick = function () { sfBuscar($('sfQ').value); };
+    $('bSfCam').onclick = function () { alternarCamara('bSfCam', 'lectorSf', function (cod) { $('sfQ').value = cod; sfBuscar(cod); }); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sfn]'), function (z) { z.oninput = function () { s.items[+z.getAttribute('data-sfn')].cantidad = z.value; sfGuardar(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sfc]'), function (z) { z.oninput = function () { s.items[+z.getAttribute('data-sfc')].costo = z.value; sfGuardar(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sfq]'), function (z) { z.onclick = function () { s.items.splice(+z.getAttribute('data-sfq'), 1); sfGuardar(); sfPintar(); }; });
+    $('sfNo').onclick = function () { if (S.otro) cerrarOtro(); cerrarEditor(); };
+    $('sfSi').onclick = sfCrear;
+  }
+  function sfAgregar(p) {
+    var s = S.sf, ya = s.items.filter(function (x) { return x.codigoInv === p.codigo; })[0];
+    if (ya) ya.cantidad = (parseInt(ya.cantidad, 10) || 0) + 1;
+    else s.items.push({ codigoInv: p.codigo, codigo: p.codigo, descripcion: p.descripcion, cantidad: 1, costo: p.costo > 0 ? Number(p.costo).toFixed(2) : '', costoDe: p.costo > 0 ? p.costoDe || '' : '' });
+    sfGuardar(); pito(true); aviso(esc(p.codigo) + (ya ? ': ' + ya.cantidad : ' agregado'));
+    sfPintar();
+  }
+  function sfBuscar(q) {
+    q = String(q || '').trim();
+    if (q.length < 2) return aviso('Escribe el código o la descripción.', 'mal');
+    var div = $('sfRes'); div.innerHTML = '<div class="gris">Buscando…</div>';
+    api({ accion: 'buscarLibre', q: q }).then(function (r) {
+      var l = r.items || [], n = norm(q);
+      var igual = l.filter(function (p) { return norm(p.codigo) === n || norm(p.alterno) === n; });
+      if (igual.length === 1) return sfAgregar(igual[0]);
+      var cod = /\d/.test(q) && !/\s/.test(q) ? q.toUpperCase() : '', desc = cod ? '' : q.toUpperCase();
+      div.innerHTML = (l.length ? '<div class="fdet"><b>Toca el producto:</b></div>' + l.slice(0, 8).map(function (p, j) { return '<div class="cand" data-sfp="' + j + '"><b>' + esc(p.codigo) + '</b> · ' + esc(p.descripcion) + '</div>'; }).join('') : '<div class="res malo">"' + esc(q) + '" no está en el inventario.</div>') +
+        '<div class="fdet" style="margin-top:6px">¿Es nuevo? Se agrega así y se crea al revisar:</div><input id="sfNCod" type="text" class="nov" placeholder="Código" value="' + esc(cod) + '"><input id="sfNDesc" type="text" class="nov" placeholder="Descripción" value="' + esc(desc) + '"><button class="btn naranja" id="sfNuevo">Agregar como nuevo</button>';
+      Array.prototype.forEach.call(div.querySelectorAll('[data-sfp]'), function (z) { z.onclick = function () { sfAgregar(l[+z.getAttribute('data-sfp')]); }; });
+      $('sfNuevo').onclick = function () {
+        var c = $('sfNCod').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), d = $('sfNDesc').value.trim().toUpperCase();
+        if (!c || !d) return aviso('Escribe el código y la descripción.', 'mal');
+        var ya = S.sf.items.filter(function (x) { return !x.codigoInv && norm(x.codigo) === norm(c); })[0];
+        if (ya) ya.cantidad = (parseInt(ya.cantidad, 10) || 0) + 1; else S.sf.items.push({ codigo: c, descripcion: d, cantidad: 1, costo: '' });
+        sfGuardar(); sfPintar();
+      };
+    }).catch(function (e) { div.innerHTML = '<div class="res malo">' + esc(e.message) + '</div>'; });
+  }
+  function sfCrear() {
+    var s = S.sf, b = $('sfSi');
+    var mal = s.items.filter(function (x) { return !(parseInt(x.cantidad, 10) >= 1); })[0];
+    if (mal) { $('sfMsg').innerHTML = '<div class="res malo">Revisa cuántas llegaron de ' + esc(mal.codigo) + '.</div>'; return; }
+    b.disabled = true; b.textContent = 'Creando…';
+    api({ accion: 'ingresoSinFactura', proveedor: s.prov, local: nombreLocal(localEtq()).replace(/^Matriz /, ''), items: s.items.map(function (x) { return { codigoInv: x.codigoInv || '', codigo: x.codigo, descripcion: x.descripcion, cantidad: parseInt(x.cantidad, 10), costo: x.costo }; }) })
+      .then(function (r) {
+        LS.removeItem('bod_sf'); S.sf = null;
+        if (S.otro) cerrarOtro();
+        $('editor').style.display = 'none'; $('editor').innerHTML = '';
+        aviso(esc(r.mensaje));
+        abrirFactura(r.id).then(function () { $('resultado').innerHTML = '<div class="res ok">' + esc(r.mensaje) + ' Toca "Confirmar lo contado" para subirlo al stock.</div>'; }).catch(function () {});
+      }).catch(function (e) { b.disabled = false; b.textContent = 'Crear y revisar'; $('sfMsg').innerHTML = '<div class="res malo">' + esc(e.message) + '</div>'; });
   }
 
   // 29/12: lo que está por encontrar en todas las facturas (también las ya terminadas)
@@ -718,7 +796,7 @@
       '<div class="barra"><div style="width:' + (items.length ? Math.round(100 * listos / items.length) : 0) + '%"></div></div>' +
       '<div class="fdet">Listos <b>' + listos + '</b> de <b>' + items.length + '</b> · ' + enPC + ' confirmados + ' + enCelular + ' contados sin confirmar</div>' +
       (S.presencia.length ? '<div class="pres">También están en esta factura: ' + quienes(S.presencia) + '</div>' : '') +
-      (f.terminada ? '<div class="mal">Esta factura ya se terminó de revisar.' + (S.cap >= 17 ? ' Si algo quedó mal, toca el producto para corregirlo.' : ' Aquí solo se puede ver.') + '</div>' : '') + (S.finMsg && S.finMsg.id === f.id ? S.finMsg.html : '') + pmBanner() + peBanner();
+      (f.terminada ? '<div class="mal">Esta factura ya se terminó de revisar.' + (S.cap >= 17 ? ' Si algo quedó mal, toca el producto para corregirlo.' : ' Aquí solo se puede ver.') + '</div>' : '') + (S.finMsg && S.finMsg.id === f.id ? S.finMsg.html : '') + pmBanner() + sfBanner() + peBanner();
     $('zonaCamara').style.display = f.terminada ? 'none' : 'block';
     var bTerm = $('bTerminarFac'); if (bTerm) bTerm.style.display = f.terminada || S.cap < 2 ? 'none' : 'block';
     var nc = porConfirmar().length;
