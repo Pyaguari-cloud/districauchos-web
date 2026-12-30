@@ -55,6 +55,20 @@ public class SheetLoaderTests
     }
 
     [Fact]
+    public void Master_skips_rows_merged_in_the_pos()
+    {
+        var rows = WithPreamble(
+            ["Codigo Producto", "Descripcion", "Precio venta $", "OEM", "PROVEEDOR"],
+            ["8944088401", "BUJE TIJERA", "$ 7,00", "8944088401", "X"],
+            ["UNIDO-8944088401", "NO USAR - UNIDO A 8944088401 - BUJE MEZA", "$ 6,00", "", "X"]);
+        var res = new SheetLoadResult();
+        SheetLoader.LoadMaster(rows, res);
+        Assert.Equal("8944088401", Assert.Single(res.Master).Code);
+        Assert.True(SheetLoader.IsMerged(" unido-12 "));
+        Assert.False(SheetLoader.IsMerged("UNIDOS"));
+    }
+
+    [Fact]
     public void Store_tabs_work_with_different_column_order_and_duplicate_stock_columns()
     {
         // Orden tipo Maldonado (distinto) y dos columnas "Stock actual".

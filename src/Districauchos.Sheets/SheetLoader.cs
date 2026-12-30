@@ -128,6 +128,10 @@ public sealed class SheetLoader(ISheetSource source, AppSettings settings)
             ? value ?? "local"
             : throw new InvalidOperationException($"Falta la variable {name}");
 
+    /// <summary>Fila que el POS dejó como "UNIDO-…" al unirla a otro producto: no se publica.</summary>
+    internal static bool IsMerged(string? code) =>
+        code is not null && code.Trim().StartsWith("UNIDO-", StringComparison.OrdinalIgnoreCase);
+
     internal static void LoadMaster(IReadOnlyList<IReadOnlyList<string>> rows, SheetLoadResult result)
     {
         var h = HeaderTable.Locate(rows, "Codigo Producto");
@@ -158,6 +162,8 @@ public sealed class SheetLoader(ISheetSource source, AppSettings settings)
                 result.Warnings.Add(new("missing_code", "Fila sin código", TabMaster, sheetRow));
                 continue;
             }
+            // Filas unidas en el POS (30/12): "UNIDO-<código que se queda>", ya no son un producto.
+            if (IsMerged(code)) continue;
 
             var oemRaw = TextNorm.Clean(HeaderTable.Cell(row, cOem));
             result.Master.Add(new MasterRow(
@@ -208,7 +214,7 @@ public sealed class SheetLoader(ISheetSource source, AppSettings settings)
             if (row.All(TextNorm.IsEmpty)) continue;
             read++;
             var codeNorm = TextNorm.NormalizeCode(HeaderTable.Cell(row, cCode));
-            if (codeNorm is null) continue;
+            if (codeNorm is null || IsMerged(HeaderTable.Cell(row, cCode))) continue;
 
             var stock = TextNorm.ParseDecimal(HeaderTable.Cell(row, cStock)) ?? 0m;
             if (cOther is not null && (TextNorm.ParseDecimal(HeaderTable.Cell(row, cOther)) ?? 0m) != stock) differ++;
