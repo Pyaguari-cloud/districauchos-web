@@ -115,7 +115,7 @@ dotnet run --project src/Districauchos.Worker
 |---|---|---|
 | 12.1 Umbral $200 | Sobre todo el carrito, a PVP | `PricingRules.AppliesMayor` |
 | 12.1 Excel de sugeridos | Tabla `price_overrides` (solo `precio_mayor` se aplica) | `CatalogBuilder` |
-| 12.4 Dos columnas "Stock actual" | **Resuelto 2026-11-18: columna J** (primera que empieza con "Stock actual"; en Cusubamba se llama "STOCK ACTUAL 1") | `SheetLoader.LoadStore` |
+| 12.4 Dos columnas "Stock actual" | **Cambiado 2026-12-30 a la columna M** (la segunda "Stock Actual": J + traslados/llegadas del POS + hoja Ingresos + Bodega; es la que usa el POS). Antes (18/11) era la J, que solo resta ventas de caja. `STOCK_COLUMN_OCCURRENCE=2` en el `.env` del servidor | `SheetLoader.LoadStore` |
 | OEM con varios códigos | Separa por `/ , ;`; por espacio solo si cada parte tiene ≥ 5 caracteres | `TextNorm.SplitOems` |
 | Códigos con ceros a la izquierda | Se guarda el original; stock se empata ignorando ceros iniciales | `TextNorm.CodeMatchKey` |
 | Código repetido en el maestro | Se usa la primera fila y se registra advertencia | `CatalogBuilder` |

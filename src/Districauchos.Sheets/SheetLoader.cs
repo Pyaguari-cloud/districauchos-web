@@ -187,7 +187,8 @@ public sealed class SheetLoader(ISheetSource source, AppSettings settings)
         // Por prefijo: el encabezado real es "CLASIFICACION ABC (A= ALTA ROTACION - B = ...)".
         var cAbc = h.FindByPrefix("CLASIFICACION ABC") is [var abcCol, ..] ? abcCol : (int?)null;
 
-        // Pregunta 12.4 (respondida 2026-11-18): la correcta es la columna J = la primera "Stock actual…".
+        // Pregunta 12.4: desde 2026-12-30 se usa la M = la segunda "Stock Actual" (STOCK_COLUMN_OCCURRENCE=2 en el servidor):
+        // J + traslados y llegadas del POS + hoja Ingresos + Bodega, la misma que usa el POS. La J (la primera) solo resta ventas de caja.
         // Por prefijo porque en Cusubamba la J se llama "STOCK ACTUAL 1".
         var stockCols = h.FindByPrefix("Stock actual");
         int? cStock = stockCols.Count == 0 ? null : stockCols[Math.Min(stockOccurrence, stockCols.Count) - 1];
