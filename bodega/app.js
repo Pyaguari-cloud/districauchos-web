@@ -549,11 +549,46 @@
   function sfBorrador() { try { return JSON.parse(LS.getItem('bod_sf') || 'null') || { prov: '', items: [] }; } catch (e) { return { prov: '', items: [] }; } }
   function sfPanel() {
     var b = sfBorrador();
-    S.sf = { prov: b.prov || '', items: Array.isArray(b.items) ? b.items : [], res: null, origen: b.origen || '', nota: b.nota || '' };
-    if (!S.sf.prov) api({ accion: 'sinFacturaDatos' }).then(function (r) { if (S.sf && !S.sf.prov) { S.sf.prov = r.proveedor; if ($('sfProv')) $('sfProv').value = r.proveedor; } }).catch(function () {});
+    S.sf = { prov: b.prov || '', items: Array.isArray(b.items) ? b.items : [], res: null, origen: b.origen || '', nota: b.nota || '', provOtro: b.provOtro || '', provVch: 'IMPORTADORA VCH' };
+    if (S.cap >= 20) {
+      if (!S.sf.items.length) { S.sf.origen = ''; S.sf.prov = ''; S.sf.provOtro = ''; S.sf.nota = ''; }   // ingreso nuevo: empieza sin nada elegido
+      if (!S.sf.origen) {
+        var pu = String(S.sf.prov || '').toUpperCase().trim();
+        if (pu && S.sf.items.length) { S.sf.origen = /\bVCH\b/.test(pu) ? 'VCH' : pu === 'REMATE' ? 'REMATE' : 'OTRO'; if (S.sf.origen === 'OTRO') S.sf.provOtro = S.sf.prov; }
+        else S.sf.prov = '';
+      }
+      api({ accion: 'sinFacturaDatos' }).then(function (r) {
+        if (!S.sf || !r.proveedor) return;
+        S.sf.provVch = r.proveedor;
+        if (S.sf.origen === 'VCH' && S.sf.prov !== r.proveedor) { S.sf.prov = r.proveedor; if ($('sfProv')) $('sfProv').value = r.proveedor; sfGuardar(); }
+      }).catch(function () {});
+    } else if (!S.sf.prov) api({ accion: 'sinFacturaDatos' }).then(function (r) { if (S.sf && !S.sf.prov) { S.sf.prov = r.proveedor; if ($('sfProv')) $('sfProv').value = r.proveedor; } }).catch(function () {});
     sfPintar();
   }
-  function sfGuardar() { LS.setItem('bod_sf', JSON.stringify({ prov: S.sf.prov, items: S.sf.items, origen: S.sf.origen, nota: S.sf.nota })); }
+  function sfGuardar() { LS.setItem('bod_sf', JSON.stringify({ prov: S.sf.prov, items: S.sf.items, origen: S.sf.origen, nota: S.sf.nota, provOtro: S.sf.provOtro || '' })); }
+  // 30/12 (remate2-3012): de dónde viene + proveedor + nota; tocar un botón solo redibuja esta parte
+  function sfProvDe(o) { var s = S.sf; return o === 'VCH' ? (s.provVch || 'IMPORTADORA VCH') : o === 'REMATE' ? 'REMATE' : (s.provOtro || ''); }
+  function sfOriHtml() {
+    var s = S.sf;
+    if (S.cap < 20) return '<div class="fdet" style="margin-top:8px"><b>Proveedor</b></div><input id="sfProv" type="text" class="nov" value="' + esc(s.prov) + '">';
+    var fijo = s.origen && s.origen !== 'OTRO';
+    return '<div class="fdet" style="margin-top:8px"><b>¿De dónde viene?</b></div><div style="display:flex; gap:6px">' +
+      [['VCH', 'VCH'], ['REMATE', 'Remate'], ['OTRO', 'Otro']].map(function (o) { return '<button class="btn ' + (s.origen === o[0] ? 'azul' : 'gris') + '" style="flex:1; margin:0" data-sfo="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      (s.origen ? '<div class="fdet" style="margin-top:8px"><b>Proveedor</b>' + (fijo ? '' : ' (escríbelo)') + '</div><input id="sfProv" type="text" class="nov" value="' + esc(s.prov) + '"' + (fijo ? ' readonly style="background:#eee; color:#555"' : ' placeholder="Nombre del proveedor"') + '>'
+        : '<div class="fdet" style="color:#b45309">Elige de dónde viene la mercadería.</div>') +
+      '<div class="fdet" style="margin-top:8px"><b>Nota (opcional)</b></div><input id="sfNota" type="text" class="nov" maxlength="200" placeholder="Ej. remate del 30/12" value="' + esc(s.nota) + '">';
+  }
+  function sfBindOri() {
+    var s = S.sf;
+    if ($('sfProv')) $('sfProv').oninput = function () { s.prov = this.value; if (s.origen === 'OTRO') s.provOtro = this.value; sfGuardar(); };
+    if ($('sfNota')) $('sfNota').oninput = function () { s.nota = this.value; sfGuardar(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sfo]'), function (z) { z.onclick = function () {
+      if (s.origen === 'OTRO') s.provOtro = s.prov;
+      s.origen = z.getAttribute('data-sfo'); s.prov = sfProvDe(s.origen); sfGuardar();
+      $('sfOri').innerHTML = sfOriHtml(); sfBindOri();
+      if (s.origen === 'OTRO' && !s.prov && $('sfProv')) $('sfProv').focus();
+    }; });
+  }
   // 30/12 (remate-3012): precio de venta; costo + 40 % sugerido (decisión del cliente)
   function sfNumCel(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
   function sfSugCel(x) { var c = sfNumCel(x.costo); return c > 0 ? Math.round(c * 1.4 * 100) / 100 : 0; }
@@ -567,9 +602,7 @@
   function sfPintar() {
     var s = S.sf, und = s.items.reduce(function (a, x) { return a + (parseInt(x.cantidad, 10) || 0); }, 0);
     $('editor').innerHTML = '<div class="ecaja"><h2>Ingreso sin factura</h2><div class="fdet">' + (S.cap >= 20 ? 'Para mercadería sin factura: la que trae IMPORTADORA VCH, remates, subastas u otras. No va al Gestor; lo que tenga costo cuenta en el cupo de compras.' : 'Para mercadería que llega sin factura (la que trae IMPORTADORA VCH). Solo suma al stock: no va al Gestor, no hay crédito ni devolución.') + '</div>' +
-      (S.cap >= 20 ? '<div class="fdet" style="margin-top:8px"><b>¿De dónde viene?</b></div><div class="fila2">' + [['VCH', 'VCH'], ['REMATE', 'Remate'], ['OTRO', 'Otro']].map(function (o) { return '<button class="btn ' + (s.origen === o[0] ? 'azul' : 'gris') + '" data-sfo="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') +
-      '<div class="fdet" style="margin-top:8px"><b>Proveedor</b></div><input id="sfProv" type="text" class="nov" value="' + esc(s.prov) + '">' +
-      (S.cap >= 20 ? '<div class="fdet" style="margin-top:8px"><b>Nota (opcional)</b></div><input id="sfNota" type="text" class="nov" maxlength="200" placeholder="Ej. remate del 30/12" value="' + esc(s.nota) + '">' : '') +
+      '<div id="sfOri">' + sfOriHtml() + '</div>' +
       '<h2 class="sep">Agregar productos</h2><input id="sfQ" type="text" class="nov" placeholder="Código o descripción">' +
       '<div class="fila2"><button class="btn azul" id="sfBus">Buscar</button><button class="btn gris" id="bSfCam">Cámara</button></div><div id="lectorSf"></div><div id="sfRes"></div>' +
       '<h2 class="sep">Lo que llegó (' + s.items.length + ' productos, ' + und + ' u.)</h2>' +
@@ -582,7 +615,7 @@
       }).join('') : '<div class="gris">Todavía no hay productos.</div>') +
       '<div id="sfMsg"></div><div class="fila2" style="margin-top:12px"><button class="btn gris" id="sfNo">Cerrar</button><button class="btn verde" id="sfSi"' + (s.items.length ? '' : ' disabled') + '>Crear y revisar</button></div></div>';
     $('editor').style.display = 'block';
-    $('sfProv').oninput = function () { s.prov = this.value; sfGuardar(); };
+    sfBindOri();
     $('sfQ').onkeydown = function (e) { if (e.key === 'Enter') sfBuscar(this.value); };
     $('sfBus').onclick = function () { sfBuscar($('sfQ').value); };
     $('bSfCam').onclick = function () { alternarCamara('bSfCam', 'lectorSf', function (cod) { $('sfQ').value = cod; sfBuscar(cod); }); };
@@ -593,14 +626,9 @@
       var n = document.querySelector('[data-sfnp="' + i + '"]'); if (n) n.innerHTML = sfNotaPrecio(x);
       sfGuardar(); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-sfpr]'), function (z) { z.oninput = function () {
-      var i = +z.getAttribute('data-sfpr'), x = s.items[i]; x.precio = z.value; x.precioTocado = true;
+      var i = +z.getAttribute('data-sfpr'), x = s.items[i]; x.precio = z.value; x.precioTocado = String(z.value).trim() !== '';
       var n = document.querySelector('[data-sfnp="' + i + '"]'); if (n) n.innerHTML = sfNotaPrecio(x); sfGuardar(); }; });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-sfo]'), function (z) { z.onclick = function () {
-      var o = z.getAttribute('data-sfo'); s.origen = o;
-      if (o === 'VCH') api({ accion: 'sinFacturaDatos' }).then(function (r) { s.prov = r.proveedor; sfGuardar(); sfPintar(); }).catch(function () { s.prov = 'IMPORTADORA VCH'; sfPintar(); });
-      s.prov = o === 'REMATE' ? 'REMATE' : o === 'VCH' ? 'IMPORTADORA VCH' : '';
-      sfGuardar(); sfPintar(); }; });
-    if ($('sfNota')) $('sfNota').oninput = function () { s.nota = this.value; sfGuardar(); };
+
     Array.prototype.forEach.call(document.querySelectorAll('[data-sfq]'), function (z) { z.onclick = function () { s.items.splice(+z.getAttribute('data-sfq'), 1); sfGuardar(); sfPintar(); }; });
     $('sfNo').onclick = function () { if (S.otro) cerrarOtro(); cerrarEditor(); };
     $('sfSi').onclick = sfCrear;
@@ -638,6 +666,8 @@
     var s = S.sf, b = $('sfSi');
     var mal = s.items.filter(function (x) { return !(parseInt(x.cantidad, 10) >= 1); })[0];
     if (mal) { $('sfMsg').innerHTML = '<div class="res malo">Revisa cuántas llegaron de ' + esc(mal.codigo) + '.</div>'; return; }
+    if (S.cap >= 20 && !s.origen) { $('sfMsg').innerHTML = '<div class="res malo">Elige de dónde viene: VCH, Remate u Otro.</div>'; return; }
+    if (S.cap >= 20 && !String(s.prov || '').trim()) { $('sfMsg').innerHTML = '<div class="res malo">Escribe el proveedor.</div>'; return; }
     var sinP = S.cap >= 20 && s.items.filter(function (x) { return !x.codigoInv && !(sfNumCel(x.precio) > 0); })[0];
     if (sinP) { $('sfMsg').innerHTML = '<div class="res malo">Escribe el precio de venta de ' + esc(sinP.codigo) + ' (es nuevo).</div>'; return; }
     var camb = S.cap >= 20 ? s.items.filter(function (x) { return x.codigoInv && sfNumCel(x.precio) > 0 && Math.abs(sfNumCel(x.precio) - (Number(x.precioActual) || 0)) > 0.004; }).length : 0;
