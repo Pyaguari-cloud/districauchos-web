@@ -61,7 +61,7 @@ export const negocio = {
   /** Cliente, 2026-12-31. Debe coincidir con la política cargada en Google Merchant Center. */
   returns: {
     days: 7,
-    shipping: "Si la compra se envió fuera de la provincia de Pichincha, el comprador cubre el costo del envío de la devolución.",
+    shipping: "El comprador paga el envío de retorno. Debe llegar a nuestro local con el envío ya pagado.",
   },
   payments: {
     payphone: "Tarjeta de crédito o débito con PayPhone",

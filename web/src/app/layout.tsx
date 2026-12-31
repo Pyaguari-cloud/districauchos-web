@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   title: { default: "Districauchos · Repuestos de caucho automotriz en Quito", template: "%s · Districauchos" },
   description:
     "Bujes, mangueras, bases de motor y más repuestos de caucho para tu vehículo. Busca por nombre, vehículo o código OEM y cotiza por WhatsApp.",
+  // Comprueba ante Google Merchant Center que la tienda es del negocio. No quitar: se pierde la verificación.
+  verification: { google: "2UovLRTtTTNAngUas7C3roBMp2MegmAVGUr5VJl8W_w" },
   openGraph: { type: "website", locale: "es_EC", siteName: "Districauchos" },
 };
 
