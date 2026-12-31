@@ -61,7 +61,7 @@ export const negocio = {
   /** Cliente, 2026-12-31. Debe coincidir con la política cargada en Google Merchant Center. */
   returns: {
     days: 7,
-    shipping: "El comprador paga el envío de retorno. Debe llegar a nuestro local con el envío ya pagado.",
+    shipping: "El comprador siempre paga el envío de retorno, también si el producto le llegó dañado. Debe enviarse a nuestro local con el envío ya pagado.",
   },
   payments: {
     payphone: "Tarjeta de crédito o débito con PayPhone",
