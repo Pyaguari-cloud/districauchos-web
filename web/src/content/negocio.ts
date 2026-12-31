@@ -58,6 +58,11 @@ export const negocio = {
     dispatch: "Despachamos el mismo día los pedidos de lunes a viernes hasta las 5 de la tarde. Domingos y feriados no se despacha",
   },
   /** Confirmado por el cliente (2026-11-18). Todas las cotizaciones van al WhatsApp de Cusubamba. */
+  /** Cliente, 2026-12-31. Debe coincidir con la política cargada en Google Merchant Center. */
+  returns: {
+    days: 7,
+    shipping: "Si la compra se envió fuera de la provincia de Pichincha, el comprador cubre el costo del envío de la devolución.",
+  },
   payments: {
     payphone: "Tarjeta de crédito o débito con PayPhone",
     transfer: {

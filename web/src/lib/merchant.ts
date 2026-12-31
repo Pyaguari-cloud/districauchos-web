@@ -5,7 +5,8 @@ import { displayTitle, partRef, sentenceCase } from "./format";
  * Listado de productos para Google Merchant Center (RSS 2.0). Reglas: support.google.com/merchants/answer/7052112.
  * El precio y la disponibilidad deben ser los mismos que muestra la ficha. Nunca sale costo, cantidad ni ubicación.
  */
-export const OWN_BRAND = "Importadora VCH";
+/** En mayúsculas: pedido del cliente, 2026-12-31. */
+export const OWN_BRAND = "IMPORTADORA VCH";
 /** Categoría de Google 899 = Vehicles & Parts > Vehicle Parts & Accessories > Motor Vehicle Parts. */
 const GOOGLE_CATEGORY = "899";
 

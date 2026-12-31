@@ -56,6 +56,15 @@ const faq: Faq[] = [
     ),
   },
   {
+    q: "¿Puedo devolver un repuesto?",
+    a: (
+      <>
+        Sí, tienes <strong>{negocio.returns.days} días</strong> después de recibirlo. Mira la{" "}
+        <Link href="/devoluciones" className="font-semibold underline underline-offset-2">política de devoluciones</Link>.
+      </>
+    ),
+  },
+  {
     q: "¿Cómo sé si un repuesto le sirve a mi vehículo?",
     a: (
       <>

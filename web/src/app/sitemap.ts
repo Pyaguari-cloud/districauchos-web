@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const slugs = await getSlugs();
   return [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
-    ...["/locales", "/como-comprar", "/nosotros"].map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "monthly" as const, priority: 0.6 })),
+    ...["/locales", "/como-comprar", "/nosotros", "/devoluciones"].map((p) => ({ url: `${SITE_URL}${p}`, changeFrequency: "monthly" as const, priority: 0.6 })),
     ...slugs.map((s) => ({
       url: `${SITE_URL}/repuesto/${s.slug}`,
       // Sin lastModified: cada sincronización reescribe la tabla y saldría "hoy" en todas; Google ignora fechas así.
